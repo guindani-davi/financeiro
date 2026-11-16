@@ -1,6 +1,8 @@
 # Especificação — Controle Financeiro do Casal
 
-> Versão 0.1 — 2026-11-16 · Status: **rascunho para revisão**
+> Versão 0.2 — 2026-11-16 · Status: **rascunho para revisão**
+>
+> 0.2: rateio de um gasto entre várias pessoas (seção 5.12).
 >
 > Decisões ainda em aberto aparecem como **⚠️ Pendência** ao longo do texto e estão reunidas na [seção 13](#13-pendências-e-decisões-em-aberto).
 
@@ -53,6 +55,7 @@ Aplicação web para o casal (Davi e a noiva) controlar entradas, despesas, cart
 | **Compromisso** | Algo recorrente e esperado (conta de luz, condomínio, salário, aulas) com vencimento e valor fixo ou estimado. |
 | **Ocorrência** | A instância mensal de um compromisso (ex.: "Condomínio — nov/2026"). |
 | **Pessoa** | Um terceiro com quem há valores a receber (ex.: pai do Davi, amigos). |
+| **Rateio** | A divisão de um item de despesa entre o casal e uma ou mais pessoas. Cada parte de pessoa é um valor esperado de reembolso. |
 | **Reserva** | Um objetivo financeiro (reserva de emergência, amortização) composto por uma ou mais contas de investimento. |
 | **Modo do mês** | Normal ou Emergência. Define quais linhas do orçamento valem. |
 
@@ -152,7 +155,7 @@ Cada transação tem:
 | `reembolso` | Estorno de marketplace; Pix do pai | **Não**; abate a despesa original (5.11) |
 | `ajuste` | Correção de saldo | Não |
 
-- **Itens**: uma transação de despesa ou receita é dividida em **1..N itens**, cada um com subcategoria, valor, notas e (opcionalmente) a pessoa responsável (5.12). A soma dos itens deve ser igual ao valor da transação.
+- **Itens**: uma transação de despesa ou receita é dividida em **1..N itens**, cada um com subcategoria, valor e notas. A parte de um item que será paga por terceiros é definida pelo **rateio** (5.12), sem precisar dividir o item. A soma dos itens deve ser igual ao valor da transação.
 - **Pagador**: é o dono da conta. Para contas da casa, "quem pagou" = dono da conta de onde saiu o dinheiro.
 - **Anexos**: comprovantes (PDF ou imagem) ligados à transação, guardados no Supabase Storage (bucket privado).
 - **Status de revisão**: `pendente` (chegou do banco e ninguém confirmou) ou `revisada`.
@@ -165,7 +168,7 @@ Cada transação tem:
 - Para cada uma, o usuário confirma ou ajusta o tipo, a subcategoria, a divisão em itens, os vínculos (transferência, reembolso, compromisso, pessoa) e os anexos.
 - **Regras automáticas** (editáveis), aplicadas na importação:
   - condições: conta, texto da descrição (contém / regex), contraparte do Pix (nome/documento), faixa de valor, crédito/débito;
-  - ações: definir tipo, subcategoria, pessoa responsável, vínculo com compromisso, marcar como revisada automaticamente (opcional).
+  - ações: definir tipo, subcategoria, rateio com pessoas, vínculo com compromisso, marcar como revisada automaticamente (opcional).
   - Exemplos: "Pix recebido de [pai] com valor = valor do VA → Receita › Vendas › Venda de VA"; "IFOOD → Alimentação › Delivery".
 - Ao revisar manualmente, o app oferece **"criar regra a partir desta transação"**.
 - Suporte a **revisar em lote** (selecionar várias e aplicar a mesma classificação).
@@ -232,17 +235,24 @@ Exemplos de receita: salários (estimado), venda de VA (fixo), aulas (fixo, mas 
 
 ### 5.11 Reembolsos, estornos e cashback
 
-- **Estorno/reembolso** (marketplace, divisão com amigos, pai): é do tipo `reembolso` e é **ligado a um ou mais itens de despesa** de origem, com o valor atribuído a cada um.
+- **Estorno/reembolso**: é do tipo `reembolso`. Quando vem de uma pessoa (pai, mãe, amigos), é ligado às **partes do rateio** daquela pessoa (5.12). Quando não há pessoa (ex.: estorno de marketplace), é ligado **diretamente a um ou mais itens de despesa**. Em ambos os casos, informa-se o valor atribuído a cada vínculo.
 - Relatórios mostram a despesa **líquida** (despesa − reembolsos ligados). Um reembolso nunca infla a renda.
 - Um reembolso pode cobrir **vários** gastos e um gasto pode receber **vários** reembolsos parciais.
 - **Cashback** é **receita** (Outras receitas › Cashback).
 
-### 5.12 Terceiros e valores a receber
+### 5.12 Terceiros, rateio e valores a receber
 
-- Cadastro de **pessoas** (pai, amigos…), com `arquivado_em`.
-- Um item de despesa pode ter **pessoa responsável** e **valor esperado** de reembolso (padrão: 100% do item; editável).
-- Itens com pessoa responsável **saem dos relatórios e do orçamento do casal** pela parte esperada e aparecem na área **"A receber"**.
-- Quando o reembolso chega (ex.: Pix do pai no fim do mês), ele é ligado a um ou vários itens dessa pessoa (5.11).
+- Cadastro de **pessoas** (pai, mãe, amigos…), com `arquivado_em`.
+- **Rateio**: qualquer item de despesa pode ter **uma ou mais partes atribuídas a pessoas**, cada uma com seu **valor esperado** de reembolso. O que não for atribuído a ninguém é a **parte do casal**. A soma das partes das pessoas não pode passar do valor do item.
+- Atalhos de preenchimento:
+  - **100% para uma pessoa** (ex.: um gasto que é todo do pai);
+  - **dividir igualmente** entre o casal e N pessoas;
+  - por **percentual** ou por **valor** em cada parte.
+- **Arredondamento**: a divisão é feita em centavos e o centavo que sobra fica na parte do casal. Ex.: R$ 100,00 ÷ 3 = casal R$ 33,34 + pai R$ 33,33 + mãe R$ 33,33.
+- **Exemplo — emergência do gato**: R$ 900,00 no cartão do Davi, item "Pet Shop › Remédios", rateio igual entre casal, pai e mãe. O casal fica com R$ 300,00 no relatório e no orçamento; o pai deve R$ 300,00 e a mãe deve R$ 300,00 em "A receber". Quando o Pix de cada um chegar, ele é ligado à parte daquela pessoa.
+- **Compras parceladas**: o rateio definido na compra é aplicado a **cada parcela**, com o mesmo critério e a mesma regra de arredondamento. A pessoa pode reembolsar parcela a parcela ou tudo de uma vez: um reembolso pode ser ligado a várias partes ao mesmo tempo.
+- Apenas a **parte do casal** entra nos relatórios e no orçamento. As partes das pessoas aparecem na área **"A receber"**.
+- Quando o reembolso chega (ex.: Pix do pai no fim do mês), ele é ligado a uma ou várias partes **daquela pessoa** (5.11).
 - Se o valor recebido for **menor** que o esperado, o usuário escolhe entre:
   - **manter pendente** a diferença; ou
   - **dar baixa**: a diferença passa a ser despesa do casal, na subcategoria escolhida (auditado).
@@ -397,9 +407,10 @@ Convenções:
 | `categoria` | tipo ('despesa'/'receita'), nome, ordem, arquivado_em · `UNIQUE(tipo, lower(nome))` |
 | `subcategoria` | categoria_id, nome, privada, essencial, ordem, arquivado_em · `UNIQUE(categoria_id, lower(nome))` |
 | `transacao` | conta_id, data, data_competencia, valor, tipo, descricao_original, descricao, contraparte (jsonb), origem, id_externo, status_banco ('pendente'/'lancada'/'cancelada'), status_revisao, transferencia_id, fatura_id, compra_parcelada_id, numero_parcela · `UNIQUE(origem, id_externo)` |
-| `transacao_item` | transacao_id, subcategoria_id, valor, notas, pessoa_id, valor_esperado_reembolso |
-| `vinculo_reembolso` | transacao_reembolso_id, transacao_item_id, valor |
-| `baixa_reembolso` | transacao_item_id, valor, subcategoria_destino_id, motivo |
+| `transacao_item` | transacao_id, subcategoria_id, valor, notas |
+| `rateio_parte` | transacao_item_id, pessoa_id, valor_esperado · `UNIQUE(transacao_item_id, pessoa_id)` |
+| `vinculo_reembolso` | transacao_reembolso_id, rateio_parte_id **ou** transacao_item_id (estorno sem pessoa), valor |
+| `baixa_reembolso` | rateio_parte_id, valor, subcategoria_destino_id, motivo |
 | `anexo` | transacao_id (ou outra entidade), caminho_storage, nome, mime, tamanho |
 | `fatura` | conta_id, competencia, data_fechamento, data_vencimento, valor_total, status |
 | `compra_parcelada` | conta_id, descricao, valor_total, qtd_parcelas, data_compra |

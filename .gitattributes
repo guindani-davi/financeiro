@@ -1,0 +1,20 @@
+# Padroniza quebras de linha em LF no repositório e na árvore de trabalho
+* text=auto eol=lf
+
+# Scripts do Windows mantêm CRLF
+*.bat  text eol=crlf
+*.cmd  text eol=crlf
+*.ps1  text eol=crlf
+
+# Binários
+*.png   binary
+*.jpg   binary
+*.jpeg  binary
+*.gif   binary
+*.ico   binary
+*.webp  binary
+*.pdf   binary
+*.woff  binary
+*.woff2 binary
+*.ttf   binary
+*.eot   binary
