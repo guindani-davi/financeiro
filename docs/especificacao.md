@@ -1,10 +1,11 @@
 # Especificação — Controle Financeiro do Casal
 
-> Versão 0.2 — 2026-11-16 · Status: **rascunho para revisão**
+> Versão 0.3 — 2026-11-16 · Status: **revisada; pendências técnicas em aberto**
 >
-> 0.2: rateio de um gasto entre várias pessoas (seção 5.12).
+> - 0.2: rateio de um gasto entre várias pessoas (seção 5.12).
+> - 0.3: decisões da revisão: privacidade da mesada só pelo total mensal, e-mail como canal externo, ambientes local + produção, backups, domínio da Vercel, código e banco em inglês, autenticação no modelo do `base-saas` (2FA adiado), bcrypt + pepper, sem ESLint.
 >
-> Decisões ainda em aberto aparecem como **⚠️ Pendência** ao longo do texto e estão reunidas na [seção 13](#13-pendências-e-decisões-em-aberto).
+> Decisões ainda em aberto aparecem como **⚠️ Pendência** ao longo do texto e estão reunidas na [seção 13](#13-pendências-e-decisões).
 
 ---
 
@@ -32,12 +33,12 @@ Aplicação web para o casal (Davi e a noiva) controlar entradas, despesas, cart
 | # | Princípio | Consequência no sistema |
 |---|---|---|
 | P1 | **O dinheiro é do casal** | Todo lançamento é visível para os dois usuários. |
-| P2 | **Privacidade da mesada** | Em subcategorias marcadas como privadas, o outro usuário vê o **valor** e a **data**, mas não a descrição, o estabelecimento, as notas nem os anexos. A privacidade vale dentro do app (não há criptografia por usuário). |
+| P2 | **Privacidade da mesada** | Dos gastos em subcategorias privadas, o outro usuário vê **apenas o total gasto no mês**. Nada de lançamentos, datas, descrições, estabelecimentos, subcategorias, notas ou anexos. A privacidade vale dentro do app (não há criptografia por usuário). |
 | P3 | **Histórico é sagrado** | Nada que tenha histórico é apagado: é **arquivado**. Valores que mudam com o tempo têm **vigência**. |
 | P4 | **Flexibilidade** | Contas, categorias, mesadas, orçamentos, reservas e compromissos podem ser criados, alterados e arquivados pelo app, sem mexer em código. |
 | P5 | **Auditoria total** | Toda tabela registra quem criou e quem alterou, e quando. Toda alteração fica num log. |
 | P6 | **Exatidão** | Valores monetários são armazenados como **inteiros em centavos**. Saldos de investimento vêm da fonte (banco), não de estimativa. |
-| P7 | **Segurança máxima** | O app está exposto na internet: 2FA obrigatório, nenhum acesso direto ao banco de dados pelo navegador, segredos criptografados. |
+| P7 | **Segurança máxima** | O app está exposto na internet: autenticação forte, nenhum acesso direto ao banco de dados pelo navegador, segredos criptografados. 2FA entra numa fase posterior. |
 
 ---
 
@@ -64,12 +65,17 @@ Aplicação web para o casal (Davi e a noiva) controlar entradas, despesas, cart
 ## 4. Usuários e autenticação
 
 - Exatamente **dois usuários**. **Não existe cadastro público**: os usuários são criados por seed ou comando administrativo.
-- Login com **e-mail + senha** (hash com Argon2id) e **2FA por TOTP obrigatório** (Google Authenticator, Authy etc.).
-- **Códigos de recuperação** de uso único, gerados ao ativar o 2FA.
-- Sessão em **cookie `HttpOnly`, `Secure`, `SameSite=Strict`**, com expiração por inatividade e expiração absoluta.
+Modelo de autenticação igual ao do `base-saas`, com as correções listadas em [referencia-base-saas.md](referencia-base-saas.md) (seção 4):
+
+- Login com **e-mail + senha**. Senha com **bcrypt + pepper** (custo maior em produção).
+- **Access token JWT** de curta duração, validado por um guard global. Rotas abertas usam o decorator `@Public()`.
+- **Refresh token** aleatório, guardado no banco **só como hash**, com rotação a cada uso, expiração e revogação.
+- **Redefinição de senha por e-mail** (Resend), com token de uso único guardado como hash, expiração curta e revogação de todas as sessões ao trocar a senha. A resposta é a mesma para e-mail existente ou não (não revela quem é cadastrado).
 - **Limite de tentativas** de login, com bloqueio temporário após falhas consecutivas.
-- Tela "Minhas sessões" para ver e encerrar sessões ativas.
+- Tela "Minhas sessões" (refresh tokens ativos) para ver e encerrar sessões.
 - Registro de logins (sucesso e falha) no log de auditoria.
+- ⚠️ Pendência: avaliar na fase de arquitetura se os tokens trafegam em **cookie `HttpOnly`/`Secure`/`SameSite=Strict`** em vez do header `Authorization`.
+- **Fase posterior**: 2FA por TOTP com códigos de recuperação.
 
 ---
 
@@ -77,8 +83,8 @@ Aplicação web para o casal (Davi e a noiva) controlar entradas, despesas, cart
 
 ### 5.1 Instituições e contas
 
-- Cadastro de **instituições** e **contas**. Cada conta tem: dono, instituição, tipo, apelido, moeda (BRL), saldo inicial com data, origem (Open Finance ou manual) e `arquivado_em`.
-- Tipos de conta: `corrente`, `cartao_credito`, `investimento`, `beneficio`, `financiamento`.
+- Cadastro de **instituições** e **contas**. Cada conta tem: dono, instituição, tipo, apelido, moeda (BRL), saldo inicial com data, origem (Open Finance ou manual) e `archived_at`.
+- Tipos de conta: `checking`, `credit_card`, `investment`, `benefit`, `financing`.
 - Contas arquivadas somem dos formulários, mas continuam em relatórios e históricos.
 
 **Carga inicial:**
@@ -103,11 +109,11 @@ Aplicação web para o casal (Davi e a noiva) controlar entradas, despesas, cart
 
 - **Dois níveis**: Categoria → Subcategoria. Na interface aparece como "Categoria › Subcategoria".
 - **Duas árvores** independentes: **despesas** e **receitas**.
-- **Unicidade**: o nome da subcategoria é único **dentro da sua categoria** (`UNIQUE (categoria_id, lower(nome))`), e o nome da categoria é único dentro do seu tipo. Assim, "Saúde › Outros" e "Pet Shop › Outros" podem coexistir.
+- **Unicidade**: o nome da subcategoria é único **dentro da sua categoria** (`UNIQUE (category_id, lower(name))`), e o nome da categoria é único dentro do seu tipo. Assim, "Saúde › Outros" e "Pet Shop › Outros" podem coexistir.
 - Cada item de transação aponta para o **ID da subcategoria**; a categoria é deduzida dela.
 - Atributos da subcategoria:
-  - `privada` (bool): ativa a regra de privacidade P2 (ex.: Mesada).
-  - `essencial` (bool): usada no modo Emergência (seção 5.8).
+  - `is_private` (bool): ativa a regra de privacidade P2 (ex.: Mesada).
+  - `is_essential` (bool): usada no modo Emergência (seção 5.8).
 - **Uma subcategoria não troca de categoria.** Para "mover", cria-se uma nova e o usuário escolhe se reclassifica os itens antigos (a reclassificação fica auditada).
 - Renomear é permitido (o histórico passa a exibir o novo nome). Arquivar esconde dos formulários.
 
@@ -117,7 +123,7 @@ Aplicação web para o casal (Davi e a noiva) controlar entradas, despesas, cart
 |---|---|
 | Moradia | Parcela do apartamento, Luz, Água, Internet, Gás, Condomínio |
 | Limpeza | Limpeza |
-| Alimentação | Mercado, Restaurante, Delivery *(sugestão: substitui "Alimentação menos Caju"; ver 5.10)* |
+| Alimentação | Mercado, Restaurante, Delivery *(substitui "Alimentação menos Caju"; ver 5.10)* |
 | Transporte | Gasolina, Seguro do carro |
 | Pet Shop | Ração, Areia, Remédios, Petiscos, Plano de saúde |
 | Exercício físico | Pés, Jazz |
@@ -147,19 +153,19 @@ Cada transação tem:
 
 | Tipo | Exemplo | Entra em receita/despesa? |
 |---|---|---|
-| `despesa` | Compra no mercado | Sim (despesa) |
-| `receita` | Salário, aulas, cashback | Sim (receita) |
-| `transferencia` | Pix do Davi para a noiva; conta → caixinha | **Não** |
-| `pagamento_fatura` | Débito na conta pagando o cartão | **Não** (a despesa está nas compras do cartão) |
-| `aporte` / `resgate` | Conta → caixinha e vice-versa | **Não** (movimento de investimento) |
-| `reembolso` | Estorno de marketplace; Pix do pai | **Não**; abate a despesa original (5.11) |
-| `ajuste` | Correção de saldo | Não |
+| `expense` | Compra no mercado | Sim (despesa) |
+| `income` | Salário, aulas, cashback | Sim (receita) |
+| `transfer` | Pix do Davi para a noiva; conta → caixinha | **Não** |
+| `card_bill_payment` | Débito na conta pagando o cartão | **Não** (a despesa está nas compras do cartão) |
+| `investment_deposit` / `investment_withdrawal` | Conta → caixinha e vice-versa | **Não** (movimento de investimento) |
+| `refund` | Estorno de marketplace; Pix do pai | **Não**; abate a despesa original (5.11) |
+| `adjustment` | Correção de saldo | Não |
 
 - **Itens**: uma transação de despesa ou receita é dividida em **1..N itens**, cada um com subcategoria, valor e notas. A parte de um item que será paga por terceiros é definida pelo **rateio** (5.12), sem precisar dividir o item. A soma dos itens deve ser igual ao valor da transação.
 - **Pagador**: é o dono da conta. Para contas da casa, "quem pagou" = dono da conta de onde saiu o dinheiro.
 - **Anexos**: comprovantes (PDF ou imagem) ligados à transação, guardados no Supabase Storage (bucket privado).
-- **Status de revisão**: `pendente` (chegou do banco e ninguém confirmou) ou `revisada`.
-- **Transferências** ligam as duas pontas (saída numa conta, entrada na outra) por um `transferencia_id`. Quando as duas pontas vêm do Open Finance, o sistema tenta parear automaticamente (mesmo valor absoluto, datas próximas, contas do casal).
+- **Status de revisão**: `pending` (chegou do banco e ninguém confirmou) ou `reviewed`.
+- **Transferências** ligam as duas pontas (saída numa conta, entrada na outra) por um `transfer_id`. Quando as duas pontas vêm do Open Finance, o sistema tenta parear automaticamente (mesmo valor absoluto, datas próximas, contas do casal).
 - **Lançamento manual** de qualquer tipo (dinheiro vivo, Caju se não houver integração, correções). Quando o registro do banco chegar depois, o sistema sugere **casar** com o manual em vez de duplicar.
 
 ### 5.4 Caixa de entrada e regras automáticas
@@ -175,29 +181,29 @@ Cada transação tem:
 
 ### 5.5 Cartões de crédito, faturas e parcelamentos
 
-- Cada conta `cartao_credito` tem **faturas** (competência, data de fechamento, vencimento, valor total, status).
+- Cada conta `credit_card` tem **faturas** (competência, data de fechamento, vencimento, valor total, status).
 - As compras no cartão são despesas **na conta do cartão**, ligadas à fatura.
 - **Parcelamento**: uma compra parcelada gera um registro de **compra parcelada** (valor total, nº de parcelas) e uma transação por parcela, cada uma na sua fatura. A tela mostra "parcela 3/10" e o **saldo futuro comprometido** por cartão.
-- **Competência**: cada parcela conta no mês da **fatura em que cai**. ⚠️ Pendência: confirmar esse regime (alternativa: tudo no mês da compra).
-- O **pagamento da fatura** (débito na conta corrente) é do tipo `pagamento_fatura` e é ligado à fatura; não conta como despesa.
-- Estornos no cartão são `reembolso` e se ligam à compra original.
+- **Competência**: cada parcela conta no mês da **fatura em que cai**.
+- O **pagamento da fatura** (débito na conta corrente) é do tipo `card_bill_payment` e é ligado à fatura; não conta como despesa.
+- Estornos no cartão são `refund` e se ligam à compra original.
 
 ### 5.6 Compromissos recorrentes (contas da casa e entradas previstas)
 
 Um **compromisso** descreve algo esperado e recorrente:
 - nome, subcategoria, tipo (despesa ou receita), periodicidade (mensal; extensível para anual etc.);
 - **dia de vencimento**;
-- **tipo de valor**: `fixo`, `estimado` (sugestão = média dos últimos N meses) ou `informado_no_mes`;
+- **tipo de valor**: `fixed`, `estimated` (sugestão = média dos últimos N meses) ou `monthly_input`;
 - valor (com **vigência**: cada mudança cria uma nova versão "válida a partir de");
 - responsável habitual, conta habitual, meio de pagamento (cartão, boleto, Pix, débito automático);
-- `essencial` (para o modo Emergência);
+- `is_essential` (para o modo Emergência);
 - antecedência do lembrete (ex.: 3 dias antes);
-- `arquivado_em`.
+- `archived_at`.
 
 Exemplos de despesa: parcela do apartamento (informado no mês), luz e água (estimado), internet e condomínio (fixo), streaming (fixo).
 Exemplos de receita: salários (estimado), venda de VA (fixo), aulas (fixo, mas pode mudar).
 
-**Ocorrências**: o sistema gera a ocorrência de cada mês com o valor previsto e o status (`prevista`, `paga/recebida`, `atrasada`, `ignorada`). Quando a transação chega, o sistema sugere ligá-la à ocorrência (pela regra, pela subcategoria ou pelo valor/data). Uma ocorrência paga mostra quem pagou, de qual conta e o comprovante.
+**Ocorrências**: o sistema gera a ocorrência de cada mês com o valor previsto e o status (`expected`, `settled`, `overdue`, `skipped`). Quando a transação chega, o sistema sugere ligá-la à ocorrência (pela regra, pela subcategoria ou pelo valor/data). Uma ocorrência paga mostra quem pagou, de qual conta e o comprovante.
 
 ### 5.7 Lembretes e avisos
 
@@ -205,28 +211,33 @@ Exemplos de receita: salários (estimado), venda de VA (fixo), aulas (fixo, mas 
 - Aviso de **ocorrência atrasada** (passou do vencimento sem transação ligada).
 - Aviso de **fatura de cartão** perto do vencimento.
 - Aviso de **transações pendentes de revisão** há mais de N dias.
-- Canais: **central de notificações no app** (sempre). ⚠️ Pendência: canal externo (e-mail, Web Push/PWA, Telegram).
+- Canais: **central de notificações no app** (sempre) e **e-mail** (Resend), com preferência por tipo de aviso em cada usuário.
 - Disparo por **job agendado** diário (ver 7.4).
 
 ### 5.8 Orçamento e modo Emergência
 
 - O orçamento é definido **por mês**, em **categoria ou subcategoria**, com valor-limite. As linhas do orçamento têm **vigência**: definir um valor "a partir de jan/2027" não altera os meses anteriores. Cada mês herda a última versão vigente e pode ser ajustado individualmente.
-- Cada linha herda (ou sobrescreve) o atributo `essencial` da subcategoria.
-- **Modo do mês**: `normal` ou `emergencia`. No modo Emergência, linhas não essenciais (ex.: Mesada extra, streaming, lazer) saem do previsto. O modo pode ser trocado a qualquer momento e a troca é auditada.
+- Cada linha herda (ou sobrescreve) o atributo `is_essential` da subcategoria.
+- **Modo do mês**: `normal` ou `emergency`. No modo Emergência, linhas não essenciais (ex.: Mesada extra, streaming, lazer) saem do previsto. O modo pode ser trocado a qualquer momento e a troca é auditada.
 - A tela de orçamento mostra, por categoria e subcategoria: **orçado, realizado, previsto até o fim do mês** (compromissos ainda não pagos) e o **saldo**.
 
 ### 5.9 Mesada
 
 - Cada usuário tem **mesada básica** e **mesada extra**, ambas com valor e **vigência**.
 - A mesada sai da conta do próprio usuário. Os gastos são lançados nas subcategorias `Mesada › Mesada básica` e `Mesada › Mesada extra` (ambas **privadas**).
-- **Privacidade (P2)**: para o outro usuário, os itens privados aparecem como "Mesada — R$ X,XX — data", sem descrição, estabelecimento, notas, anexos nem dados de contraparte. A regra vale também para buscas, exportações e o log de auditoria. ⚠️ Pendência: confirmar se a data também deve ser oculta.
+- **Privacidade (P2)**: o outro usuário vê **somente o total gasto de mesada no mês** e o comparativo com o valor da mesada (ex.: "Mesada da noiva — nov/2026: R$ 420 de R$ 500"). Nenhum lançamento individual, data, descrição, estabelecimento, subcategoria, nota, anexo ou contraparte é exibido.
+  - Na lista de transações e na caixa de entrada do outro usuário, transações cujos itens são **todos** privados **não aparecem**.
+  - Numa transação mista (ex.: mercado com uma parte de mesada), o outro usuário vê só a parte não privada. O valor da transação aparece reduzido, sem indicar que existe uma parte privada.
+  - Saldos de conta, totais e relatórios continuam corretos. A mesada entra neles somada como uma linha única por usuário e mês ("Mesada — Davi").
+  - A regra vale também para buscas, exportações, notificações e o log de auditoria.
+  - O objetivo é só a transparência de que cada um está dentro da sua mesada.
 - **Saldo acumulado**: o app calcula, por usuário, quanto da mesada sobrou em cada mês e o **acumulado**.
 - **Destinar sobra**: o usuário pode registrar que parte do acumulado foi destinada a uma reserva (gera um aporte ligado à reserva).
 - Por padrão, o que o dono da conta classificar como mesada é privado. Quem é dono do item privado é o **dono da conta** da transação.
 
 ### 5.10 Benefícios (Caju)
 
-- O Caju é uma conta do tipo `beneficio`, de **propriedade da noiva**.
+- O Caju é uma conta do tipo `benefit`, de **propriedade da noiva**.
 - O crédito mensal entra como **Receita › Benefícios › Caju**, que é exibida **separada da renda em dinheiro**. No painel: "Renda: R$ 10.000 · Benefícios: R$ 2.000".
 - Os gastos no Caju são despesas comuns (ex.: Alimentação › Mercado) na conta Caju.
 - Relatórios de categoria mostram a **composição por tipo de conta**: "Alimentação: R$ 2.300 = Caju R$ 2.000 + bolso R$ 300".
@@ -235,14 +246,14 @@ Exemplos de receita: salários (estimado), venda de VA (fixo), aulas (fixo, mas 
 
 ### 5.11 Reembolsos, estornos e cashback
 
-- **Estorno/reembolso**: é do tipo `reembolso`. Quando vem de uma pessoa (pai, mãe, amigos), é ligado às **partes do rateio** daquela pessoa (5.12). Quando não há pessoa (ex.: estorno de marketplace), é ligado **diretamente a um ou mais itens de despesa**. Em ambos os casos, informa-se o valor atribuído a cada vínculo.
+- **Estorno/reembolso**: é do tipo `refund`. Quando vem de uma pessoa (pai, mãe, amigos), é ligado às **partes do rateio** daquela pessoa (5.12). Quando não há pessoa (ex.: estorno de marketplace), é ligado **diretamente a um ou mais itens de despesa**. Em ambos os casos, informa-se o valor atribuído a cada vínculo.
 - Relatórios mostram a despesa **líquida** (despesa − reembolsos ligados). Um reembolso nunca infla a renda.
 - Um reembolso pode cobrir **vários** gastos e um gasto pode receber **vários** reembolsos parciais.
 - **Cashback** é **receita** (Outras receitas › Cashback).
 
 ### 5.12 Terceiros, rateio e valores a receber
 
-- Cadastro de **pessoas** (pai, mãe, amigos…), com `arquivado_em`.
+- Cadastro de **pessoas** (pai, mãe, amigos…), com `archived_at`.
 - **Rateio**: qualquer item de despesa pode ter **uma ou mais partes atribuídas a pessoas**, cada uma com seu **valor esperado** de reembolso. O que não for atribuído a ninguém é a **parte do casal**. A soma das partes das pessoas não pode passar do valor do item.
 - Atalhos de preenchimento:
   - **100% para uma pessoa** (ex.: um gasto que é todo do pai);
@@ -262,7 +273,7 @@ Exemplos de receita: salários (estimado), venda de VA (fixo), aulas (fixo, mas 
 
 ### 5.13 Investimentos
 
-- Contas `investimento` (ex.: Caixinha Turbo Nubank, Reserva Itaú).
+- Contas `investment` (ex.: Caixinha Turbo Nubank, Reserva Itaú).
 - Movimentos: **aporte**, **resgate** (com valor bruto, **IR**, **IOF** e líquido, informados conforme o banco) e **ajuste**.
 - **Saldo vem da fonte**: via Open Finance quando disponível; senão, o usuário registra um **snapshot de saldo** (data + valor do app do banco).
 - **Rendimento do período** = saldo final − saldo inicial − aportes + resgates brutos. Bate exatamente com o banco, porque usa somente valores reais.
@@ -273,7 +284,7 @@ Exemplos de receita: salários (estimado), venda de VA (fixo), aulas (fixo, mas 
 
 ### 5.14 Reservas e metas
 
-- **Reserva**: nome, descrição, valor-alvo (opcional), data-alvo (opcional), prioridade, `arquivado_em`.
+- **Reserva**: nome, descrição, valor-alvo (opcional), data-alvo (opcional), prioridade, `archived_at`.
 - Vínculo **reserva ↔ contas de investimento** (integral ou por valor/percentual), **com vigência**. Hoje a reserva de emergência = Caixinha do Davi + Reserva Itaú da noiva. Se um dia unificarem, muda-se o vínculo sem perder o histórico.
 - Saldo da reserva = soma dos saldos (ou partes) das contas vinculadas.
 - Progresso: % do alvo, evolução mensal e projeção ("no ritmo atual, alvo em X meses").
@@ -285,7 +296,7 @@ Exemplos de receita: salários (estimado), venda de VA (fixo), aulas (fixo, mas 
 - **Parcelas**: nº, vencimento, valor total e decomposição (**amortização, juros, seguros, taxas**), status, ligação com a transação de pagamento (boleto) e o comprovante.
 - **Amortizações extras**: data, valor, modalidade (reduzir prazo ou parcela) e saldo devedor após.
 - Painel: saldo devedor atual, total amortizado, juros pagos, parcelas restantes e projeção.
-- A parcela entra no orçamento como **Moradia › Parcela do apartamento** (compromisso com valor `informado_no_mes`).
+- A parcela entra no orçamento como **Moradia › Parcela do apartamento** (compromisso com valor `monthly_input`).
 - ⚠️ Pendência: verificar se os dados de financiamento da Caixa estão disponíveis via Open Finance/Pluggy. Caso contrário, entrada manual pela tela do contrato.
 
 ### 5.16 Painel e relatórios
@@ -340,31 +351,35 @@ Exemplos de receita: salários (estimado), venda de VA (fixo), aulas (fixo, mas 
 | Acesso ao banco | **supabase-js** encapsulado em repositórios no Nest, sem ORM; tipos gerados com `supabase gen types` |
 | Migrations / seed | **Supabase CLI** (`supabase/migrations`, `supabase/seed.sql`) |
 | Arquivos | **Supabase Storage** (bucket privado, acessado só pelo back-end) |
-| Hospedagem | **Vercel** (front e back) |
+| E-mail | **Resend** (mesmo serviço do `base-saas`) |
+| Formatação | **Prettier** (sem ESLint) |
+| Testes | **Vitest** (back e front) |
+| Hospedagem | **Vercel** (front e back), no domínio `*.vercel.app` (sem domínio próprio) |
 | Código | **GitHub** (repositório privado) |
 | CI/CD | **GitHub Actions** → Vercel e Supabase |
+| Idioma do código | **Inglês** em código, banco, rotas e enums. Interface e documentação em português |
+
+> Padrões de organização e código seguem o repositório de referência `base-saas` (ver [referencia-base-saas.md](referencia-base-saas.md)), a serem detalhados na fase de arquitetura.
 
 ### 7.2 Estrutura do monorepo (proposta)
 ```
 financeiro/
-├─ apps/
-│  ├─ web/            # Angular
-│  └─ api/            # NestJS
+├─ backend/           # NestJS
+├─ frontend/          # Angular
 ├─ packages/
-│  └─ shared/         # tipos e contratos compartilhados (DTOs, enums, tipos gerados do banco)
+│  └─ shared/         # contratos compartilhados (modelos, interfaces de DTO, enums)
 ├─ supabase/
 │  ├─ config.toml
 │  ├─ migrations/     # todo o schema versionado
 │  └─ seed.sql        # categorias iniciais, usuários (sem segredos)
 ├─ docs/
-│  └─ especificacao.md
 └─ .github/workflows/ # CI e deploy
 ```
 
 ### 7.3 Implantação
-- **Mesmo domínio para front e API**: o projeto Angular na Vercel faz *rewrite* de `/api/*` para o projeto NestJS. Isso mantém os cookies de sessão como *first-party* e evita CORS.
+- **Mesmo domínio para front e API**: o projeto Angular na Vercel faz *rewrite* de `/api/*` para o projeto NestJS. Isso evita CORS e permite, no futuro, usar cookies *first-party*.
 - NestJS roda como **função serverless** na Vercel. Tem *cold start* (1–2 s na primeira requisição após inatividade), aceitável para dois usuários.
-- Segredos (chave de serviço do Supabase, chave de criptografia, credenciais Pluggy) somente em **variáveis de ambiente** da Vercel/GitHub, nunca no repositório.
+- Segredos (chave secreta do Supabase, pepper de senha, segredo do JWT, chave de criptografia, credenciais Pluggy, chave do Resend) somente em **variáveis de ambiente** da Vercel/GitHub, nunca no repositório.
 
 ### 7.4 Jobs agendados
 - **Vercel Cron** chama endpoints protegidos do Nest (com segredo):
@@ -374,69 +389,89 @@ financeiro/
 - Os jobs são idempotentes e registram execução em log.
 
 ### 7.5 CI/CD (GitHub Actions)
-- **Em todo PR**: instalar dependências, lint, testes unitários (web e api), build, validação das migrations num Postgres efêmero (`supabase db reset` local) e checagem de que os tipos gerados estão atualizados.
+- **Ambientes**: apenas **local** (Supabase CLI com Docker) e **produção**. Não há staging.
+- **Em todo PR**: instalar dependências, checagem do Prettier, testes unitários (back e front), build, validação das migrations num Postgres efêmero (`supabase db reset` local) e checagem de que os tipos gerados estão atualizados.
 - **No merge para `main`**: `supabase db push` (aplica as migrations em produção) → deploy da API e do front na Vercel.
-- ⚠️ Pendência: ambientes. Proposta: **local** (Supabase CLI com Docker) + **produção**. Um ambiente de *staging* exigiria um segundo projeto Supabase.
 
 ### 7.6 Backups
-- ⚠️ Pendência: o plano gratuito do Supabase tem recursos limitados de backup. Proposta: **GitHub Action noturna com `pg_dump`** criptografado, guardado em local privado (a definir).
+
+**Situação no Supabase (documentação consultada em nov/2026):**
+- Backups diários automáticos existem só nos planos **Pro** (7 dias), Team (14) e Enterprise (30). PITR (restaurar a qualquer segundo) é um add-on pago a partir de ~US$ 100/mês.
+- No **plano gratuito**, a própria Supabase recomenda exportar os dados regularmente com `supabase db dump` e guardar fora da Supabase.
+- Os backups do banco **não incluem os arquivos do Storage** (só os metadados). Os comprovantes precisam de cópia própria.
+- Excluir o projeto apaga todos os dados e backups, sem volta.
+
+**Proposta (a detalhar na fase de arquitetura):**
+- **GitHub Action agendada (diária)** que:
+  1. gera o dump do banco de produção com `supabase db dump` (schema, dados e roles, em arquivos separados);
+  2. copia os arquivos do bucket de comprovantes;
+  3. compacta e **criptografa** tudo com uma chave guardada em *secret* do GitHub;
+  4. guarda o resultado num destino privado fora da Supabase. Opções: artefato do GitHub Actions (retenção máx. de 90 dias) ou repositório privado dedicado a backups.
+- **Retenção sugerida**: diários dos últimos 30 dias + um por mês, mantido indefinidamente.
+- **Teste de restauração** periódico: restaurar o último backup no Supabase local e conferir contagens e saldos.
+- **Runbook** documentado em `docs/` com o passo a passo de backup e restauração.
+- Se o volume de dados ou a criticidade crescerem, reavaliar o plano Pro (backups gerenciados).
 
 ---
 
 ## 8. Modelo de dados (visão lógica)
 
 Convenções:
-- PK `id uuid` em todas as tabelas.
-- **Auditoria em todas as tabelas**: `created_at`, `created_by`, `updated_at`, `updated_by` (FK para `usuario`). `updated_at` é mantido por *trigger*; `created_by`/`updated_by` são preenchidos pelo back-end.
-- Registros com histórico usam `arquivado_em timestamptz null` (sem `DELETE` físico).
-- Valores monetários: `bigint` em **centavos**. Datas de negócio: `date`. Fuso: `America/Sao_Paulo`.
-- **RLS ativado em todas as tabelas, sem políticas**: bloqueia o acesso pela API pública do Supabase. Só o back-end, com a chave de serviço, acessa.
+- Nomes **em inglês**, `snake_case`, **tabelas no plural** (padrão do `base-saas`).
+- PK `id uuid` em todas as tabelas, gerado na aplicação (**UUID v7**).
+- **Auditoria em todas as tabelas**: `created_at`, `created_by`, `updated_at`, `updated_by` (FK para `users`), preenchidos pelo back-end.
+- Registros com histórico usam `archived_at timestamptz null` (sem `DELETE` físico).
+- Valores monetários: `bigint` em **centavos** (colunas com sufixo `_cents`). Datas de negócio: `date`. Fuso: `America/Sao_Paulo`.
+- Mês de competência: `date` no primeiro dia do mês (coluna `reference_month`).
+- **RLS ativado em todas as tabelas, sem políticas**, e sem `grant` para `anon`/`authenticated`: bloqueia o acesso pela API pública do Supabase. Só o back-end, com a chave secreta, acessa.
 
 ### 8.1 Tabelas principais
 
+> As colunas de auditoria (`created_at`, `created_by`, `updated_at`, `updated_by`) estão omitidas abaixo, mas existem em todas as tabelas.
+
 | Tabela | Campos principais |
 |---|---|
-| `usuario` | nome, email, senha_hash, totp_secret (cripto), totp_ativo, arquivado_em |
-| `sessao` | usuario_id, token_hash, criada_em, expira_em, ultimo_uso_em, ip, user_agent, revogada_em |
-| `codigo_recuperacao` | usuario_id, codigo_hash, usado_em |
-| `instituicao` | nome, codigo_provedor, arquivado_em |
-| `conta` | dono_id → usuario, instituicao_id, tipo, apelido, saldo_inicial, data_saldo_inicial, origem, conexao_id, id_externo, arquivado_em |
-| `conexao_open_finance` | usuario_id, provedor ('pluggy'), item_id_externo, status, ultimo_sync_em, erro |
-| `credencial_provedor` | usuario_id, provedor, client_id, client_secret (cripto) |
-| `execucao_sync` | iniciada_em, finalizada_em, status, contagens (jsonb), erro |
-| `categoria` | tipo ('despesa'/'receita'), nome, ordem, arquivado_em · `UNIQUE(tipo, lower(nome))` |
-| `subcategoria` | categoria_id, nome, privada, essencial, ordem, arquivado_em · `UNIQUE(categoria_id, lower(nome))` |
-| `transacao` | conta_id, data, data_competencia, valor, tipo, descricao_original, descricao, contraparte (jsonb), origem, id_externo, status_banco ('pendente'/'lancada'/'cancelada'), status_revisao, transferencia_id, fatura_id, compra_parcelada_id, numero_parcela · `UNIQUE(origem, id_externo)` |
-| `transacao_item` | transacao_id, subcategoria_id, valor, notas |
-| `rateio_parte` | transacao_item_id, pessoa_id, valor_esperado · `UNIQUE(transacao_item_id, pessoa_id)` |
-| `vinculo_reembolso` | transacao_reembolso_id, rateio_parte_id **ou** transacao_item_id (estorno sem pessoa), valor |
-| `baixa_reembolso` | rateio_parte_id, valor, subcategoria_destino_id, motivo |
-| `anexo` | transacao_id (ou outra entidade), caminho_storage, nome, mime, tamanho |
-| `fatura` | conta_id, competencia, data_fechamento, data_vencimento, valor_total, status |
-| `compra_parcelada` | conta_id, descricao, valor_total, qtd_parcelas, data_compra |
-| `pessoa` | nome, chave_pix/documento (opcional, para regras), arquivado_em |
-| `regra` | nome, prioridade, condicoes (jsonb), acoes (jsonb), ativa, arquivado_em |
-| `compromisso` | nome, tipo, subcategoria_id, periodicidade, dia_vencimento, tipo_valor, responsavel_id, conta_padrao_id, meio_pagamento, essencial, dias_lembrete, arquivado_em |
-| `compromisso_valor` | compromisso_id, valor, valido_de |
-| `ocorrencia` | compromisso_id, competencia, vencimento, valor_previsto, status, transacao_id |
-| `orcamento_linha` | categoria_id **ou** subcategoria_id, valor, essencial, valido_de |
-| `orcamento_mes` | competencia, modo ('normal'/'emergencia') |
-| `orcamento_ajuste_mes` | competencia, linha alvo, valor |
-| `mesada` | usuario_id, tipo ('basica'/'extra'), valor, valido_de |
-| `destinacao_mesada` | usuario_id, competencia, valor, reserva_id, transacao_id |
-| `saldo_snapshot` | conta_id, data, valor, origem |
-| `movimento_investimento` | conta_id, transacao_id, tipo ('aporte'/'resgate'/'ajuste'), data, valor_bruto, ir, iof, valor_liquido |
-| `reserva` | nome, descricao, valor_alvo, data_alvo, prioridade, arquivado_em |
-| `reserva_conta` | reserva_id, conta_id, modo ('integral'/'percentual'/'valor'), parametro, valido_de, valido_ate |
-| `financiamento` | conta_id, contrato, valor_financiado, data_contrato, sistema ('SAC'), taxa_anual, prazo_meses, saldo_devedor_inicial |
-| `financiamento_parcela` | financiamento_id, numero, vencimento, amortizacao, juros, seguros, taxas, total, status, transacao_id |
-| `financiamento_amortizacao` | financiamento_id, data, valor, modalidade, saldo_devedor_apos, transacao_id |
-| `notificacao` | usuario_id, tipo, titulo, corpo, referencia, lida_em |
-| `auditoria` | tabela, registro_id, operacao, usuario_id, ocorrido_em, antes (jsonb), depois (jsonb) |
+| `users` | name, email, hashed_password, archived_at |
+| `refresh_tokens` | user_id, hashed_token, expires_at, revoked_at |
+| `password_reset_tokens` | user_id, hashed_token, expires_at, used_at |
+| `institutions` | name, provider_code, archived_at |
+| `accounts` | owner_id → users, institution_id, type, nickname, opening_balance_cents, opening_balance_date, source, connection_id, external_id, archived_at |
+| `open_finance_connections` | user_id, provider ('pluggy'), external_item_id, status, last_synced_at, error |
+| `provider_credentials` | user_id, provider, client_id, encrypted_client_secret |
+| `sync_runs` | started_at, finished_at, status, counts (jsonb), error |
+| `categories` | kind ('expense'/'income'), name, sort_order, archived_at · `UNIQUE(kind, lower(name))` |
+| `subcategories` | category_id, name, is_private, is_essential, sort_order, archived_at · `UNIQUE(category_id, lower(name))` |
+| `transactions` | account_id, transaction_date, reference_month, amount_cents, type, original_description, description, counterparty (jsonb), source, external_id, bank_status ('pending'/'posted'/'canceled'), review_status, transfer_id, card_bill_id, installment_purchase_id, installment_number · `UNIQUE(source, external_id)` |
+| `transaction_items` | transaction_id, subcategory_id, amount_cents, notes |
+| `split_shares` | transaction_item_id, person_id, expected_amount_cents · `UNIQUE(transaction_item_id, person_id)` |
+| `refund_links` | refund_transaction_id, split_share_id **ou** transaction_item_id (estorno sem pessoa), amount_cents |
+| `refund_write_offs` | split_share_id, amount_cents, target_subcategory_id, reason |
+| `attachments` | transaction_id (ou outra entidade), storage_path, file_name, mime_type, size_bytes |
+| `card_bills` | account_id, reference_month, closing_date, due_date, total_cents, status |
+| `installment_purchases` | account_id, description, total_cents, installment_count, purchase_date |
+| `people` | name, pix_key/document (opcional, para regras), archived_at |
+| `rules` | name, priority, conditions (jsonb), actions (jsonb), is_active, archived_at |
+| `commitments` | name, kind, subcategory_id, recurrence, due_day, amount_type, payer_id, default_account_id, payment_method, is_essential, reminder_days_before, archived_at |
+| `commitment_amounts` | commitment_id, amount_cents, valid_from |
+| `commitment_occurrences` | commitment_id, reference_month, due_date, expected_amount_cents, status, transaction_id |
+| `budget_lines` | category_id **ou** subcategory_id, amount_cents, is_essential, valid_from |
+| `budget_months` | reference_month, mode ('normal'/'emergency') |
+| `budget_month_overrides` | reference_month, budget_line_id, amount_cents |
+| `allowances` | user_id, kind ('basic'/'extra'), amount_cents, valid_from |
+| `allowance_allocations` | user_id, reference_month, amount_cents, reserve_id, transaction_id |
+| `balance_snapshots` | account_id, snapshot_date, balance_cents, source |
+| `investment_movements` | account_id, transaction_id, type ('deposit'/'withdrawal'/'adjustment'), movement_date, gross_amount_cents, income_tax_cents, iof_cents, net_amount_cents |
+| `reserves` | name, description, target_amount_cents, target_date, priority, archived_at |
+| `reserve_accounts` | reserve_id, account_id, mode ('full'/'percentage'/'fixed_amount'), parameter, valid_from, valid_until |
+| `financings` | account_id, contract_number, financed_amount_cents, contract_date, system ('SAC'), annual_rate, term_months, opening_balance_cents |
+| `financing_installments` | financing_id, number, due_date, principal_cents, interest_cents, insurance_cents, fees_cents, total_cents, status, transaction_id |
+| `financing_prepayments` | financing_id, prepayment_date, amount_cents, mode, balance_after_cents, transaction_id |
+| `notifications` | user_id, type, title, body, reference, read_at |
+| `audit_logs` | table_name, record_id, operation, user_id, occurred_at, old_data (jsonb), new_data (jsonb) |
 
 ### 8.2 Auditoria detalhada
-- *Trigger* genérico em todas as tabelas de negócio grava em `auditoria` o estado anterior e posterior a cada INSERT/UPDATE.
-- O `usuario_id` do log vem de `updated_by`/`created_by` do próprio registro (preenchido pelo back-end).
+- *Trigger* genérico em todas as tabelas de negócio grava em `audit_logs` o estado anterior e posterior a cada INSERT/UPDATE.
+- O `user_id` do log vem de `updated_by`/`created_by` do próprio registro (preenchido pelo back-end).
 - Ao exibir o log, o back-end aplica a regra de privacidade P2.
 - O log de auditoria é **somente inserção** (sem UPDATE/DELETE).
 
@@ -444,11 +479,11 @@ Convenções:
 
 ## 9. Segurança
 
-- 2FA obrigatório, Argon2id, limitação de tentativas, sessões revogáveis (seção 4).
+- Senhas com bcrypt + pepper, tokens guardados só como hash, rotação de refresh token, limitação de tentativas e sessões revogáveis (seção 4).
 - **Nenhuma chave do Supabase no front-end.** O navegador fala apenas com a API Nest.
 - RLS ativado sem políticas em todas as tabelas; bucket de Storage privado.
-- Segredos sensíveis (TOTP, credenciais Pluggy) **criptografados na aplicação** (AES-256-GCM) com chave em variável de ambiente.
-- HTTPS obrigatório, HSTS, CSP restritiva, cabeçalhos de segurança (Helmet), proteção CSRF.
+- Segredos sensíveis de terceiros (credenciais Pluggy) **criptografados na aplicação** (AES-256-GCM) com chave em variável de ambiente.
+- HTTPS obrigatório, HSTS, CSP restritiva, cabeçalhos de segurança (Helmet). Proteção CSRF se os tokens passarem para cookie.
 - Validação de entrada em todos os endpoints (DTOs com class-validator).
 - Upload de anexos: limite de tamanho e tipos permitidos (PDF, JPG, PNG, HEIC); URLs de download assinadas e de curta duração.
 - Endpoints de cron protegidos por segredo.
@@ -469,7 +504,7 @@ Convenções:
 
 ## 11. Telas (visão inicial)
 
-1. Login + 2FA
+1. Login e redefinição de senha
 2. Painel do mês
 3. Caixa de entrada (revisão)
 4. Transações (lista com filtros, detalhe, lançamento manual, divisão em itens, anexos)
@@ -491,31 +526,44 @@ Convenções:
 
 | Fase | Entregas |
 |---|---|
-| **0 — Fundação** | Monorepo, Angular + Nest, Supabase CLI, primeiras migrations (usuário, auditoria), CI/CD, deploy na Vercel, autenticação com 2FA |
+| **0 — Fundação** | Monorepo, Angular + Nest, Supabase CLI, primeiras migrations (usuários, tokens, auditoria), CI/CD, deploy na Vercel, autenticação (login, refresh, redefinição de senha por e-mail), backup automatizado |
 | **1 — Núcleo** | Contas, categorias, transações manuais com itens, transferências, anexos, privacidade da mesada, painel simples |
 | **2 — Open Finance** | Meu Pluggy (inspeção dos dados reais primeiro), sync diário, caixa de entrada, regras automáticas, cartões/faturas/parcelas |
 | **3 — Planejamento** | Compromissos e ocorrências, lembretes, orçamento com vigência, modo Emergência, mesada básica/extra, previsto x realizado |
 | **4 — Terceiros e benefícios** | Pessoas, reembolsos/baixas, área "A receber", Caju |
 | **5 — Patrimônio** | Investimentos (snapshots, movimentos, rendimento), reservas, financiamento |
-| **6 — Relatórios e refinamentos** | Relatórios completos, exportação, PWA/notificações externas |
+| **6 — Relatórios e refinamentos** | Relatórios completos, exportação, avisos por e-mail completos, PWA |
+| **7 — Segurança reforçada** | 2FA (TOTP) com códigos de recuperação; tokens em cookie `HttpOnly` (se não tiver sido feito antes) |
 
 ---
 
-## 13. Pendências e decisões em aberto
+## 13. Pendências e decisões
+
+### 13.1 Em aberto (dependem de testes técnicos)
 
 | # | Pendência | Proposta atual |
 |---|---|---|
 | 1 | Caixinhas Nubank / reserva Itaú vêm pela API do Meu Pluggy? | Testar no início da fase 2; plano B: snapshots manuais |
 | 2 | Caju está disponível via Open Finance? | Provavelmente não; lançamento manual ou importação de extrato |
 | 3 | Financiamento da Caixa via Open Finance? | Testar; plano B: entrada manual por contrato |
-| 4 | Competência de compras parceladas | Cada parcela no mês da sua fatura |
-| 5 | Privacidade da mesada: ocultar também a data? | Mostrar valor e data; ocultar o resto |
-| 6 | Canal externo de notificações | E-mail ou Web Push (PWA); definir |
-| 7 | Ambientes | Local + produção; staging opcional |
-| 8 | Backups | `pg_dump` noturno via GitHub Actions; definir destino |
-| 9 | Domínio próprio? | Definir (ou usar o domínio `*.vercel.app`) |
-| 10 | Subcategorias de Alimentação | Substituir "Alimentação menos Caju" por Mercado/Restaurante/Delivery |
-| 11 | Webhooks Pluggy no plano gratuito | Verificar; senão, cron diário |
+| 4 | Webhooks Pluggy no plano gratuito | Verificar; senão, cron diário |
+| 5 | Destino dos backups | Artefato do GitHub Actions ou repositório privado (seção 7.6) |
+| 6 | Tokens de autenticação em cookie `HttpOnly` | Avaliar na fase de arquitetura |
+
+### 13.2 Decididas (2026-11-16)
+
+| Tema | Decisão |
+|---|---|
+| Competência de compras parceladas | Cada parcela conta no mês da sua fatura |
+| Privacidade da mesada | O outro vê **apenas o total gasto no mês** (seção 5.9) |
+| Canal externo de notificações | **E-mail** (Resend) |
+| Ambientes | **Local + produção** |
+| Domínio | Domínio da Vercel (`*.vercel.app`) |
+| Subcategorias de Alimentação | Mercado, Restaurante e Delivery (sem "Alimentação menos Caju") |
+| Idioma do código e do banco | **Inglês** |
+| Autenticação | Como no `base-saas`: e-mail + senha, JWT + refresh token rotativo. **2FA fica para depois** (fase 7) |
+| Senhas | **bcrypt + pepper** |
+| Lint | **Sem ESLint**; só Prettier |
 
 ---
 
