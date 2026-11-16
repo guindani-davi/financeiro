@@ -1,0 +1,296 @@
+# Diagramas de classes — back-end
+
+> Rascunho · 2026-11-16 · Convenções em [02-backend.md](../02-backend.md).
+> Notação: `<<abstract>>` = contrato (token de DI) · `*` após o método = abstrato · `<|--` = herança · `..>` = dependência · `-->` = associação.
+
+## 1. Padrão de um módulo de domínio
+
+Exemplo com o módulo `accounts`. **Todo módulo segue esta forma**: o Nest injeta o contrato e o módulo registra `provide: IAccountsService, useClass: AccountsService`.
+
+```mermaid
+classDiagram
+    direction LR
+
+    class IAccountsController {
+        <<abstract>>
+        #IAccountsService accountsService
+        +create(body, user)* Promise~Account~
+        +getById(params, user)* Promise~Account~
+        +list(query, user)* Promise~PaginatedResponse~
+        +archive(params, user)* Promise~void~
+    }
+    class AccountsController
+
+    class IAccountsService {
+        <<abstract>>
+        #IAccountsRepository accountsRepository
+        +create(body, ctx)* Promise~Account~
+        +getById(params, ctx)* Promise~Account~
+        +list(query, ctx)* Promise~PaginatedResponse~
+        +archive(params, ctx)* Promise~void~
+    }
+    class AccountsService
+
+    class IAccountsRepository {
+        <<abstract>>
+        #IDatabaseClient databaseClient
+        #IClock clock
+        #IIdGenerator idGenerator
+        #AccountMapper mapper
+        +create(data, ctx)* Promise~Account~
+        +getById(id)* Promise~Account | null~
+        +list(filter)* Promise~Account[]~
+        +archive(id, ctx)* Promise~void~
+    }
+    class AccountsRepository
+
+    class AccountMapper {
+        +toModel(row) Account
+        +toInsert(data, audit) AccountInsert
+    }
+
+    class Account {
+        <<shared model>>
+        +string id
+        +string ownerId
+        +AccountType type
+        +string nickname
+        +Money openingBalance
+        +Date|null archivedAt
+    }
+
+    class CreateBodyDTO {
+        <<DTO class-validator>>
+    }
+
+    IAccountsController <|-- AccountsController
+    IAccountsService <|-- AccountsService
+    IAccountsRepository <|-- AccountsRepository
+
+    AccountsController ..> IAccountsService : injeta
+    AccountsController ..> CreateBodyDTO : recebe
+    AccountsService ..> IAccountsRepository : injeta
+    AccountsRepository ..> AccountMapper : usa
+    AccountsRepository ..> Account : devolve
+    AccountsService ..> EntityNotFoundException : lança
+```
+
+## 2. Infraestrutura comum
+
+```mermaid
+classDiagram
+    direction TB
+
+    class DomainException {
+        <<abstract>>
+        +DomainExceptionCode code
+        +string messageKey
+        +Record messageArgs
+        +string[] details
+    }
+    class EntityNotFoundException
+    class EntityAlreadyExistsException
+    class DatabaseException
+    class InvalidCredentialsException
+    class InvalidRefreshTokenException
+    class InvalidPasswordResetTokenException
+
+    DomainException <|-- EntityNotFoundException
+    DomainException <|-- EntityAlreadyExistsException
+    DomainException <|-- DatabaseException
+    DomainException <|-- InvalidCredentialsException
+    DomainException <|-- InvalidRefreshTokenException
+    DomainException <|-- InvalidPasswordResetTokenException
+
+    class AllExceptionsFilter {
+        -Map DOMAIN_CODE_TO_STATUS
+        +catch(exception, host) void
+        -translate(key, args) string
+    }
+    AllExceptionsFilter ..> DomainException : trata
+    AllExceptionsFilter ..> ApiErrorResponse : produz
+
+    class ResponseInterceptor~T~ {
+        +intercept(context, next) Observable
+    }
+    class LoggingInterceptor {
+        +intercept(context, next) Observable
+    }
+    class ApiResponse~T~ {
+        +T data
+        +string timestamp
+        +success(data)$ ApiResponse
+    }
+    class ApiErrorResponse {
+        +string error
+        +string message
+        +string[] details
+        +string timestamp
+        +create(error, message, details)$ ApiErrorResponse
+    }
+    class PaginatedResponse~T~ {
+        +T[] items
+        +number total
+        +number page
+        +number limit
+        +number totalPages
+    }
+    ResponseInterceptor ..> ApiResponse : embrulha
+
+    class IDatabaseClient {
+        <<abstract>>
+        SupabaseClient~Database~
+    }
+    class DatabaseClient
+    IDatabaseClient <|-- DatabaseClient
+
+    class IClock {
+        <<abstract>>
+        +now()* Date
+        +nowIso()* string
+    }
+    class SystemClock
+    IClock <|-- SystemClock
+
+    class IIdGenerator {
+        <<abstract>>
+        +generate()* string
+    }
+    class UuidV7Generator
+    IIdGenerator <|-- UuidV7Generator
+
+    class IStorageService {
+        <<abstract>>
+        +upload(path, file)* Promise~void~
+        +createSignedUrl(path, ttl)* Promise~string~
+    }
+    class SupabaseStorageService
+    IStorageService <|-- SupabaseStorageService
+
+    class IEmailService {
+        <<abstract>>
+        +sendPasswordReset(to, token)* Promise~void~
+        +sendNotification(to, notification)* Promise~void~
+    }
+    class ResendEmailService
+    IEmailService <|-- ResendEmailService
+```
+
+## 3. Autenticação e usuários
+
+```mermaid
+classDiagram
+    direction LR
+
+    class JwtGuard {
+        +canActivate(context) Promise~boolean~
+        -extractToken(request) string
+    }
+    class CronSecretGuard {
+        +canActivate(context) boolean
+    }
+    class RequestContext {
+        +string userId
+    }
+
+    class IAuthService {
+        <<abstract>>
+        +login(body)* Promise~TokensResponse~
+        +refresh(body)* Promise~TokensResponse~
+        +logout(body)* Promise~void~
+        +startPasswordReset(body)* Promise~void~
+        +runPasswordReset(body)* Promise~void~
+    }
+    class AuthService {
+        -issueTokens(userId) Promise~TokensResponse~
+    }
+    IAuthService <|-- AuthService
+
+    class IAuthRepository {
+        <<abstract>>
+        +storeRefreshToken(userId, hash, expiresAt)* Promise~void~
+        +getActiveRefreshTokenByHash(hash)* Promise~RefreshToken | null~
+        +revokeRefreshToken(id)* Promise~void~
+        +revokeRefreshTokenByHash(hash)* Promise~void~
+        +revokeAllRefreshTokens(userId)* Promise~void~
+        +storePasswordResetToken(userId, hash, expiresAt)* Promise~void~
+        +getActivePasswordResetTokenByHash(hash)* Promise~PasswordResetToken | null~
+        +markPasswordResetTokensAsUsed(userId)* Promise~void~
+    }
+    class AuthRepository
+    IAuthRepository <|-- AuthRepository
+
+    class IUsersService {
+        <<abstract>>
+        +getSafeById(id)* Promise~SafeUser~
+        +findByEmail(email)* Promise~User | null~
+        +updatePassword(userId, password)* Promise~void~
+    }
+    class UsersService
+    IUsersService <|-- UsersService
+
+    class IPasswordHasher {
+        <<abstract>>
+        +hash(password)* Promise~string~
+        +compare(password, hash)* Promise~boolean~
+    }
+    class BcryptPepperHasher
+    IPasswordHasher <|-- BcryptPepperHasher
+
+    class ITokenHasher {
+        <<abstract>>
+        +generate()* string
+        +hash(token)* string
+    }
+    class Sha256TokenHasher
+    ITokenHasher <|-- Sha256TokenHasher
+
+    class ILoginAttemptLimiter {
+        <<abstract>>
+        +assertAllowed(email, ip)* Promise~void~
+        +registerFailure(email, ip)* Promise~void~
+        +reset(email, ip)* Promise~void~
+    }
+
+    AuthService ..> IAuthRepository
+    AuthService ..> IUsersService
+    AuthService ..> IPasswordHasher
+    AuthService ..> ITokenHasher
+    AuthService ..> ILoginAttemptLimiter
+    AuthService ..> IEmailService
+    AuthService ..> JwtService
+    UsersService ..> IPasswordHasher
+    JwtGuard ..> RequestContext : cria
+```
+
+## 4. Value objects (`@financeiro/shared`)
+
+```mermaid
+classDiagram
+    class Money {
+        <<value object>>
+        -number cents
+        +fromCents(cents)$ Money
+        +zero()$ Money
+        +add(other) Money
+        +subtract(other) Money
+        +multiply(factor) Money
+        +splitEvenly(parts) Money[]
+        +isNegative() boolean
+        +equals(other) boolean
+        +toCents() number
+        +format() string
+    }
+
+    class ReferenceMonth {
+        <<value object>>
+        -number year
+        -number month
+        +of(year, month)$ ReferenceMonth
+        +fromDate(date)$ ReferenceMonth
+        +next() ReferenceMonth
+        +previous() ReferenceMonth
+        +toDate() string
+        +equals(other) boolean
+    }
+```

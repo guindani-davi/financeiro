@@ -11,3 +11,5 @@ Aplicação web de controle financeiro do casal: entradas, despesas, cartões, b
 ## Documentação
 
 - [Especificação](docs/especificacao.md)
+- [Arquitetura](docs/arquitetura/README.md) — monorepo, back-end e diagramas (Mermaid)
+- [Referência: base-saas](docs/referencia-base-saas.md)
