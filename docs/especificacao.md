@@ -411,7 +411,7 @@ financeiro/
 - Os backups do banco **não incluem os arquivos do Storage** (só os metadados). Os comprovantes precisam de cópia própria.
 - Excluir o projeto apaga todos os dados e backups, sem volta.
 
-**Proposta (a detalhar na fase de arquitetura):**
+**Plano (detalhado em [arquitetura 04, seção 13](arquitetura/04-banco-de-dados.md#13-backup-e-restauração)):**
 - **GitHub Action agendada (diária)** que:
   1. gera o dump do banco de produção com `supabase db dump` (schema, dados e roles, em arquivos separados);
   2. copia os arquivos do bucket de comprovantes;
@@ -557,8 +557,6 @@ Convenções:
 | 2 | Caju está disponível via Open Finance? | Provavelmente não; lançamento manual ou importação de extrato |
 | 3 | Financiamento da Caixa via Open Finance? | Testar; plano B: entrada manual por contrato |
 | 4 | Webhooks Pluggy no plano gratuito | Verificar; senão, cron diário |
-| 5 | Destino dos backups | Recomendado: releases de um repositório privado dedicado, criptografadas com `age` ([arquitetura 04, seção 13](arquitetura/04-banco-de-dados.md#13-backup-e-restauração)) |
-| 6 | Teste de restauração automático (chave privada em secret) ou manual | Recomendado: automático, mensal |
 
 ### 13.2 Decididas (2026-11-16)
 
@@ -573,6 +571,7 @@ Convenções:
 | Idioma do código e do banco | **Inglês** |
 | Autenticação | Como no `base-saas`: e-mail + senha, JWT + refresh token rotativo. **2FA fica para depois** (fase 7) |
 | Senhas | **bcrypt + pepper** |
+| Backups | Releases de um repositório privado `financeiro-backups`, criptografadas com `age`; diários por 30 dias + mensais para sempre; teste de restauração automático mensal |
 | Transporte dos tokens | Access token só na memória do front; refresh token em cookie `HttpOnly` + `SameSite=Strict` |
 | Lint | **Sem ESLint**; só Prettier |
 | Verificações antes de commit e push | **Husky** com Prettier (*check*), Secretlint e Vitest (back e front) |

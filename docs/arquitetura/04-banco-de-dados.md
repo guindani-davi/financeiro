@@ -367,7 +367,7 @@ As consultas de segurança usam o catálogo (`pg_tables`, `has_table_privilege`,
 
 ## 13. Backup e restauração
 
-### 13.1 Destino (recomendação)
+### 13.1 Destino (decidido em 2026-11-16)
 
 **Releases de um repositório privado dedicado** (`guindani-davi/financeiro-backups`):
 - Cada backup vira uma release com um arquivo anexado. Releases podem ser apagadas, então a retenção funciona de verdade (num repositório comum, arquivos apagados continuam no histórico do Git para sempre).
@@ -408,7 +408,7 @@ As consultas de segurança usam o catálogo (`pg_tables`, `has_table_privilege`,
    `session_replication_role = replica` desliga os triggers durante a carga, para a auditoria não duplicar o log.
 4. Compara contagens e somas com o `manifest.json` e confere que o número de arquivos do Storage bate. Qualquer diferença falha o workflow.
 
-> **Trade-off:** a chave privada precisa estar num secret para o teste automático funcionar. A alternativa é rodar o teste de restauração à mão, uma vez por mês, com a chave guardada só fora do GitHub. **A decidir**; a recomendação é o teste automático, porque um backup que nunca foi restaurado não é confiável.
+> **Decidido em 2026-11-16: teste automático.** O custo é a chave privada ficar num secret do GitHub (usado só neste workflow, na `main`). Foi aceito porque um backup que nunca foi restaurado não é confiável. A cópia offline da chave continua sendo o caminho para restaurar se o GitHub ficar indisponível.
 
 ### 13.5 Runbook: restaurar produção
 
@@ -421,6 +421,4 @@ As consultas de segurança usam o catálogo (`pg_tables`, `has_table_privilege`,
 
 ## 14. Pendências deste documento
 
-- [ ] Confirmar o destino dos backups (recomendação: releases de repositório privado).
-- [ ] Teste de restauração automático (chave em secret) ou manual.
 - [ ] Validar na fase 0: criação do bucket por migration em produção, versão do Postgres do projeto e conexão do `db dump` pelo pooler.
