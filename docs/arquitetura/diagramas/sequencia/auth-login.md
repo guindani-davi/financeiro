@@ -48,14 +48,16 @@ sequenceDiagram
             TH-->>S: sha256
             S->>R: storeRefreshToken(userId, sha256, expiresAt)
             R->>DB: insert refresh_tokens
-            S-->>C: TokensResponse(accessToken, refreshToken)
-            C-->>W: 200 { data: { accessToken, refreshToken } }
-            W->>W: guarda os tokens
+            S-->>C: IssuedSession(accessToken, refreshToken, expiresAt)
+            C->>C: RefreshTokenCookie.set(res, refreshToken, expiresAt)
+            C-->>W: 200 { data: { accessToken, user } } + Set-Cookie refresh_token (HttpOnly)
+            W->>W: SessionStore guarda o access token só na memória
             W-->>U: vai para o painel
         end
     end
 ```
 
 **Pontos de atenção:**
-- Só o **hash** do refresh token vai para o banco; o valor original só existe na resposta ao cliente.
+- Só o **hash** do refresh token vai para o banco. O valor original só existe no cookie `HttpOnly` (`Secure`, `SameSite=Strict`, `Path=/api/auth`), que o JavaScript da página não consegue ler.
+- O corpo da resposta traz só o access token, que o front guarda **na memória**.
 - O registro do login (sucesso ou falha) entra no log de auditoria.

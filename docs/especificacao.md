@@ -74,7 +74,7 @@ Modelo de autenticação igual ao do `base-saas`, com as correções listadas em
 - **Limite de tentativas** de login, com bloqueio temporário após falhas consecutivas.
 - Tela "Minhas sessões" (refresh tokens ativos) para ver e encerrar sessões.
 - Registro de logins (sucesso e falha) no log de auditoria.
-- ⚠️ Pendência: avaliar na fase de arquitetura se os tokens trafegam em **cookie `HttpOnly`/`Secure`/`SameSite=Strict`** em vez do header `Authorization`.
+- **Transporte**: access token no header `Authorization`, guardado só na memória do front. Refresh token em **cookie `HttpOnly`/`Secure`/`SameSite=Strict`**, com proteção CSRF por cabeçalho próprio ([arquitetura 02, seção 8](arquitetura/02-backend.md#8-autenticação-e-contexto-da-requisição)).
 - **Fase posterior**: 2FA por TOTP com códigos de recuperação.
 
 ---
@@ -345,7 +345,7 @@ Exemplos de receita: salários (estimado), venda de VA (fixo), aulas (fixo, mas 
 ### 7.1 Stack
 | Camada | Tecnologia |
 |---|---|
-| Front-end | **Angular** (TypeScript), mobile-first, responsivo |
+| Front-end | **Angular 22** (TypeScript 6, zoneless, signals, Signal Forms), Tailwind CSS 4 + Angular Aria, mobile-first, responsivo |
 | Back-end | **NestJS** (TypeScript), API REST |
 | Banco de dados | **Supabase Postgres** |
 | Acesso ao banco | **supabase-js** encapsulado em repositórios no Nest, sem ORM; tipos gerados com `supabase gen types` |
@@ -493,7 +493,7 @@ Convenções:
 - **Nenhuma chave do Supabase no front-end.** O navegador fala apenas com a API Nest.
 - RLS ativado sem políticas em todas as tabelas; bucket de Storage privado.
 - Segredos sensíveis de terceiros (credenciais Pluggy) **criptografados na aplicação** (AES-256-GCM) com chave em variável de ambiente.
-- HTTPS obrigatório, HSTS, CSP restritiva, cabeçalhos de segurança (Helmet). Proteção CSRF se os tokens passarem para cookie.
+- HTTPS obrigatório, HSTS, CSP restritiva, cabeçalhos de segurança (Helmet). Proteção CSRF nas rotas que usam o cookie do refresh token (`SameSite=Strict` + cabeçalho próprio).
 - Validação de entrada em todos os endpoints (DTOs com class-validator).
 - Upload de anexos: limite de tamanho e tipos permitidos (PDF, JPG, PNG, HEIC); URLs de download assinadas e de curta duração.
 - Endpoints de cron protegidos por segredo.
@@ -543,7 +543,7 @@ Convenções:
 | **4 — Terceiros e benefícios** | Pessoas, reembolsos/baixas, área "A receber", Caju |
 | **5 — Patrimônio** | Investimentos (snapshots, movimentos, rendimento), reservas, financiamento |
 | **6 — Relatórios e refinamentos** | Relatórios completos, exportação, avisos por e-mail completos, PWA |
-| **7 — Segurança reforçada** | 2FA (TOTP) com códigos de recuperação; tokens em cookie `HttpOnly` (se não tiver sido feito antes) |
+| **7 — Segurança reforçada** | 2FA (TOTP) com códigos de recuperação |
 
 ---
 
@@ -558,8 +558,7 @@ Convenções:
 | 3 | Financiamento da Caixa via Open Finance? | Testar; plano B: entrada manual por contrato |
 | 4 | Webhooks Pluggy no plano gratuito | Verificar; senão, cron diário |
 | 5 | Destino dos backups | Recomendado: releases de um repositório privado dedicado, criptografadas com `age` ([arquitetura 04, seção 13](arquitetura/04-banco-de-dados.md#13-backup-e-restauração)) |
-| 7 | Teste de restauração automático (chave privada em secret) ou manual | Recomendado: automático, mensal |
-| 6 | Tokens de autenticação em cookie `HttpOnly` | Avaliar na fase de arquitetura |
+| 6 | Teste de restauração automático (chave privada em secret) ou manual | Recomendado: automático, mensal |
 
 ### 13.2 Decididas (2026-11-16)
 
@@ -574,6 +573,7 @@ Convenções:
 | Idioma do código e do banco | **Inglês** |
 | Autenticação | Como no `base-saas`: e-mail + senha, JWT + refresh token rotativo. **2FA fica para depois** (fase 7) |
 | Senhas | **bcrypt + pepper** |
+| Transporte dos tokens | Access token só na memória do front; refresh token em cookie `HttpOnly` + `SameSite=Strict` |
 | Lint | **Sem ESLint**; só Prettier |
 | Verificações antes de commit e push | **Husky** com Prettier (*check*), Secretlint e Vitest (back e front) |
 

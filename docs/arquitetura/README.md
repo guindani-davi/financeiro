@@ -8,7 +8,7 @@
 |---|---|---|
 | [01 — Monorepo](01-monorepo.md) | Estrutura de pastas, workspaces, ferramentas, scripts, hooks, CI/CD e deploy | Rascunho |
 | [02 — Back-end](02-backend.md) | Camadas, convenções de código, erros, banco, autenticação, testes | Rascunho |
-| 03 — Front-end | Estrutura Angular, OO no front, estado, HTTP, UI | A fazer |
+| [03 — Front-end](03-frontend.md) | Angular 22, estrutura por feature, OO no front, stores com signals, Signal Forms, HTTP e sessão, UI, testes | Rascunho |
 | [04 — Banco de dados](04-banco-de-dados.md) | Migrations, convenções de schema, auditoria, permissões, funções SQL, testes pgTAP, Storage e backups | Rascunho |
 
 ## Diagramas
@@ -17,6 +17,7 @@
 |---|---|
 | Casos de uso | [diagramas/casos-de-uso.md](diagramas/casos-de-uso.md) |
 | Classes do back-end | [diagramas/classes-backend.md](diagramas/classes-backend.md) |
+| Classes do front-end | [diagramas/classes-frontend.md](diagramas/classes-frontend.md) |
 | Modelo de dados (ER) | [diagramas/modelo-de-dados.md](diagramas/modelo-de-dados.md) |
 | Sequência | [diagramas/sequencia/](diagramas/sequencia/README.md) |
 

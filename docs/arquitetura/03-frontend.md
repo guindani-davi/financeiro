@@ -1,0 +1,319 @@
+# 03 — Front-end
+
+> Rascunho · 2026-11-16 · Base: [especificação](../especificacao.md) (telas na seção 11, requisitos não funcionais na seção 10) e [02 — Back-end](02-backend.md).
+> Diagramas: [classes do front-end](diagramas/classes-frontend.md) · [renovação de sessão no front](diagramas/sequencia/front-renovar-sessao.md).
+> Fontes consultadas em nov/2026: [style guide do Angular](https://angular.dev/style-guide), [novidades do Angular 22.0 (Ninja Squad)](https://blog.ninja-squad.com/2026/06/03/what-is-new-angular-22.0), [lançamento do v22 (InfoQ)](https://www.infoq.com/news/2026/08/angular-v22-released/).
+
+## 1. Versão e o que mudou no Angular
+
+**Angular 22** (lançado em 3/6/2026; a versão atual é a 22.x). O Angular passou a ter **uma versão maior por ano**, e o v23 está previsto para jun/2027. O `base-saas` está no 21, com o CLI 22 desalinhado; aqui CLI e framework ficam na mesma versão.
+
+O que o v22 traz e que este projeto adota:
+
+| Recurso | Situação no v22 | Uso aqui |
+|---|---|---|
+| **Zoneless** | padrão desde o v21 | Sem `zone.js`. A detecção de mudanças é guiada por signals |
+| **OnPush** | **padrão** (o antigo `Default` virou `Eager`) | Todos os componentes. `Eager` é proibido |
+| **Signal Forms** (`form()`, `[formField]`) | estável | Todos os formulários |
+| **Resources** (`resource`, `rxResource`, `httpResource`) | estáveis | Leitura de dados nos stores |
+| **`@Service()`** | novo; equivale a `@Injectable({ providedIn: 'root' })` | Serviços concretos e globais |
+| **`HttpClient` com Fetch** | padrão | Nada a configurar |
+| **`strictTemplates`** | padrão | Ligado |
+| **Vitest** | test runner principal | Testes unitários (já previsto no Husky e no CI) |
+| **Angular Aria** (`@angular/aria`) | estável (GA) | Base acessível dos componentes de UI |
+| `@boundary` (error boundary no template) | ainda não está no 22.0 | Avaliar quando sair |
+| `debounced()` | experimental | **Não usar** (regra: nada experimental) |
+
+Requisitos: **TypeScript 6** (o v22 não aceita o 5.9) e Node 22 ou superior. O `.nvmrc` com Node 24 atende.
+
+## 2. Princípios
+
+1. **Orientação a objetos como no back-end.** Contratos como classes abstratas usadas como token de injeção, com a implementação separada. Os componentes dependem do contrato, nunca do `HttpClient`.
+2. **Signals para estado, RxJS só nas bordas.** Estado é signal; RxJS aparece só no HTTP e em fluxos de eventos (ex.: busca com *debounce*).
+3. **O front não decide regra de negócio.** Privacidade da mesada, cálculos de saldo, rateio e orçamento vêm prontos da API. O front valida formulários para dar feedback rápido, mas quem decide é o back-end.
+4. **Mobile-first.** Toda tela é desenhada primeiro para o celular. O lançamento de um gasto precisa caber em poucos toques.
+5. **Nada experimental** em produção.
+
+## 3. Estrutura de pastas
+
+O style guide do Angular recomenda organizar **por funcionalidade** (*feature*), não por tipo de arquivo. Dentro de cada feature, as subpastas separam as camadas, como os módulos do back-end.
+
+```
+frontend/src/
+├─ main.ts
+├─ index.html
+├─ styles.css                   # Tailwind + tokens de design
+└─ app/
+   ├─ app.ts / app.html         # componente raiz
+   ├─ app.config.ts             # providers globais
+   ├─ app.routes.ts             # rotas de primeiro nível (lazy)
+   ├─ core/                     # infraestrutura global (uma instância)
+   │  ├─ http/
+   │  │  ├─ api-client.ts       # wrapper do HttpClient: prefixo /api e envelope { data }
+   │  │  ├─ api-error.ts        # erro tipado a partir do ApiErrorResponse
+   │  │  ├─ auth.interceptor.ts
+   │  │  └─ error.interceptor.ts
+   │  ├─ session/
+   │  │  ├─ session.store.ts    # usuário logado e access token
+   │  │  ├─ token-refresher.ts  # renovação única e compartilhada
+   │  │  ├─ auth.guard.ts
+   │  │  ├─ i.auth.api.ts
+   │  │  └─ implementations/auth.http-api.ts
+   │  ├─ feedback/toast.service.ts
+   │  └─ formatting/            # locale pt-BR, fuso, pipes globais
+   ├─ ui/                       # componentes visuais reutilizáveis, sem regra de negócio
+   │  ├─ button/
+   │  ├─ money-input/
+   │  ├─ month-picker/
+   │  ├─ dialog/
+   │  ├─ bottom-sheet/
+   │  └─ ...
+   ├─ layout/                   # casca: navegação inferior (celular), lateral (desktop)
+   └─ features/
+      ├─ auth/                  # login, redefinição de senha
+      ├─ dashboard/
+      ├─ transactions/
+      ├─ accounts/
+      │  ├─ accounts.routes.ts
+      │  ├─ data/
+      │  │  ├─ i.accounts.api.ts
+      │  │  ├─ implementations/accounts.http-api.ts
+      │  │  └─ account.mapper.ts
+      │  ├─ state/accounts.store.ts
+      │  ├─ forms/account.form.ts
+      │  ├─ pages/
+      │  │  ├─ account-list/      # account-list.ts / .html / .spec.ts
+      │  │  └─ account-detail/
+      │  └─ components/
+      │     └─ account-card/
+      └─ ...                    # uma pasta por tela da especificação (seção 11)
+```
+
+Regras:
+- Uma feature **não importa outra feature**. O que for comum vai para `core/`, `ui/` ou `@financeiro/shared`.
+- `ui/` não injeta stores nem APIs: recebe tudo por `input()` e avisa por `output()`.
+- Testes ficam ao lado do arquivo (`account-list.spec.ts`), como pede o style guide.
+
+## 4. Nomes de arquivos e classes
+
+O Angular 20+ deixou opcional o sufixo de tipo (`user-profile.ts` em vez de `user-profile.component.ts`). Para combinar com o back-end:
+
+| Tipo | Arquivo | Classe |
+|---|---|---|
+| Componente (página ou visual) | `account-list.ts` + `.html` (+ `.css` se precisar) | `AccountList` |
+| Contrato | `i.accounts.api.ts` | `IAccountsApi` (abstrata) |
+| Implementação HTTP | `implementations/accounts.http-api.ts` | `AccountsHttpApi` |
+| Store | `accounts.store.ts` | `AccountsStore` |
+| Mapper | `account.mapper.ts` | `AccountMapper` |
+| Formulário | `account.form.ts` | `createAccountForm()` + `AccountFormModel` |
+| Pipe | `money.pipe.ts` | `MoneyPipe` |
+| Guard / interceptor | `auth.guard.ts`, `auth.interceptor.ts` | `authGuard`, `authInterceptor` (funções) |
+
+- Componentes seguem o padrão novo do Angular (sem sufixo). As demais classes mantêm o papel no nome do arquivo, como no back-end.
+- Seletor dos componentes com o prefixo `app-` (`<app-account-card>`).
+- URLs do app em inglês (`/accounts/:id`), como as rotas da API. Os textos da interface são em português.
+
+## 5. Camadas de uma feature
+
+```mermaid
+flowchart LR
+    P[Página<br/>pages/] --> S[Store<br/>state/]
+    P --> C[Componentes<br/>components/ e ui/]
+    S --> I[IAccountsApi<br/>contrato]
+    H[AccountsHttpApi] -. implementa .-> I
+    H --> A[ApiClient<br/>core/http]
+    H --> M[AccountMapper]
+    M --> D[Account<br/>@financeiro/shared]
+```
+
+### 5.1 API (`data/`)
+- Contrato: classe abstrata `IAccountsApi`, com métodos que devolvem `Observable` de **modelos** (nunca JSON cru).
+- Implementação: `AccountsHttpApi extends IAccountsApi`. Usa o `ApiClient` (que já cuida do prefixo `/api`, do envelope `{ data, timestamp }` e dos erros) e o mapper.
+- Registro nas rotas da feature, com o mesmo padrão do back-end:
+
+  ```ts
+  // accounts.routes.ts
+  export const ACCOUNTS_ROUTES: Routes = [
+    {
+      path: '',
+      providers: [
+        { provide: IAccountsApi, useClass: AccountsHttpApi },
+        AccountsStore,
+      ],
+      children: [
+        { path: '', component: AccountList, title: 'Contas' },
+        { path: ':accountId', component: AccountDetail, title: 'Conta' },
+      ],
+    },
+  ];
+  ```
+
+  Os providers ficam na rota (e não em `root`), porque só existem enquanto a feature está carregada. Contratos usados por várias features (ex.: `IAuthApi`) são registrados no `app.config.ts`.
+
+### 5.2 Mapper
+- O JSON da API não tem métodos. O mapper converte a resposta (formato de transporte) no **modelo de domínio do `@financeiro/shared`**, com os value objects:
+  - centavos → `Money`;
+  - `"2026-11-01"` → `ReferenceMonth`;
+  - datas ISO → `Date`.
+- O caminho inverso (modelo do formulário → DTO de entrada) também fica no mapper.
+- É o ganho direto da orientação a objetos: **o mesmo `Money` e o mesmo `ReferenceMonth`** no back e no front, com os mesmos testes.
+
+### 5.3 Store (`state/`)
+Classe com estado em signals, uma por feature (sem NgRx: o app é pequeno e os stores simples bastam).
+
+```ts
+@Injectable()
+export class AccountsStore {
+  private readonly api = inject(IAccountsApi);
+
+  private readonly includeArchived = signal(false);
+
+  private readonly accountsResource = rxResource({
+    params: () => ({ includeArchived: this.includeArchived() }),
+    stream: ({ params }) => this.api.list(params),
+  });
+
+  readonly accounts = computed(() => this.accountsResource.value() ?? []);
+  readonly isLoading = this.accountsResource.isLoading;
+  readonly error = this.accountsResource.error;
+  readonly totalBalance = computed(() =>
+    this.accounts().reduce((sum, a) => sum.add(a.currentBalance), Money.zero()),
+  );
+
+  showArchived(value: boolean): void {
+    this.includeArchived.set(value);
+  }
+
+  async archive(id: Account['id']): Promise<void> {
+    await firstValueFrom(this.api.archive(id));
+    this.accountsResource.reload();
+  }
+}
+```
+
+- Estado gravável é **privado**. Para fora saem só signals somente leitura e `computed`.
+- Leituras: `rxResource` (recarrega sozinho quando os parâmetros mudam).
+- Escritas: métodos `async` que chamam a API e depois `reload()`. Sem atualização otimista por enquanto (a fonte da verdade é o back-end, e são só dois usuários).
+- **Dados do outro usuário:** não há tempo real. Os stores recarregam ao voltar para a aba (`visibilitychange`) e ao navegar para a tela.
+
+### 5.4 Páginas e componentes
+- **Página** (`pages/`): injeta o store, lê parâmetros de rota como `input()` (`withComponentInputBinding`) e repassa dados para componentes.
+- **Componente de apresentação** (`components/`, `ui/`): só `input()`/`output()`/`model()`, sem injeção de store ou API.
+- Regras do style guide:
+  - `inject()` em vez de construtor;
+  - membros usados só no template são `protected`;
+  - `input`, `output`, `model` e queries são `readonly`;
+  - `[class.x]` e `[style.x]` em vez de `ngClass`/`ngStyle`;
+  - métodos com nome da ação (`archiveAccount()`), não do evento (`onClick()`);
+  - lógica de template complexa vira `computed`;
+  - controle de fluxo nativo (`@if`, `@for`, `@switch`, `@defer`).
+
+### 5.5 Formulários (Signal Forms)
+- Um arquivo por formulário em `forms/`, com o modelo e o *schema* de validação:
+
+  ```ts
+  export interface AccountFormModel {
+    nickname: string;
+    type: AccountType | null;
+    institutionId: string | null;
+    openingBalance: Money;
+    openingBalanceDate: Date | null;
+  }
+
+  export function createAccountForm(model: WritableSignal<AccountFormModel>) {
+    return form(model, (path) => {
+      required(path.nickname, { message: 'Informe um apelido.' });
+      maxLength(path.nickname, 60, { message: 'Use no máximo 60 caracteres.' });
+      required(path.type, { message: 'Escolha o tipo.' });
+      required(path.institutionId, { message: 'Escolha a instituição.' });
+      required(path.openingBalanceDate, { message: 'Informe a data do saldo.' });
+    });
+  }
+  ```
+
+- No template, `[formField]="accountForm.nickname"`.
+- As regras espelham os DTOs do back-end (mesmos limites), mas o back-end continua sendo a autoridade. Erros `400` da API com `details` são exibidos no campo correspondente.
+- Campos de dinheiro usam o componente `ui/money-input` (teclado numérico, digitação em centavos, valor `Money`).
+
+## 6. HTTP e sessão
+
+### 6.1 Mesma origem
+Com o Vercel Services, front e API ficam no mesmo domínio (`/api/*` vai para o Nest). Por isso:
+- o front chama caminhos relativos (`/api/accounts`), sem URL em arquivo de ambiente;
+- **não há CORS** em produção;
+- em desenvolvimento, o `ng serve` usa `proxy.conf.json` para mandar `/api` ao Nest local (`localhost:3000`).
+
+### 6.2 Interceptores (funções, como o Angular recomenda)
+
+| Interceptor | Faz |
+|---|---|
+| `authInterceptor` | Adiciona `Authorization: Bearer <access token>` nas chamadas para `/api` (exceto as rotas públicas de auth). Num `401`, pede ao `TokenRefresher` uma renovação e repete a chamada **uma vez** |
+| `errorInterceptor` | Converte o corpo de erro da API em `ApiError` (código, mensagem em pt-BR, detalhes). Erros sem tratamento local viram *toast* |
+
+O `TokenRefresher` é uma classe: se várias chamadas recebem `401` ao mesmo tempo, **só uma renovação acontece**, e as outras esperam por ela. Fluxo completo no [diagrama de sequência](diagramas/sequencia/front-renovar-sessao.md).
+
+### 6.3 Onde ficam os tokens (decidido em 2026-11-16)
+
+| Token | Onde |
+|---|---|
+| Access token (curto) | **Só na memória** (`SessionStore`). Some ao recarregar a página e é obtido de novo pela renovação |
+| Refresh token | **Cookie `HttpOnly`**, `Secure`, `SameSite=Strict`, `Path=/api/auth`. O JavaScript do front nunca o vê |
+
+Com o cookie `HttpOnly`, um script malicioso injetado na página (XSS) não consegue ler o refresh token. Com front e API no mesmo domínio, o cookie funciona sem CORS. `SameSite=Strict` mais a checagem de um cabeçalho próprio (`X-Requested-With`) nas rotas de auth cobrem o CSRF.
+
+O `login` devolve o cookie com `Set-Cookie`, e as rotas `refresh` e `logout` o leem de lá (detalhes em [02 — Back-end, seção 8](02-backend.md#8-autenticação-e-contexto-da-requisição)). As chamadas para `refresh` e `logout` levam o cabeçalho `X-Requested-With: XMLHttpRequest`. A alternativa descartada era o `localStorage` (como no `base-saas`), exposto a XSS.
+
+### 6.4 Início do app
+- `provideAppInitializer` tenta renovar a sessão (o cookie vai sozinho). Se der certo, o usuário entra direto. Se não, vai para o login.
+- `authGuard` (`CanMatchFn`) protege todas as rotas, exceto `login` e `reset-password`.
+
+## 7. Interface
+
+| Tema | Decisão |
+|---|---|
+| CSS | **Tailwind CSS 4** (como no `base-saas`), com os tokens de design (cores, espaçamentos, raios) como variáveis CSS em `styles.css`. Tema claro e escuro |
+| Componentes | Biblioteca própria em `ui/`, construída sobre **Angular Aria** (acessibilidade de teclado e leitores de tela) e o **CDK** (overlays, dialogs). Sem Angular Material, para ter um visual próprio e um bundle menor |
+| Ícones | Lucide (`lucide-angular`), importando só os ícones usados |
+| Layout | Celular: barra de navegação inferior com 4 ou 5 destinos e um botão de "lançar" sempre à mão. Desktop: menu lateral |
+| Ações rápidas | *Bottom sheet* no celular e dialog no desktop |
+| Gráficos | Escolha na fase de relatórios (fase 6). Carregados com `@defer` para não pesar nas outras telas |
+| Instalação no celular | Web app manifest (ícone na tela inicial, abre em tela cheia). **Sem service worker com cache de dados**: dados financeiros não ficam guardados no aparelho |
+
+### 7.1 Formatação
+- `LOCALE_ID` = `pt-BR` e fuso `America/Sao_Paulo` em todos os pipes de data.
+- Dinheiro sempre por `Money.format()` (pipe `money`): `R$ 1.234,56`. Valores negativos em vermelho, com sinal.
+- Mês de competência por `ReferenceMonth` (pipe `referenceMonth`): "novembro de 2026".
+- Um idioma só: os textos ficam direto nos templates, sem o sistema de i18n do Angular.
+
+### 7.2 Privacidade da mesada na tela
+O front só exibe o que a API devolve. Para o outro usuário, a API manda apenas o total mensal da mesada. A tela mostra uma linha "Mesada de {nome} — R$ X" sem detalhe e sem link. Nenhuma regra de privacidade é implementada no front.
+
+## 8. Segurança
+
+- Nenhuma chave ou segredo no front (nem do Supabase): ele só fala com a API.
+- **Proibido** `innerHTML` com dado vindo da API e `bypassSecurityTrust*`. O Angular já escapa tudo nos templates.
+- CSP restritiva e cabeçalhos de segurança configurados no `vercel.json`, para as respostas do front (o Helmet cobre a API).
+- Anexos abertos por URL assinada de curta duração, pedida à API no momento do clique.
+- Ao sair (ou quando a renovação falha), o `SessionStore` e todos os stores são limpos.
+
+## 9. Testes
+
+| Tipo | O que testa | Como |
+|---|---|---|
+| Unitário puro | mappers, value objects, funções de formulário | Vitest, sem TestBed |
+| Store | estados, `computed`, chamadas à API | TestBed com **fake** de `IAccountsApi` (classe que estende o contrato, como no back-end) |
+| Componente | renderização e interação | TestBed + Vitest (jsdom), com stores e APIs falsos |
+| Interceptores | header, renovação única e repetição da chamada | `provideHttpClientTesting` |
+| E2E | — | Fora do escopo por enquanto. Reavaliar (Playwright) quando os fluxos principais existirem |
+
+## 10. Configuração do TypeScript e do Angular
+
+- `tsconfig`: `strict` completo, `noImplicitOverride`, `noPropertyAccessFromIndexSignature`, `noFallthroughCasesInSwitch`.
+- `angularCompilerOptions`: `strictTemplates`, `strictInjectionParameters`, `strictInputAccessModifiers`.
+- Orçamento de bundle no `angular.json` (*budgets*): o build falha se o bundle inicial passar do limite (a definir na fase 0).
+- Todas as features carregadas sob demanda (`loadChildren`).
+
+## 11. Pendências deste documento
+
+- [ ] Biblioteca de gráficos (fase 6).
+- [ ] Validar na fase 0: o pacote `@financeiro/shared` funcionando no build do Angular e no Nest (formato ESM/CJS) e o proxy do `ng serve`.

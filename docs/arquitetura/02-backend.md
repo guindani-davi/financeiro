@@ -177,13 +177,18 @@ Modelo do `base-saas`, com as correções:
   - cada uso **revoga** o token e emite um novo (rotação).
 
   Isso corrige o bug do `base-saas`, em que o hash era enviado e gravado sem novo hash.
+- **Transporte dos tokens** (decidido em 2026-11-16):
+  - o **access token** vai no corpo da resposta e volta no header `Authorization: Bearer`. O front o guarda **só na memória**;
+  - o **refresh token** vai num cookie `refresh_token` com `HttpOnly`, `Secure`, `SameSite=Strict`, `Path=/api/auth` e `Max-Age` igual à expiração. Ele nunca aparece no corpo;
+  - a classe `RefreshTokenCookie` (`auth/`) concentra a leitura, a gravação e a limpeza do cookie. O controller usa `@Res({ passthrough: true })`, e o `cookie-parser` é registrado no `main.ts`;
+  - **CSRF**: `SameSite=Strict` e o `ClientHeaderGuard` nas rotas `refresh` e `logout`, que exige o cabeçalho `X-Requested-With: XMLHttpRequest` (um formulário de outro site não consegue enviá-lo);
+  - o `AuthService` devolve `IssuedSession` (access token, refresh token, expiração e usuário), e o controller separa o que vai para o corpo e o que vai para o cookie.
 - **Redefinição de senha**:
   - a resposta é sempre `204`, mesmo para e-mail inexistente;
   - exceção própria para token inválido (`InvalidPasswordResetTokenException`);
   - todas as sessões são revogadas ao trocar a senha.
 - **Senhas**: bcrypt + pepper (custo 14 em produção, 4 em desenvolvimento), no `IPasswordHasher` (`crypto/`).
 - **Limite de tentativas** de login por e-mail e IP (bloqueio temporário).
-- ⚠️ Avaliar: tokens em cookie `HttpOnly` em vez do header `Authorization`.
 
 ## 9. Privacidade da mesada (policy)
 

@@ -194,17 +194,36 @@ classDiagram
     class RequestContext {
         +string userId
     }
+    class ClientHeaderGuard {
+        +canActivate(context) boolean
+    }
+    class RefreshTokenCookie {
+        +read(request) string|null
+        +set(response, token, expiresAt) void
+        +clear(response) void
+    }
+    class IssuedSession {
+        +string accessToken
+        +string refreshToken
+        +Date refreshExpiresAt
+        +SafeUser user
+    }
+    class AuthController
+    AuthController ..> IAuthService
+    AuthController ..> RefreshTokenCookie
+    AuthController ..> ClientHeaderGuard
+    IAuthService ..> IssuedSession : devolve
 
     class IAuthService {
         <<abstract>>
-        +login(body)* Promise~TokensResponse~
-        +refresh(body)* Promise~TokensResponse~
-        +logout(body)* Promise~void~
+        +login(body, ip)* Promise~IssuedSession~
+        +refresh(refreshToken)* Promise~IssuedSession~
+        +logout(refreshToken)* Promise~void~
         +startPasswordReset(body)* Promise~void~
         +runPasswordReset(body)* Promise~void~
     }
     class AuthService {
-        -issueTokens(userId) Promise~TokensResponse~
+        -issueSession(userId) Promise~IssuedSession~
     }
     IAuthService <|-- AuthService
 
