@@ -354,6 +354,8 @@ Exemplos de receita: salários (estimado), venda de VA (fixo), aulas (fixo, mas 
 | E-mail | **Resend** (mesmo serviço do `base-saas`) |
 | Formatação | **Prettier** (sem ESLint) |
 | Testes | **Vitest** (back e front) |
+| Segredos | **Secretlint** (detecta chaves, tokens e senhas expostos no código) |
+| Git hooks | **Husky** (verificações antes de commit e de push) |
 | Hospedagem | **Vercel** (front e back), no domínio `*.vercel.app` (sem domínio próprio) |
 | Código | **GitHub** (repositório privado) |
 | CI/CD | **GitHub Actions** → Vercel e Supabase |
@@ -390,7 +392,15 @@ financeiro/
 
 ### 7.5 CI/CD (GitHub Actions)
 - **Ambientes**: apenas **local** (Supabase CLI com Docker) e **produção**. Não há staging.
-- **Em todo PR**: instalar dependências, checagem do Prettier, testes unitários (back e front), build, validação das migrations num Postgres efêmero (`supabase db reset` local) e checagem de que os tipos gerados estão atualizados.
+- **Verificações locais (Husky)**:
+
+  | Hook | Verificações |
+  |---|---|
+  | `pre-commit` | Prettier em modo *check* e Secretlint, nos arquivos *staged* (rápido) |
+  | `pre-push` | Testes unitários com Vitest (back e front), Prettier em modo *check* e Secretlint no repositório inteiro |
+
+  Os hooks podem ser contornados (`--no-verify`), por isso o CI repete as mesmas verificações.
+- **Em todo PR**: instalar dependências, checagem do Prettier, Secretlint, testes unitários (back e front), build, validação das migrations num Postgres efêmero (`supabase db reset` local) e checagem de que os tipos gerados estão atualizados.
 - **No merge para `main`**: `supabase db push` (aplica as migrations em produção) → deploy da API e do front na Vercel.
 
 ### 7.6 Backups
@@ -564,6 +574,7 @@ Convenções:
 | Autenticação | Como no `base-saas`: e-mail + senha, JWT + refresh token rotativo. **2FA fica para depois** (fase 7) |
 | Senhas | **bcrypt + pepper** |
 | Lint | **Sem ESLint**; só Prettier |
+| Verificações antes de commit e push | **Husky** com Prettier (*check*), Secretlint e Vitest (back e front) |
 
 ---
 
