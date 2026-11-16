@@ -429,8 +429,8 @@ financeiro/
 Convenções:
 - Nomes **em inglês**, `snake_case`, **tabelas no plural** (padrão do `base-saas`).
 - PK `id uuid` em todas as tabelas, gerado na aplicação (**UUID v7**).
-- **Auditoria em todas as tabelas**: `created_at`, `created_by`, `updated_at`, `updated_by` (FK para `users`), preenchidos pelo back-end.
-- Registros com histórico usam `archived_at timestamptz null` (sem `DELETE` físico).
+- **Auditoria em todas as tabelas**: `created_at`, `created_by`, `updated_at`, `updated_by` (FK para `users`), preenchidos pelo back-end. Detalhes e exceções em [arquitetura 04](arquitetura/04-banco-de-dados.md).
+- Registros com histórico usam `archived_at timestamptz null` (sem `DELETE` físico). Unicidade de nomes vale só entre registros ativos (índice único parcial).
 - Valores monetários: `bigint` em **centavos** (colunas com sufixo `_cents`). Datas de negócio: `date`. Fuso: `America/Sao_Paulo`.
 - Mês de competência: `date` no primeiro dia do mês (coluna `reference_month`).
 - **RLS ativado em todas as tabelas, sem políticas**, e sem `grant` para `anon`/`authenticated`: bloqueia o acesso pela API pública do Supabase. Só o back-end, com a chave secreta, acessa.
@@ -450,7 +450,7 @@ Convenções:
 | `provider_credentials` | user_id, provider, client_id, encrypted_client_secret |
 | `sync_runs` | started_at, finished_at, status, counts (jsonb), error |
 | `categories` | kind ('expense'/'income'), name, sort_order, archived_at · `UNIQUE(kind, lower(name))` |
-| `subcategories` | category_id, name, is_private, is_essential, sort_order, archived_at · `UNIQUE(category_id, lower(name))` |
+| `subcategories` | category_id, name, is_private, is_essential, sort_order, archived_at · `UNIQUE(category_id, lower(name))` entre ativas |
 | `transactions` | account_id, transaction_date, reference_month, amount_cents, type, original_description, description, counterparty (jsonb), source, external_id, bank_status ('pending'/'posted'/'canceled'), review_status, transfer_id, card_bill_id, installment_purchase_id, installment_number · `UNIQUE(source, external_id)` |
 | `transaction_items` | transaction_id, subcategory_id, amount_cents, notes |
 | `split_shares` | transaction_item_id, person_id, expected_amount_cents · `UNIQUE(transaction_item_id, person_id)` |
@@ -480,7 +480,7 @@ Convenções:
 | `audit_logs` | table_name, record_id, operation, user_id, occurred_at, old_data (jsonb), new_data (jsonb) |
 
 ### 8.2 Auditoria detalhada
-- *Trigger* genérico em todas as tabelas de negócio grava em `audit_logs` o estado anterior e posterior a cada INSERT/UPDATE.
+- *Trigger* genérico em todas as tabelas de negócio grava em `audit_logs` o estado anterior e posterior a cada INSERT/UPDATE/DELETE. Colunas sensíveis (`hashed_password`, `encrypted_client_secret`) ficam fora do log, e as tabelas de tokens não são registradas ([arquitetura 04, seção 6](arquitetura/04-banco-de-dados.md#6-auditoria)).
 - O `user_id` do log vem de `updated_by`/`created_by` do próprio registro (preenchido pelo back-end).
 - Ao exibir o log, o back-end aplica a regra de privacidade P2.
 - O log de auditoria é **somente inserção** (sem UPDATE/DELETE).
@@ -557,7 +557,8 @@ Convenções:
 | 2 | Caju está disponível via Open Finance? | Provavelmente não; lançamento manual ou importação de extrato |
 | 3 | Financiamento da Caixa via Open Finance? | Testar; plano B: entrada manual por contrato |
 | 4 | Webhooks Pluggy no plano gratuito | Verificar; senão, cron diário |
-| 5 | Destino dos backups | Artefato do GitHub Actions ou repositório privado (seção 7.6) |
+| 5 | Destino dos backups | Recomendado: releases de um repositório privado dedicado, criptografadas com `age` ([arquitetura 04, seção 13](arquitetura/04-banco-de-dados.md#13-backup-e-restauração)) |
+| 7 | Teste de restauração automático (chave privada em secret) ou manual | Recomendado: automático, mensal |
 | 6 | Tokens de autenticação em cookie `HttpOnly` | Avaliar na fase de arquitetura |
 
 ### 13.2 Decididas (2026-11-16)

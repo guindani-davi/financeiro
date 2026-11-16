@@ -9,3 +9,4 @@ Um diagrama por funcionalidade (caso de uso com fluxo não trivial). Os IDs vêm
 | [Renovar sessão](auth-refresh.md) | UC-02 | 0 |
 | [Sair](auth-logout.md) | UC-03 | 0 |
 | [Redefinição de senha](auth-password-reset.md) | UC-04, UC-05 | 0 |
+| [Backup e teste de restauração](job-backup.md) | — (GitHub Actions) | 0 |

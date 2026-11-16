@@ -108,7 +108,8 @@ Regras do `shared`:
 | `secrets:check` | Secretlint no repositório inteiro |
 | `db:start` / `db:stop` | Supabase local |
 | `db:reset` | Recria o banco local a partir das migrations + seed |
-| `db:diff -- <nome>` | Gera migration a partir das mudanças feitas no banco local |
+| `db:new -- <nome>` | Cria uma migration vazia (`supabase migration new`); o SQL é escrito à mão ([04](04-banco-de-dados.md#3-migrations)) |
+| `db:test` | Testes pgTAP do banco (`supabase test db`) |
 | `db:types` | Gera `backend/src/database/types.ts` |
 
 ## 5. Git hooks (Husky)
@@ -130,9 +131,10 @@ Regras do `shared`:
 | Workflow | Gatilho | Passos |
 |---|---|---|
 | `ci.yml` | PR para `main` | install → `format:check` → `secrets:check` → build do `shared` → testes (back e front) → build (back e front) |
-| `db-check.yml` | PR para `main` | `supabase start` → `db reset` (valida migrations e seed) → gera tipos e **falha se `types.ts` divergir** |
+| `db-check.yml` | PR para `main` | `supabase start` → `db reset` (valida migrations e seed) → `supabase test db` (pgTAP) → gera tipos e **falha se `types.ts` divergir** |
 | `deploy.yml` | push na `main` | `supabase db push` em produção → deploy na Vercel (`vercel deploy --prod` com token) |
-| `backup.yml` | agendado (diário) | dump do banco + cópia do Storage → criptografa → guarda fora da Supabase (ver especificação 7.6) |
+| `backup.yml` | agendado (diário) | dump do banco + cópia do Storage → criptografa com `age` → release no repositório privado de backups ([04, seção 13](04-banco-de-dados.md#13-backup-e-restauração)) |
+| `backup-restore-test.yml` | agendado (mensal) e manual | restaura o último backup num Supabase local no runner e confere com o `manifest.json` |
 
 **Ordem do deploy:** primeiro as migrations e depois o código. Por isso as migrations precisam ser **compatíveis com a versão anterior do código** (ex.: adicionar coluna nula antes de passar a exigi-la).
 

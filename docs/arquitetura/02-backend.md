@@ -108,7 +108,8 @@ Diferenças em relação ao `base-saas`:
 - Única camada que fala com o Supabase.
 - Monta `Insert`/`Update` tipados com `Database['public']['Tables'][...]`.
 - Preenche as colunas de auditoria (`created_by`, `updated_by`, `created_at`, `updated_at`) a partir do `RequestContext`, com `IClock` e `IIdGenerator`.
-- **Sempre** verifica `result.error`. Erros conhecidos do Postgres (unique, FK) viram exceções de domínio; o resto vira `DatabaseException`.
+- **Sempre** verifica `result.error`. Erros conhecidos do Postgres (unique, FK, chaves `P0001` das funções) viram exceções de domínio; o resto vira `DatabaseException`. Tabela de conversão em [04, 8.1](04-banco-de-dados.md#81-erros-do-postgres--exceções-de-domínio).
+- Atualizações usam `updated_at` como versão (*optimistic locking*): nenhuma linha afetada vira `ConcurrentModificationException` (409). Ver [04, 4.6](04-banco-de-dados.md#46-concorrência-entre-os-dois-usuários).
 - Devolve modelos de domínio (via mapper) ou `null`. Nunca lança "não encontrado".
 - **Nunca faz `DELETE`** em tabelas com histórico; usa `archived_at`.
 

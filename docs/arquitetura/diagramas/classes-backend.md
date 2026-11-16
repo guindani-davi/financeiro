@@ -94,6 +94,7 @@ classDiagram
     class InvalidCredentialsException
     class InvalidRefreshTokenException
     class InvalidPasswordResetTokenException
+    class ConcurrentModificationException
 
     DomainException <|-- EntityNotFoundException
     DomainException <|-- EntityAlreadyExistsException
@@ -101,6 +102,7 @@ classDiagram
     DomainException <|-- InvalidCredentialsException
     DomainException <|-- InvalidRefreshTokenException
     DomainException <|-- InvalidPasswordResetTokenException
+    DomainException <|-- ConcurrentModificationException
 
     class AllExceptionsFilter {
         -Map DOMAIN_CODE_TO_STATUS
