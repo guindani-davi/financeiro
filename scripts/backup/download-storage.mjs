@@ -2,21 +2,18 @@
 // Uso: node scripts/backup/download-storage.mjs <destino>   (SUPABASE_URL e SUPABASE_SECRET_KEY)
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { createClient } from '@supabase/supabase-js';
+import { createAdminClient } from './supabase-admin.mjs';
 
 const BUCKET = 'attachments';
 const PAGE_SIZE = 1000;
 const target = process.argv[2];
-const { SUPABASE_URL, SUPABASE_SECRET_KEY } = process.env;
 
-if (!target || !SUPABASE_URL || !SUPABASE_SECRET_KEY) {
+if (!target) {
   console.error('Uso: download-storage.mjs <destino> (com SUPABASE_URL e SUPABASE_SECRET_KEY)');
   process.exit(1);
 }
 
-const storage = createClient(SUPABASE_URL, SUPABASE_SECRET_KEY, {
-  auth: { persistSession: false, autoRefreshToken: false },
-}).storage.from(BUCKET);
+const storage = createAdminClient().storage.from(BUCKET);
 
 /** Lista recursivamente: no Storage, "pastas" são prefixos sem id. */
 async function listFiles(prefix) {

@@ -3,7 +3,7 @@
 // Arquivos que já existem no bucket são substituídos pela versão do backup.
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { extname, join, relative, sep } from 'node:path';
-import { createClient } from '@supabase/supabase-js';
+import { createAdminClient } from './supabase-admin.mjs';
 
 const BUCKET = 'attachments';
 const CONTENT_TYPES = {
@@ -15,8 +15,7 @@ const CONTENT_TYPES = {
 };
 
 const folder = process.argv[2];
-const { SUPABASE_URL, SUPABASE_SECRET_KEY } = process.env;
-if (!folder || !SUPABASE_URL || !SUPABASE_SECRET_KEY) {
+if (!folder) {
   console.error(
     'Uso: restore-storage.mjs <pasta-do-backup> (com SUPABASE_URL e SUPABASE_SECRET_KEY)',
   );
@@ -24,9 +23,7 @@ if (!folder || !SUPABASE_URL || !SUPABASE_SECRET_KEY) {
 }
 
 const root = join(folder, 'storage', BUCKET);
-const storage = createClient(SUPABASE_URL, SUPABASE_SECRET_KEY, {
-  auth: { persistSession: false, autoRefreshToken: false },
-}).storage.from(BUCKET);
+const storage = createAdminClient().storage.from(BUCKET);
 
 function listLocalFiles(dir) {
   return readdirSync(dir).flatMap((name) => {
