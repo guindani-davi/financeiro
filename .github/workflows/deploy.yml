@@ -41,10 +41,11 @@ jobs:
         run: npx supabase link --project-ref "${{ vars.SUPABASE_PROJECT_REF }}" --password "$SUPABASE_DB_PASSWORD"
 
       - name: Migrations pendentes
-        run: npx supabase migration list --linked
+        run: npx supabase migration list --remote
 
+      # --yes: o runner não é um terminal interativo, e sem ele a CLI aborta sem aplicar nada.
       - name: Aplicar migrations
-        run: npx supabase db push --linked
+        run: npx supabase db push --remote --yes
 
   app:
     name: Aplicação na Vercel
