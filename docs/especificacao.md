@@ -478,6 +478,7 @@ Convenções:
 | `financing_prepayments` | financing_id, prepayment_date, amount_cents, mode, balance_after_cents, transaction_id |
 | `notifications` | user_id, type, title, body, reference, read_at |
 | `audit_logs` | table_name, record_id, operation, user_id, occurred_at, old_data (jsonb), new_data (jsonb) |
+| `login_attempts` | email, ip, succeeded, user_id, attempted_at (limite de tentativas e histórico de acessos; sem colunas de auditoria) |
 
 ### 8.2 Auditoria detalhada
 - *Trigger* genérico em todas as tabelas de negócio grava em `audit_logs` o estado anterior e posterior a cada INSERT/UPDATE/DELETE. Colunas sensíveis (`hashed_password`, `encrypted_client_secret`) ficam fora do log, e as tabelas de tokens não são registradas ([arquitetura 04, seção 6](arquitetura/04-banco-de-dados.md#6-auditoria)).

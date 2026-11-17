@@ -1,0 +1,190 @@
+import type {
+  CompletePasswordResetBody,
+  LoginBody,
+  StartPasswordResetBody,
+} from '@financeiro/shared';
+import { Injectable, Logger } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { JwtService } from '@nestjs/jwt';
+import { IClock } from '../../../clock/i.clock.js';
+import type { EnvironmentVariables } from '../../../common/config/environment-variables.js';
+import { IPasswordHasher } from '../../../crypto/i.password-hasher.js';
+import { ITokenHasher } from '../../../crypto/i.token-hasher.js';
+import { IEmailService } from '../../../email/i.email.service.js';
+import { IIdGenerator } from '../../../ids/i.id-generator.js';
+import type { User } from '../../../users/models/user.model.js';
+import { IUsersService } from '../../../users/services/i.users.service.js';
+import { InvalidCredentialsException } from '../../exceptions/invalid-credentials/invalid-credentials.exception.js';
+import { InvalidPasswordResetTokenException } from '../../exceptions/invalid-password-reset-token/invalid-password-reset-token.exception.js';
+import { InvalidRefreshTokenException } from '../../exceptions/invalid-refresh-token/invalid-refresh-token.exception.js';
+import { IssuedSession } from '../../models/auth-tokens.model.js';
+import { LoginAttemptLimiter } from '../../policies/login-attempt-limiter.js';
+import { IAuthRepository } from '../../repositories/i.auth.repository.js';
+import { IAuthService } from '../i.auth.service.js';
+
+export interface AccessTokenPayload {
+  sub: string;
+}
+
+@Injectable()
+export class AuthService extends IAuthService {
+  private readonly logger = new Logger(AuthService.name);
+  private readonly authRepository: IAuthRepository;
+  private readonly usersService: IUsersService;
+  private readonly passwordHasher: IPasswordHasher;
+  private readonly tokenHasher: ITokenHasher;
+  private readonly loginAttemptLimiter: LoginAttemptLimiter;
+  private readonly emailService: IEmailService;
+  private readonly jwtService: JwtService;
+  private readonly idGenerator: IIdGenerator;
+  private readonly clock: IClock;
+  private readonly accessTokenTtlSeconds: number;
+  private readonly refreshTokenTtlDays: number;
+  private readonly passwordResetTtlMinutes: number;
+  private readonly appUrl: string;
+
+  public constructor(
+    authRepository: IAuthRepository,
+    usersService: IUsersService,
+    passwordHasher: IPasswordHasher,
+    tokenHasher: ITokenHasher,
+    loginAttemptLimiter: LoginAttemptLimiter,
+    emailService: IEmailService,
+    jwtService: JwtService,
+    idGenerator: IIdGenerator,
+    clock: IClock,
+    config: ConfigService<EnvironmentVariables, true>,
+  ) {
+    super();
+    this.authRepository = authRepository;
+    this.usersService = usersService;
+    this.passwordHasher = passwordHasher;
+    this.tokenHasher = tokenHasher;
+    this.loginAttemptLimiter = loginAttemptLimiter;
+    this.emailService = emailService;
+    this.jwtService = jwtService;
+    this.idGenerator = idGenerator;
+    this.clock = clock;
+    this.accessTokenTtlSeconds = config.getOrThrow('ACCESS_TOKEN_TTL_SECONDS', { infer: true });
+    this.refreshTokenTtlDays = config.getOrThrow('REFRESH_TOKEN_TTL_DAYS', { infer: true });
+    this.passwordResetTtlMinutes = config.getOrThrow('PASSWORD_RESET_TTL_MINUTES', {
+      infer: true,
+    });
+    this.appUrl = config.getOrThrow('APP_URL', { infer: true }).replace(/\/$/, '');
+  }
+
+  public async login(body: LoginBody, ip: string): Promise<IssuedSession> {
+    const email = body.email.trim().toLowerCase();
+    await this.loginAttemptLimiter.assertAllowed(email, ip);
+
+    const user = await this.usersService.findActiveByEmail(email);
+    if (!user) {
+      await this.passwordHasher.simulateCompare(body.password);
+      await this.loginAttemptLimiter.registerFailure(email, ip, null);
+      throw new InvalidCredentialsException();
+    }
+
+    if (!(await this.passwordHasher.compare(body.password, user.hashedPassword))) {
+      await this.loginAttemptLimiter.registerFailure(email, ip, user.id);
+      throw new InvalidCredentialsException();
+    }
+
+    await this.loginAttemptLimiter.registerSuccess(email, ip, user.id);
+    return this.issueSession(user);
+  }
+
+  public async refresh(refreshToken: string | null): Promise<IssuedSession> {
+    if (!refreshToken) {
+      throw new InvalidRefreshTokenException();
+    }
+
+    const stored = await this.authRepository.getRefreshTokenByHash(
+      this.tokenHasher.hash(refreshToken),
+    );
+    if (!stored || stored.isExpired(this.clock.now())) {
+      throw new InvalidRefreshTokenException();
+    }
+
+    // Token já usado apresentado de novo: sinal de roubo. Encerra todas as sessões do usuário.
+    if (stored.isRevoked() || !(await this.authRepository.revokeRefreshTokenIfActive(stored))) {
+      this.logger.warn(`Reuso de refresh token detectado para o usuário ${stored.userId}`);
+      await this.authRepository.revokeAllRefreshTokens(stored.userId);
+      throw new InvalidRefreshTokenException();
+    }
+
+    const user = await this.usersService.findActiveById(stored.userId);
+    if (!user) {
+      throw new InvalidRefreshTokenException();
+    }
+    return this.issueSession(user);
+  }
+
+  public async logout(refreshToken: string | null): Promise<void> {
+    if (refreshToken) {
+      await this.authRepository.revokeRefreshTokenByHash(this.tokenHasher.hash(refreshToken));
+    }
+  }
+
+  public async startPasswordReset(body: StartPasswordResetBody): Promise<void> {
+    const user = await this.usersService.findActiveByEmail(body.email);
+    if (!user) {
+      return; // mesma resposta para e-mail inexistente: não revela quem é cadastrado
+    }
+
+    await this.authRepository.invalidatePasswordResetTokens(user.id);
+    const token = this.tokenHasher.generate();
+    await this.authRepository.storePasswordResetToken({
+      id: this.idGenerator.generate(),
+      userId: user.id,
+      hashedToken: this.tokenHasher.hash(token),
+      expiresAt: this.addMinutes(this.passwordResetTtlMinutes),
+    });
+
+    // O token vai no fragmento (#), que o navegador nunca envia a servidores.
+    const resetUrl = `${this.appUrl}/reset-password#token=${encodeURIComponent(token)}`;
+    try {
+      await this.emailService.sendPasswordReset(user.toSafe(), resetUrl);
+    } catch (error) {
+      this.logger.error('Falha ao enviar o e-mail de redefinição', error as Error);
+    }
+  }
+
+  public async completePasswordReset(body: CompletePasswordResetBody): Promise<void> {
+    const token = await this.authRepository.getActivePasswordResetTokenByHash(
+      this.tokenHasher.hash(body.token),
+    );
+    if (!token) {
+      throw new InvalidPasswordResetTokenException();
+    }
+    const hashedPassword = await this.passwordHasher.hash(body.newPassword);
+    await this.authRepository.completePasswordReset(token, hashedPassword);
+  }
+
+  private async issueSession(user: User): Promise<IssuedSession> {
+    const payload: AccessTokenPayload = { sub: user.id };
+    const accessToken = await this.jwtService.signAsync(payload, {
+      expiresIn: this.accessTokenTtlSeconds,
+    });
+
+    const refreshToken = this.tokenHasher.generate();
+    const refreshTokenExpiresAt = this.addMinutes(this.refreshTokenTtlDays * 24 * 60);
+    await this.authRepository.storeRefreshToken({
+      id: this.idGenerator.generate(),
+      userId: user.id,
+      hashedToken: this.tokenHasher.hash(refreshToken),
+      expiresAt: refreshTokenExpiresAt,
+    });
+
+    return new IssuedSession(
+      accessToken,
+      this.addMinutes(this.accessTokenTtlSeconds / 60),
+      refreshToken,
+      refreshTokenExpiresAt,
+      user.toSafe(),
+    );
+  }
+
+  private addMinutes(minutes: number): Date {
+    return new Date(this.clock.now().getTime() + minutes * 60_000);
+  }
+}

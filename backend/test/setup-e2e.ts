@@ -1,0 +1,12 @@
+import { existsSync } from 'node:fs';
+import { resolve } from 'node:path';
+
+// Local: lê o backend/.env. No CI, as variáveis já vêm do ambiente.
+const envFile = resolve(import.meta.dirname, '../.env');
+if (existsSync(envFile)) {
+  process.loadEnvFile(envFile);
+}
+
+process.env['NODE_ENV'] = 'test';
+process.env['BCRYPT_COST'] = '4';
+process.env['EMAIL_PROVIDER'] = 'log';

@@ -116,7 +116,7 @@ classDiagram
         -user WritableSignal~SafeUser|null~
         +currentUser Signal~SafeUser|null~
         +isAuthenticated Signal~boolean~
-        +token() string|null
+        +accessToken() string|null
         +start(tokens, user) void
         +clear() void
     }
@@ -148,6 +148,17 @@ classDiagram
     class authGuard {
         <<CanMatchFn>>
     }
+
+    class AuthFacade {
+        -IAuthApi authApi
+        -SessionStore session
+        +login(body) Promise~void~
+        +logout() Promise~void~
+        +startPasswordReset(body) Promise~void~
+        +completePasswordReset(body) Promise~void~
+    }
+    AuthFacade ..> IAuthApi
+    AuthFacade ..> SessionStore
 
     class ToastService {
         +success(message) void

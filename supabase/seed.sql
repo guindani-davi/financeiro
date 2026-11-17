@@ -1,0 +1,2 @@
+-- Dados SOMENTE do ambiente local (aplicados por `npm run db:reset`; nunca vão para produção).
+-- Os usuários de teste entram junto com a autenticação, quando o hash de senha existir no back-end.

@@ -220,7 +220,7 @@ classDiagram
         +refresh(refreshToken)* Promise~IssuedSession~
         +logout(refreshToken)* Promise~void~
         +startPasswordReset(body)* Promise~void~
-        +runPasswordReset(body)* Promise~void~
+        +completePasswordReset(body)* Promise~void~
     }
     class AuthService {
         -issueSession(userId) Promise~IssuedSession~
@@ -229,14 +229,15 @@ classDiagram
 
     class IAuthRepository {
         <<abstract>>
-        +storeRefreshToken(userId, hash, expiresAt)* Promise~void~
-        +getActiveRefreshTokenByHash(hash)* Promise~RefreshToken | null~
-        +revokeRefreshToken(id)* Promise~void~
+        +storeRefreshToken(token)* Promise~void~
+        +getRefreshTokenByHash(hash)* Promise~RefreshToken | null~
+        +revokeRefreshTokenIfActive(token)* Promise~boolean~
         +revokeRefreshTokenByHash(hash)* Promise~void~
         +revokeAllRefreshTokens(userId)* Promise~void~
-        +storePasswordResetToken(userId, hash, expiresAt)* Promise~void~
+        +storePasswordResetToken(token)* Promise~void~
+        +invalidatePasswordResetTokens(userId)* Promise~void~
         +getActivePasswordResetTokenByHash(hash)* Promise~PasswordResetToken | null~
-        +markPasswordResetTokensAsUsed(userId)* Promise~void~
+        +completePasswordReset(token, hashedPassword)* Promise~void~
     }
     class AuthRepository
     IAuthRepository <|-- AuthRepository
@@ -244,8 +245,9 @@ classDiagram
     class IUsersService {
         <<abstract>>
         +getSafeById(id)* Promise~SafeUser~
-        +findByEmail(email)* Promise~User | null~
-        +updatePassword(userId, password)* Promise~void~
+        +findActiveById(id)* Promise~User | null~
+        +findActiveByEmail(email)* Promise~User | null~
+        +create(input, actorId)* Promise~SafeUser~
     }
     class UsersService
     IUsersService <|-- UsersService
@@ -254,9 +256,10 @@ classDiagram
         <<abstract>>
         +hash(password)* Promise~string~
         +compare(password, hash)* Promise~boolean~
+        +simulateCompare(password)* Promise~void~
     }
-    class BcryptPepperHasher
-    IPasswordHasher <|-- BcryptPepperHasher
+    class BcryptPepperPasswordHasher
+    IPasswordHasher <|-- BcryptPepperPasswordHasher
 
     class ITokenHasher {
         <<abstract>>
@@ -266,18 +269,30 @@ classDiagram
     class Sha256TokenHasher
     ITokenHasher <|-- Sha256TokenHasher
 
-    class ILoginAttemptLimiter {
-        <<abstract>>
-        +assertAllowed(email, ip)* Promise~void~
-        +registerFailure(email, ip)* Promise~void~
-        +reset(email, ip)* Promise~void~
+    class LoginAttemptLimiter {
+        <<policy>>
+        +WINDOW_MINUTES$ 15
+        +MAX_FAILURES_PER_EMAIL$ 5
+        +MAX_FAILURES_PER_IP$ 20
+        +assertAllowed(email, ip) Promise~void~
+        +registerFailure(email, ip, userId) Promise~void~
+        +registerSuccess(email, ip, userId) Promise~void~
     }
+    class ILoginAttemptsRepository {
+        <<abstract>>
+        +record(attempt)* Promise~void~
+        +countEmailFailuresSince(email, since)* Promise~number~
+        +countIpFailuresSince(ip, since)* Promise~number~
+    }
+    class LoginAttemptsRepository
+    ILoginAttemptsRepository <|-- LoginAttemptsRepository
+    LoginAttemptLimiter ..> ILoginAttemptsRepository
 
     AuthService ..> IAuthRepository
     AuthService ..> IUsersService
     AuthService ..> IPasswordHasher
     AuthService ..> ITokenHasher
-    AuthService ..> ILoginAttemptLimiter
+    AuthService ..> LoginAttemptLimiter
     AuthService ..> IEmailService
     AuthService ..> JwtService
     UsersService ..> IPasswordHasher

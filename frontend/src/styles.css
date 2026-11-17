@@ -1,0 +1,48 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-brand-50: oklch(0.97 0.02 165);
+  --color-brand-100: oklch(0.93 0.04 165);
+  --color-brand-500: oklch(0.62 0.13 165);
+  --color-brand-600: oklch(0.54 0.12 165);
+  --color-brand-700: oklch(0.45 0.1 165);
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+:root {
+  color-scheme: light dark;
+}
+
+body {
+  @apply bg-slate-50 text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100;
+}
+
+@layer components {
+  .field-label {
+    @apply mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300;
+  }
+
+  .field-input {
+    @apply block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-base
+      text-slate-900 shadow-xs outline-none placeholder:text-slate-400
+      focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30
+      aria-invalid:border-red-500 aria-invalid:focus:ring-red-500/30
+      dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100;
+  }
+
+  .btn-primary {
+    @apply inline-flex w-full items-center justify-center rounded-lg bg-brand-600 px-4 py-2.5
+      text-base font-semibold text-white shadow-xs hover:bg-brand-700
+      focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600
+      disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  .btn-ghost {
+    @apply inline-flex items-center justify-center rounded-lg px-3 py-2 text-sm font-medium
+      text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800;
+  }
+
+  .link {
+    @apply font-medium text-brand-700 underline-offset-2 hover:underline dark:text-brand-500;
+  }
+}

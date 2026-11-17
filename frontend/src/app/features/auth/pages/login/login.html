@@ -1,0 +1,45 @@
+<app-auth-layout title="Entrar">
+  <form [formRoot]="loginForm" class="space-y-4" novalidate>
+    <div>
+      <label class="field-label" for="email">E-mail</label>
+      <input
+        id="email"
+        class="field-input"
+        type="email"
+        autocomplete="username"
+        inputmode="email"
+        [formField]="loginForm.email"
+      />
+      <app-field-error [field]="loginForm.email" />
+    </div>
+
+    <div>
+      <label class="field-label" for="password">Senha</label>
+      <input
+        id="password"
+        class="field-input"
+        type="password"
+        autocomplete="current-password"
+        [formField]="loginForm.password"
+      />
+      <app-field-error [field]="loginForm.password" />
+    </div>
+
+    @if (serverError(); as message) {
+      <p
+        class="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950 dark:text-red-300"
+        role="alert"
+      >
+        {{ message }}
+      </p>
+    }
+
+    <button class="btn-primary" type="submit" [disabled]="loginForm().submitting()">
+      {{ loginForm().submitting() ? 'Entrando…' : 'Entrar' }}
+    </button>
+
+    <p class="text-center text-sm">
+      <a class="link" routerLink="/forgot-password">Esqueci a senha</a>
+    </p>
+  </form>
+</app-auth-layout>

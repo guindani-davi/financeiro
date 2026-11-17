@@ -57,7 +57,7 @@ Regras do `shared`:
 - **Sem dependências de runtime** (nada de Nest, Angular, class-validator ou Supabase). Só TypeScript.
 - Não contém regra que dependa de I/O. Value objects e cálculos puros (ex.: rateio com arredondamento) podem morar aqui, para front e back usarem a mesma regra.
 - É compilado com `tsc` para `dist/` e consumido pelos outros workspaces como dependência `"@financeiro/shared": "*"`.
-- ⚠️ Validar na fase 0: formato de saída (CommonJS x ESM) que funcione bem nos dois consumidores (Nest com `nodenext` e builder do Angular).
+- **ESM** (`"type": "module"`, `module: nodenext`), validado na fase 0: o Nest 12 é ESM e o builder do Angular consome o mesmo `dist/`. Imports relativos levam a extensão `.js` (`'./money.js'`).
 
 ## 3. Ferramentas e versões
 
@@ -65,15 +65,15 @@ Regras do `shared`:
 |---|---|---|
 | Node 24 (`.nvmrc`) | Runtime local, CI e Vercel | raiz |
 | npm (workspaces) | Gerenciador de pacotes | raiz |
-| TypeScript | Linguagem, **`strict` completo** em todos os workspaces | cada workspace |
-| NestJS 11 | Back-end | `backend` |
-| Angular (versão estável atual) | Front-end | `frontend` |
+| TypeScript **6.0.x** | Linguagem, **`strict` completo** em todos os workspaces. O Angular 22 exige `>=6.0 <6.1`, por isso o TypeScript 7 fica para depois | cada workspace |
+| NestJS **12** (ESM) | Back-end | `backend` |
+| Angular **22** | Front-end | `frontend` |
 | Tailwind CSS 4 | Estilos | `frontend` |
 | Vitest | Testes unitários (back e front) | cada workspace |
 | Prettier | Formatação (config única na raiz) | raiz |
 | Secretlint | Detecção de segredos | raiz |
 | Husky | Git hooks | raiz |
-| Supabase CLI | Banco local, migrations, tipos, dump | **devDependency da raiz** |
+| Supabase CLI 3 (Postgres 17 local) | Banco local, migrations, tipos, dump | **devDependency da raiz** |
 | Vercel CLI | Deploy e ambiente local | global |
 
 ### 3.1 Prettier (raiz)
@@ -87,11 +87,11 @@ Regras do `shared`:
 }
 ```
 
-`.prettierignore`: `dist/`, `coverage/`, `backend/src/database/types.ts` (gerado), `supabase/.temp/`, `package-lock.json`.
+`.prettierignore`: `dist/`, `coverage/`, `backend/src/database/types.ts` (gerado), `supabase/.temp/`, `package-lock.json` e **`*.md`**. A documentação fica de fora porque o Prettier alinharia todas as tabelas com espaços, o que atrapalha a edição à mão.
 
 ### 3.2 Secretlint
 
-- Regra recomendada (`@secretlint/secretlint-rule-preset-recommend`), que cobre chaves de AWS, GCP, GitHub, npm, Slack, chaves privadas, URLs com senha etc.
+- Regra recomendada (`@secretlint/secretlint-rule-preset-recommend`, embutida no Secretlint 14), que cobre chaves de AWS, GCP, GitHub, npm, Slack, chaves privadas, URLs com senha etc.
 - Regra extra com padrões próprios: chaves do Supabase (`sb_secret_`), Resend (`re_`) e JWT longos.
 - `.secretlintignore`: `package-lock.json`, `dist/`, `backend/src/database/types.ts`.
 
@@ -103,14 +103,16 @@ Regras do `shared`:
 | `dev:backend` / `dev:frontend` | Sobe só um lado |
 | `build` | `shared` → `backend` → `frontend` |
 | `build:shared` | Compila o `shared` |
-| `test` | Vitest no back e no front |
+| `test` | Vitest (unitários) no shared, no back e no front |
+| `test:e2e -w backend` | Testes e2e da API contra o Supabase local |
+| `user:create -w backend` | Cadastra um usuário pelo terminal |
 | `format` / `format:check` | Prettier escrevendo / só verificando |
 | `secrets:check` | Secretlint no repositório inteiro |
 | `db:start` / `db:stop` | Supabase local |
 | `db:reset` | Recria o banco local a partir das migrations + seed |
 | `db:new -- <nome>` | Cria uma migration vazia (`supabase migration new`); o SQL é escrito à mão ([04](04-banco-de-dados.md#3-migrations)) |
 | `db:test` | Testes pgTAP do banco (`supabase test db`) |
-| `db:types` | Gera `backend/src/database/types.ts` |
+| `db:types` | Gera `backend/src/database/types.ts` (`scripts/generate-db-types.mjs`: formata com o Prettier e só sobrescreve se a geração der certo) |
 
 ## 5. Git hooks (Husky)
 
@@ -125,13 +127,14 @@ Regras do `shared`:
 - Trabalho em branches curtas (`feat/...`, `fix/...`, `docs/...`) com **pull request para a `main`**, para o CI validar antes do deploy.
 - Mensagens no padrão **Conventional Commits**, em português (`feat: adiciona cadastro de contas`).
 - Proteção da `main` no GitHub: exige CI verde para fazer merge.
+- As actions são fixadas pelo **SHA do commit** (com a versão num comentário), para uma tag movida não trocar o código executado no CI.
 
 ## 7. CI/CD (GitHub Actions)
 
 | Workflow | Gatilho | Passos |
 |---|---|---|
-| `ci.yml` | PR para `main` | install → `format:check` → `secrets:check` → build do `shared` → testes (back e front) → build (back e front) |
-| `db-check.yml` | PR para `main` | `supabase start` → `db reset` (valida migrations e seed) → `supabase test db` (pgTAP) → gera tipos e **falha se `types.ts` divergir** |
+| `ci.yml` (**pronto**) | PR e push na `main` | install → `format:check` → `secrets:check` → build do `shared` → testes (back e front) → build (back e front) |
+| `db-check.yml` (**pronto**) | PR e push na `main` | `supabase start` → `db reset` (valida migrations e seed) → `supabase test db` (pgTAP) → testes e2e da API → gera tipos e **falha se `types.ts` divergir** |
 | `deploy.yml` | push na `main` | `supabase db push` em produção → deploy na Vercel (`vercel deploy --prod` com token) |
 | `backup.yml` | agendado (diário) | dump do banco + cópia do Storage → criptografa com `age` → release no repositório privado de backups ([04, seção 13](04-banco-de-dados.md#13-backup-e-restauração)) |
 | `backup-restore-test.yml` | agendado (mensal) e manual | restaura o último backup num Supabase local no runner e confere com o `manifest.json` |
@@ -179,10 +182,11 @@ Um **único projeto Vercel** com dois **Services** (recurso da Vercel para vári
 |---|---|---|
 | `NODE_ENV` | back | `development` / `production` |
 | `SUPABASE_URL`, `SUPABASE_SECRET_KEY` | back | Acesso ao banco e ao Storage |
-| `PASSWORD_PEPPER` | back | Pepper das senhas |
-| `JWT_SECRET`, `JWT_DURATION` | back | Access token |
+| `PASSWORD_PEPPER`, `BCRYPT_COST` | back | Pepper (mín. 32 caracteres) e custo do bcrypt (14 em produção) |
+| `JWT_SECRET`, `ACCESS_TOKEN_TTL_SECONDS` | back | Access token (padrão: 15 minutos) |
+| `REFRESH_TOKEN_TTL_DAYS`, `PASSWORD_RESET_TTL_MINUTES` | back | Validade do refresh token (30 dias) e do link de redefinição (60 minutos) |
 | `ENCRYPTION_KEY` | back | Criptografia de segredos de terceiros (Pluggy) |
-| `RESEND_API_KEY`, `EMAIL_FROM` | back | E-mails |
+| `EMAIL_PROVIDER`, `RESEND_API_KEY`, `EMAIL_FROM` | back | E-mails: `log` em desenvolvimento, `resend` (obrigatório) em produção |
 | `APP_URL` | back | Links nos e-mails |
 | `CRON_SECRET` | back | Autenticação dos jobs |
 

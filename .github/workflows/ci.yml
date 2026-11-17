@@ -1,0 +1,45 @@
+# Mesmas verificações do Husky (que pode ser pulado com --no-verify), mais o build.
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Formatação, segredos, testes e build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Prettier
+        run: npm run format:check
+
+      - name: Secretlint
+        run: npm run secrets:check
+
+      - name: Testes unitários (shared, back e front)
+        run: npm test
+
+      - name: Build (shared, back e front)
+        run: npm run build

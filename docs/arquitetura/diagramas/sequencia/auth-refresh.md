@@ -20,30 +20,39 @@ sequenceDiagram
     C->>S: refresh(refreshToken)
     S->>TH: hash(refreshToken)
     TH-->>S: sha256
-    S->>R: getActiveRefreshTokenByHash(sha256)
-    R->>DB: select refresh_tokens where hashed_token, revoked_at is null, expires_at > now
-    DB-->>R: row | vazio
+    S->>R: getRefreshTokenByHash(sha256)
+    R->>DB: select refresh_tokens where hashed_token (qualquer estado)
     R-->>S: RefreshToken | null
-    alt não encontrado, revogado ou expirado
+    alt não encontrado ou expirado
         S-->>C: InvalidRefreshTokenException
+    else já revogado (reuso: sinal de roubo)
+        S->>R: revokeAllRefreshTokens(userId)
+        S-->>C: InvalidRefreshTokenException
+    else ativo
+        S->>R: revokeRefreshTokenIfActive(token)
+        R->>DB: update revoked_at = now where id and revoked_at is null
+        alt outra requisição usou antes (0 linhas)
+            S->>R: revokeAllRefreshTokens(userId)
+            S-->>C: InvalidRefreshTokenException
+        else revogado agora
+            S->>US: findActiveById(userId)
+            Note over S,US: arquivado → InvalidRefreshTokenException
+            S->>J: signAsync({ sub: userId })
+            S->>TH: generate() + hash()
+            S->>R: storeRefreshToken(novo hash, expiresAt)
+            S-->>C: IssuedSession
+            C->>C: RefreshTokenCookie.set(res, novo refreshToken, expiresAt)
+            C-->>W: 200 { data: { accessToken, accessTokenExpiresAt, user } } + Set-Cookie
+            W->>W: repete a requisição original
+        end
+    end
+    opt InvalidRefreshTokenException
         C->>C: RefreshTokenCookie.clear(res)
         C-->>W: 401 INVALID_REFRESH_TOKEN
         W->>W: limpa a sessão e vai para o login
-    else válido
-        S->>R: revokeRefreshToken(id)
-        R->>DB: update revoked_at = now
-        S->>US: getSafeById(userId)
-        Note over S,US: falha se o usuário foi arquivado
-        S->>J: signAsync({ sub: userId })
-        J-->>S: novo accessToken
-        S->>TH: generate() + hash()
-        S->>R: storeRefreshToken(userId, novoHash, expiresAt)
-        R->>DB: insert refresh_tokens
-        S-->>C: IssuedSession
-        C->>C: RefreshTokenCookie.set(res, novo refreshToken, expiresAt)
-        C-->>W: 200 { data: { accessToken, user } } + Set-Cookie (novo refresh token)
-        W->>W: repete a requisição original
     end
 ```
 
-**Rotação:** cada refresh token só pode ser usado uma vez. Um token roubado e reutilizado depois de usado é rejeitado.
+**Rotação:** cada refresh token só pode ser usado uma vez. A revogação é condicional (`where revoked_at is null`), então duas requisições simultâneas com o mesmo token não conseguem as duas renovar.
+
+**Reuso:** se chega um token que já foi usado, isso indica roubo: **todas** as sessões do usuário são revogadas. Para que duas abas do próprio usuário não disparem isso por engano, o front serializa a renovação entre abas com a Web Locks API.

@@ -55,6 +55,7 @@ frontend/src/
    │  │  └─ error.interceptor.ts
    │  ├─ session/
    │  │  ├─ session.store.ts    # usuário logado e access token
+│  │  ├─ auth.facade.ts      # login, logout e redefinição de senha
    │  │  ├─ token-refresher.ts  # renovação única e compartilhada
    │  │  ├─ auth.guard.ts
    │  │  ├─ i.auth.api.ts
@@ -250,7 +251,7 @@ Com o Vercel Services, front e API ficam no mesmo domínio (`/api/*` vai para o 
 | `authInterceptor` | Adiciona `Authorization: Bearer <access token>` nas chamadas para `/api` (exceto as rotas públicas de auth). Num `401`, pede ao `TokenRefresher` uma renovação e repete a chamada **uma vez** |
 | `errorInterceptor` | Converte o corpo de erro da API em `ApiError` (código, mensagem em pt-BR, detalhes). Erros sem tratamento local viram *toast* |
 
-O `TokenRefresher` é uma classe: se várias chamadas recebem `401` ao mesmo tempo, **só uma renovação acontece**, e as outras esperam por ela. Fluxo completo no [diagrama de sequência](diagramas/sequencia/front-renovar-sessao.md).
+O `TokenRefresher` é uma classe: se várias chamadas recebem `401` ao mesmo tempo, **só uma renovação acontece**, e as outras esperam por ela. Entre **abas**, a renovação usa a Web Locks API (`navigator.locks.request('session-refresh', ...)`): sem isso, duas abas renovando juntas apresentariam o mesmo refresh token, e o back-end trataria o segundo uso como roubo e derrubaria todas as sessões. Fluxo completo no [diagrama de sequência](diagramas/sequencia/front-renovar-sessao.md).
 
 ### 6.3 Onde ficam os tokens (decidido em 2026-11-16)
 
@@ -262,6 +263,8 @@ O `TokenRefresher` é uma classe: se várias chamadas recebem `401` ao mesmo tem
 Com o cookie `HttpOnly`, um script malicioso injetado na página (XSS) não consegue ler o refresh token. Com front e API no mesmo domínio, o cookie funciona sem CORS. `SameSite=Strict` mais a checagem de um cabeçalho próprio (`X-Requested-With`) nas rotas de auth cobrem o CSRF.
 
 O `login` devolve o cookie com `Set-Cookie`, e as rotas `refresh` e `logout` o leem de lá (detalhes em [02 — Back-end, seção 8](02-backend.md#8-autenticação-e-contexto-da-requisição)). As chamadas para `refresh` e `logout` levam o cabeçalho `X-Requested-With: XMLHttpRequest`. A alternativa descartada era o `localStorage` (como no `base-saas`), exposto a XSS.
+
+As telas de entrada usam o `AuthFacade` (`core/session/`), que chama o `IAuthApi` e atualiza o `SessionStore`. O `SessionStore` só guarda estado; quem fala com a API é o facade ou o `TokenRefresher`.
 
 ### 6.4 Início do app
 - `provideAppInitializer` tenta renovar a sessão (o cookie vai sozinho). Se der certo, o usuário entra direto. Se não, vai para o login.
@@ -316,4 +319,5 @@ O front só exibe o que a API devolve. Para o outro usuário, a API manda apenas
 ## 11. Pendências deste documento
 
 - [ ] Biblioteca de gráficos (fase 6).
-- [ ] Validar na fase 0: o pacote `@financeiro/shared` funcionando no build do Angular e no Nest (formato ESM/CJS) e o proxy do `ng serve`.
+- [x] Pacote `@financeiro/shared` (ESM) funcionando no build e nos testes do Angular e do Nest (fase 0).
+- [ ] Validar o proxy do `ng serve` com a API local rodando junto.

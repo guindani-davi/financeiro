@@ -1,0 +1,20 @@
+import { SafeUser } from '@financeiro/shared';
+
+/** Usuário completo, só para uso interno do back-end (tem o hash da senha). */
+export class User {
+  public constructor(
+    public readonly id: string,
+    public readonly name: string,
+    public readonly email: string,
+    public readonly hashedPassword: string,
+    public readonly archivedAt: Date | null,
+  ) {}
+
+  public isActive(): boolean {
+    return this.archivedAt === null;
+  }
+
+  public toSafe(): SafeUser {
+    return new SafeUser(this.id, this.name, this.email);
+  }
+}
