@@ -7,6 +7,7 @@ import {
 import { IEmailService } from './i.email.service.js';
 import { DisabledEmailService } from './implementations/disabled.email.service.js';
 import { LogEmailService } from './implementations/log.email.service.js';
+import { MailgunEmailService } from './implementations/mailgun.email.service.js';
 import { ResendEmailService } from './implementations/resend.email.service.js';
 
 @Global()
@@ -19,6 +20,8 @@ import { ResendEmailService } from './implementations/resend.email.service.js';
         switch (config.getOrThrow('EMAIL_PROVIDER', { infer: true })) {
           case EmailProvider.RESEND:
             return new ResendEmailService(config);
+          case EmailProvider.MAILGUN:
+            return new MailgunEmailService(config);
           case EmailProvider.DISABLED:
             return new DisabledEmailService();
           case EmailProvider.LOG:

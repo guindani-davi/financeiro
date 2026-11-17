@@ -45,7 +45,7 @@ backend/src/
 │  ├─ types.ts                  # GERADO (supabase gen types) — não editar
 │  └─ database.module.ts
 ├─ storage/                     # Supabase Storage (comprovantes)
-├─ email/                       # Resend
+├─ email/                       # Mailgun / Resend
 ├─ clock/                       # IClock: data/hora atual (testável)
 ├─ ids/                         # IIdGenerator: UUID v7 (testável)
 ├─ crypto/                      # hash de senha/token, criptografia simétrica
@@ -202,7 +202,12 @@ Modelo do `base-saas`, com as correções:
 - **Limite de tentativas** (`LoginAttemptLimiter`): no máximo 5 falhas por e-mail e 20 por IP a cada 15 minutos; um login bem-sucedido zera a contagem do e-mail. As tentativas ficam na tabela `login_attempts` (e não em memória, porque cada função da Vercel tem a própria memória), que também serve de histórico de acessos.
 - **Reuso de refresh token**: apresentar um token já usado indica roubo, então **todas** as sessões do usuário são revogadas. O front evita falsos positivos entre abas com a Web Locks API ([03, 6.2](03-frontend.md#62-interceptores-funções-como-o-angular-recomenda)).
 - **Link de redefinição**: `APP_URL/reset-password#token=...`. O token vai no fragmento (`#`), que o navegador nunca envia a servidores nem a outros sites.
-- **E-mail**: `IEmailService` com `ResendEmailService` (produção, obrigatório) e `LogEmailService` (desenvolvimento: só mostra o link no terminal).
+- **E-mail**: `IEmailService`, escolhido por `EMAIL_PROVIDER`:
+  - `MailgunEmailService` (produção hoje): API HTTP do Mailgun, sem SDK. Usa o **domínio sandbox**, que dispensa domínio próprio mas só entrega para os "destinatários autorizados" do painel (até 5; hoje, os dois usuários). Um usuário novo precisa ser autorizado lá antes de receber e-mails.
+  - `ResendEmailService`: para quando houver domínio próprio verificado (o remetente `onboarding@resend.dev` só entrega para o dono da conta).
+  - `DisabledEmailService`: produção sem envio; o link não vai para o log.
+  - `LogEmailService` (desenvolvimento e testes): só mostra o link no terminal; proibido em produção.
+  - O texto das mensagens fica em `email/messages/`, igual para todos os provedores.
 - **Cadastro dos usuários**: `npm run user:create -w backend`, que pede nome, e-mail e senha (sem eco) no terminal.
 
 ## 9. Privacidade da mesada (policy)
