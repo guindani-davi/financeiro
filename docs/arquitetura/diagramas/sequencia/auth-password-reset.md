@@ -20,18 +20,18 @@ sequenceDiagram
     U->>W: informa o e-mail
     W->>C: POST /password-reset/start { email }
     C->>S: startPasswordReset(body)
-    S->>US: findByEmail(email)
+    S->>US: findActiveByEmail(email)
     alt e-mail não cadastrado
         Note over S: não faz nada, mas responde igual
     else cadastrado
-        S->>R: markPasswordResetTokensAsUsed(userId)
+        S->>R: invalidatePasswordResetTokens(userId)
         Note over S,R: invalida pedidos anteriores
         S->>TH: generate()
         TH-->>S: token (aleatório)
         S->>TH: hash(token)
         S->>R: storePasswordResetToken(userId, sha256, agora + 1h)
         S->>E: sendPasswordReset(email, token)
-        E->>RS: envia e-mail com link APP_URL/reset-password?token=...
+        E->>RS: envia e-mail com link APP_URL/reset-password#token=...
     end
     S-->>C: void
     C-->>W: 204 (sempre)
@@ -49,20 +49,20 @@ sequenceDiagram
     participant S as AuthService
     participant TH as ITokenHasher
     participant R as IAuthRepository
-    participant US as IUsersService
     participant PH as IPasswordHasher
     participant DB as Supabase
 
     U->>W: abre o link e informa a nova senha
     W->>C: POST /password-reset/complete { token, newPassword }
-    C->>S: runPasswordReset(body)
+    C->>S: completePasswordReset(body)
     S->>TH: hash(token)
     S->>R: getActivePasswordResetTokenByHash(sha256)
     alt inválido, usado ou expirado
         S-->>W: 400 INVALID_PASSWORD_RESET_TOKEN
     else válido
-        S->>PH: hash(pepper + newPassword)
-        S->>DB: rpc complete_password_reset(userId, newHash, tokenId)
+        S->>PH: hash(newPassword)
+        S->>R: completePasswordReset(token, newHash)
+        R->>DB: rpc complete_password_reset(userId, tokenId, newHash, now)
         Note over S,DB: numa única transação SQL: troca a senha,<br/>marca o token como usado e revoga todos os refresh tokens
         S-->>C: void
         C-->>W: 204

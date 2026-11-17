@@ -250,7 +250,7 @@ Com o Vercel Services, front e API ficam no mesmo domínio (`/api/*` vai para o 
 | `authInterceptor` | Adiciona `Authorization: Bearer <access token>` nas chamadas para `/api` (exceto as rotas públicas de auth). Num `401`, pede ao `TokenRefresher` uma renovação e repete a chamada **uma vez** |
 | `errorInterceptor` | Converte o corpo de erro da API em `ApiError` (código, mensagem em pt-BR, detalhes). Erros sem tratamento local viram *toast* |
 
-O `TokenRefresher` é uma classe: se várias chamadas recebem `401` ao mesmo tempo, **só uma renovação acontece**, e as outras esperam por ela. Fluxo completo no [diagrama de sequência](diagramas/sequencia/front-renovar-sessao.md).
+O `TokenRefresher` é uma classe: se várias chamadas recebem `401` ao mesmo tempo, **só uma renovação acontece**, e as outras esperam por ela. Entre **abas**, a renovação usa a Web Locks API (`navigator.locks.request('session-refresh', ...)`): sem isso, duas abas renovando juntas apresentariam o mesmo refresh token, e o back-end trataria o segundo uso como roubo e derrubaria todas as sessões. Fluxo completo no [diagrama de sequência](diagramas/sequencia/front-renovar-sessao.md).
 
 ### 6.3 Onde ficam os tokens (decidido em 2026-11-16)
 

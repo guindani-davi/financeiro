@@ -45,6 +45,42 @@ export type Database = {
           },
         ];
       };
+      login_attempts: {
+        Row: {
+          attempted_at: string;
+          email: string;
+          id: string;
+          ip: unknown;
+          succeeded: boolean;
+          user_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          attempted_at: string;
+          email: string;
+          id: string;
+          ip: unknown;
+          succeeded: boolean;
+          user_id?: string | null;
+        };
+        Update: {
+          attempted_at?: string;
+          email?: string;
+          id?: string;
+          ip?: unknown;
+          succeeded?: boolean;
+          user_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'login_attempts_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'users';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       password_reset_tokens: {
         Row: {
           created_at: string;
@@ -220,7 +256,10 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
-      [_ in never]: never;
+      complete_password_reset: {
+        Args: { p_hashed_password: string; p_now: string; p_token_id: string; p_user_id: string };
+        Returns: undefined;
+      };
     };
     Enums: {
       [_ in never]: never;

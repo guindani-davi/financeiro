@@ -196,8 +196,12 @@ Modelo do `base-saas`, com as correções:
   - a resposta é sempre `204`, mesmo para e-mail inexistente;
   - exceção própria para token inválido (`InvalidPasswordResetTokenException`);
   - todas as sessões são revogadas ao trocar a senha.
-- **Senhas**: bcrypt + pepper (custo 14 em produção, 4 em desenvolvimento), no `IPasswordHasher` (`crypto/`).
-- **Limite de tentativas** de login por e-mail e IP (bloqueio temporário).
+- **Senhas**: bcrypt sobre `HMAC-SHA256(pepper, senha)`, no `IPasswordHasher` (`crypto/`). O HMAC aplica o pepper e entrega sempre 44 caracteres, evitando o corte silencioso do bcrypt em 72 bytes. Custo 14 em produção (a configuração recusa menos), 4 em desenvolvimento. Senha entre 12 e 128 caracteres.
+- **Limite de tentativas** (`LoginAttemptLimiter`): no máximo 5 falhas por e-mail e 20 por IP a cada 15 minutos; um login bem-sucedido zera a contagem do e-mail. As tentativas ficam na tabela `login_attempts` (e não em memória, porque cada função da Vercel tem a própria memória), que também serve de histórico de acessos.
+- **Reuso de refresh token**: apresentar um token já usado indica roubo, então **todas** as sessões do usuário são revogadas. O front evita falsos positivos entre abas com a Web Locks API ([03, 6.2](03-frontend.md#62-interceptores-funções-como-o-angular-recomenda)).
+- **Link de redefinição**: `APP_URL/reset-password#token=...`. O token vai no fragmento (`#`), que o navegador nunca envia a servidores nem a outros sites.
+- **E-mail**: `IEmailService` com `ResendEmailService` (produção, obrigatório) e `LogEmailService` (desenvolvimento: só mostra o link no terminal).
+- **Cadastro dos usuários**: `npm run user:create -w backend`, que pede nome, e-mail e senha (sem eco) no terminal.
 
 ## 9. Privacidade da mesada (policy)
 
@@ -226,10 +230,13 @@ Modelo do `base-saas`, com as correções:
 | Tipo | Alvo | Como |
 |---|---|---|
 | Unitário | services, policies, mappers, value objects | repositórios falsos que **estendem o contrato** (`class FakeAccountsRepository extends IAccountsRepository`) e relógio/IDs controlados |
-| Integração | repositórios e funções SQL | contra o Supabase local (`supabase start`), banco limpo por `db reset` |
-| E2E da API | fluxos críticos (auth, transações) | `@nestjs/testing` + `supertest` |
+| Funções SQL e regras do banco | grants, RLS, auditoria, funções RPC | pgTAP (`npm run db:test`) |
+| E2E da API | fluxos críticos (auth, transações) | `@nestjs/testing` + `supertest`, **contra o Supabase local** (`npm run test:e2e -w backend`) |
 
-- Os testes unitários rodam no `pre-push` e no CI. Os de integração rodam no CI (`db-check.yml`).
+- Dois projetos no Vitest: `unit` (`src/**/*.spec.ts`, sem banco) e `e2e` (`test/**/*.e2e-spec.ts`, lê o `backend/.env`).
+- Os unitários rodam no `pre-push` e no CI. Os e2e e o pgTAP precisam do Docker e rodam no CI (`db-check.yml`).
+- Os fakes ficam em `src/testing/` (fora do build) e estendem os contratos.
+- Testes do banco não podem depender de dados de outros testes: filtram pelos próprios IDs.
 - Cobertura mínima não é meta. A regra é que **toda regra de negócio tenha teste**: arredondamento do rateio, privacidade, competência, rendimento etc.
 
 ## 14. Correções em relação ao `base-saas`

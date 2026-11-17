@@ -43,7 +43,7 @@ insert into public.users (id, name, email, hashed_password, created_at, updated_
 values ('019a0000-0000-7000-8000-000000000001', 'Teste', 'teste@example.com', 'hash-secreto', now(), now());
 
 select is(
-  (select count(*)::int from public.audit_logs where table_name = 'users' and operation = 'insert'),
+  (select count(*)::int from public.audit_logs where table_name = 'users' and record_id = '019a0000-0000-7000-8000-000000000001' and operation = 'insert'),
   1,
   'insert gera uma linha no log'
 );
@@ -63,7 +63,7 @@ update public.users
 select is(
   (
     select user_id::text from public.audit_logs
-    where table_name = 'users' and operation = 'update'
+    where table_name = 'users' and record_id = '019a0000-0000-7000-8000-000000000001' and operation = 'update'
   ),
   '019a0000-0000-7000-8000-000000000001',
   'o autor do log vem de updated_by'
@@ -72,7 +72,7 @@ select is(
 update public.users set hashed_password = 'outro-hash' where id = '019a0000-0000-7000-8000-000000000001';
 
 select is(
-  (select count(*)::int from public.audit_logs where table_name = 'users' and operation = 'update'),
+  (select count(*)::int from public.audit_logs where table_name = 'users' and record_id = '019a0000-0000-7000-8000-000000000001' and operation = 'update'),
   1,
   'mudar só coluna omitida não gera log'
 );

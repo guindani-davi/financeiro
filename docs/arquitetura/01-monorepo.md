@@ -103,7 +103,9 @@ Regras do `shared`:
 | `dev:backend` / `dev:frontend` | Sobe só um lado |
 | `build` | `shared` → `backend` → `frontend` |
 | `build:shared` | Compila o `shared` |
-| `test` | Vitest no back e no front |
+| `test` | Vitest (unitários) no shared, no back e no front |
+| `test:e2e -w backend` | Testes e2e da API contra o Supabase local |
+| `user:create -w backend` | Cadastra um usuário pelo terminal |
 | `format` / `format:check` | Prettier escrevendo / só verificando |
 | `secrets:check` | Secretlint no repositório inteiro |
 | `db:start` / `db:stop` | Supabase local |
@@ -131,7 +133,7 @@ Regras do `shared`:
 | Workflow | Gatilho | Passos |
 |---|---|---|
 | `ci.yml` | PR para `main` | install → `format:check` → `secrets:check` → build do `shared` → testes (back e front) → build (back e front) |
-| `db-check.yml` | PR para `main` | `supabase start` → `db reset` (valida migrations e seed) → `supabase test db` (pgTAP) → gera tipos e **falha se `types.ts` divergir** |
+| `db-check.yml` | PR para `main` | `supabase start` → `db reset` (valida migrations e seed) → `supabase test db` (pgTAP) → testes e2e da API → gera tipos e **falha se `types.ts` divergir** |
 | `deploy.yml` | push na `main` | `supabase db push` em produção → deploy na Vercel (`vercel deploy --prod` com token) |
 | `backup.yml` | agendado (diário) | dump do banco + cópia do Storage → criptografa com `age` → release no repositório privado de backups ([04, seção 13](04-banco-de-dados.md#13-backup-e-restauração)) |
 | `backup-restore-test.yml` | agendado (mensal) e manual | restaura o último backup num Supabase local no runner e confere com o `manifest.json` |
@@ -179,10 +181,11 @@ Um **único projeto Vercel** com dois **Services** (recurso da Vercel para vári
 |---|---|---|
 | `NODE_ENV` | back | `development` / `production` |
 | `SUPABASE_URL`, `SUPABASE_SECRET_KEY` | back | Acesso ao banco e ao Storage |
-| `PASSWORD_PEPPER` | back | Pepper das senhas |
-| `JWT_SECRET`, `JWT_DURATION` | back | Access token |
+| `PASSWORD_PEPPER`, `BCRYPT_COST` | back | Pepper (mín. 32 caracteres) e custo do bcrypt (14 em produção) |
+| `JWT_SECRET`, `ACCESS_TOKEN_TTL_SECONDS` | back | Access token (padrão: 15 minutos) |
+| `REFRESH_TOKEN_TTL_DAYS`, `PASSWORD_RESET_TTL_MINUTES` | back | Validade do refresh token (30 dias) e do link de redefinição (60 minutos) |
 | `ENCRYPTION_KEY` | back | Criptografia de segredos de terceiros (Pluggy) |
-| `RESEND_API_KEY`, `EMAIL_FROM` | back | E-mails |
+| `EMAIL_PROVIDER`, `RESEND_API_KEY`, `EMAIL_FROM` | back | E-mails: `log` em desenvolvimento, `resend` (obrigatório) em produção |
 | `APP_URL` | back | Links nos e-mails |
 | `CRON_SECRET` | back | Autenticação dos jobs |
 
