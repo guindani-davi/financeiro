@@ -21,6 +21,8 @@ export enum NodeEnvironment {
 export enum EmailProvider {
   /** Envia de verdade pelo Resend (produção). */
   RESEND = 'resend',
+  /** Envia de verdade pelo Mailgun (produção; com o sandbox, só para destinatários autorizados). */
+  MAILGUN = 'mailgun',
   /** Só registra no log, com o link (desenvolvimento e testes). */
   LOG = 'log',
   /** Não envia nada (produção sem domínio próprio para e-mail). */
@@ -91,7 +93,25 @@ export class EnvironmentVariables {
   @IsNotEmpty()
   public RESEND_API_KEY?: string;
 
-  @ValidateIf((env: EnvironmentVariables) => env.EMAIL_PROVIDER === EmailProvider.RESEND)
+  @ValidateIf((env: EnvironmentVariables) => env.EMAIL_PROVIDER === EmailProvider.MAILGUN)
+  @IsString()
+  @IsNotEmpty()
+  public MAILGUN_API_KEY?: string;
+
+  /** Domínio de envio no Mailgun (ex.: sandbox….mailgun.org). */
+  @ValidateIf((env: EnvironmentVariables) => env.EMAIL_PROVIDER === EmailProvider.MAILGUN)
+  @IsString()
+  @IsNotEmpty()
+  public MAILGUN_DOMAIN?: string;
+
+  /** Região da conta: https://api.mailgun.net (EUA, padrão) ou https://api.eu.mailgun.net. */
+  @IsUrl()
+  public MAILGUN_API_URL: string = 'https://api.mailgun.net';
+
+  /** Remetente, ex.: "Financeiro <postmaster@sandbox….mailgun.org>". */
+  @ValidateIf((env: EnvironmentVariables) =>
+    [EmailProvider.RESEND, EmailProvider.MAILGUN].includes(env.EMAIL_PROVIDER),
+  )
   @IsString()
   @IsNotEmpty()
   public EMAIL_FROM?: string;
@@ -103,7 +123,7 @@ export function validateEnvironment(config: Record<string, unknown>): Environmen
 
   if (variables.NODE_ENV === NodeEnvironment.PRODUCTION) {
     if (variables.EMAIL_PROVIDER === EmailProvider.LOG) {
-      throw new Error('Em produção, EMAIL_PROVIDER precisa ser "resend" ou "disabled".');
+      throw new Error('Em produção, EMAIL_PROVIDER precisa ser "resend", "mailgun" ou "disabled".');
     }
     if (variables.BCRYPT_COST < 14) {
       throw new Error('Em produção, BCRYPT_COST precisa ser 14 ou mais.');

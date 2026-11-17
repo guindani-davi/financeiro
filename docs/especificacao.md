@@ -573,7 +573,7 @@ Convenções:
 | Autenticação | Como no `base-saas`: e-mail + senha, JWT + refresh token rotativo. **2FA fica para depois** (fase 7) |
 | Senhas | **bcrypt + pepper** |
 | Backups | Releases de um repositório privado `financeiro-backups`, criptografadas com `age`; diários por 30 dias + mensais para sempre; teste de restauração automático mensal |
-| E-mail em produção | Desativado até existir domínio próprio (o Resend só entrega para qualquer endereço a partir de domínio verificado) |
+| E-mail em produção | **Mailgun**, domínio sandbox (grátis, sem domínio próprio, só para destinatários autorizados). Com domínio próprio: Proton SMTP (plano Duo) ou Resend |
 | Transporte dos tokens | Access token só na memória do front; refresh token em cookie `HttpOnly` + `SameSite=Strict` |
 | Lint | **Sem ESLint**; só Prettier |
 | Verificações antes de commit e push | **Husky** com Prettier (*check*), Secretlint e Vitest (back e front) |

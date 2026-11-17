@@ -171,7 +171,9 @@ Um **único projeto Vercel** (`financeiro`, plano Hobby) com dois **Services**, 
 | `JWT_SECRET`, `ACCESS_TOKEN_TTL_SECONDS` | back | Access token (padrão: 15 minutos) |
 | `REFRESH_TOKEN_TTL_DAYS`, `PASSWORD_RESET_TTL_MINUTES` | back | Validade do refresh token (30 dias) e do link de redefinição (60 minutos) |
 | `ENCRYPTION_KEY` | back | Criptografia de segredos de terceiros (Pluggy) |
-| `EMAIL_PROVIDER`, `RESEND_API_KEY`, `EMAIL_FROM` | back | E-mails: `log` em desenvolvimento; `resend` ou `disabled` em produção (hoje `disabled`, até haver domínio próprio) |
+| `EMAIL_PROVIDER`, `EMAIL_FROM` | back | E-mails: `log` em desenvolvimento; `mailgun`, `resend` ou `disabled` em produção (hoje `mailgun`, com o domínio sandbox) |
+| `MAILGUN_API_KEY`, `MAILGUN_DOMAIN`, `MAILGUN_API_URL` | back | Mailgun: chave da API, domínio de envio e região (padrão EUA) |
+| `RESEND_API_KEY` | back | Resend (quando houver domínio verificado) |
 | `APP_URL` | back | Links nos e-mails |
 | `CRON_SECRET` | back | Autenticação dos jobs |
 
@@ -183,7 +185,7 @@ Um **único projeto Vercel** (`financeiro`, plano Hobby) com dois **Services**, 
 
 | Onde | O quê |
 |---|---|
-| Vercel (projeto `financeiro`, ambiente Production) | `NODE_ENV`, `SUPABASE_URL`, `APP_URL`, `EMAIL_PROVIDER`, `BCRYPT_COST` e os segredos `SUPABASE_SECRET_KEY`, `PASSWORD_PEPPER`, `JWT_SECRET` |
+| Vercel (projeto `financeiro`, ambiente Production) | `NODE_ENV`, `SUPABASE_URL`, `APP_URL`, `EMAIL_PROVIDER`, `EMAIL_FROM`, `MAILGUN_DOMAIN`, `BCRYPT_COST` e os segredos `SUPABASE_SECRET_KEY`, `PASSWORD_PEPPER`, `JWT_SECRET`, `MAILGUN_API_KEY` |
 | GitHub (variáveis do repositório) | `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`, `SUPABASE_PROJECT_REF`, `APP_URL` |
 | GitHub (variáveis do repositório, backup) | `BACKUP_REPO`, `BACKUP_AGE_RECIPIENT` (chave pública) |
 | GitHub (segredos do ambiente `production`) | `VERCEL_TOKEN`, `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `SUPABASE_SECRET_KEY` (backup do Storage), `BACKUP_REPO_TOKEN`, `BACKUP_AGE_IDENTITY` (chave privada, só no teste de restauração) |

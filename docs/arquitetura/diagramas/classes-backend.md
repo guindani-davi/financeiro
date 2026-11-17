@@ -174,8 +174,14 @@ classDiagram
         +sendPasswordReset(to, token)* Promise~void~
         +sendNotification(to, notification)* Promise~void~
     }
+    class MailgunEmailService
     class ResendEmailService
+    class DisabledEmailService
+    class LogEmailService
+    IEmailService <|-- MailgunEmailService
     IEmailService <|-- ResendEmailService
+    IEmailService <|-- DisabledEmailService
+    IEmailService <|-- LogEmailService
 ```
 
 ## 3. Autenticação e usuários
