@@ -8,7 +8,7 @@ import 'reflect-metadata';
 import { createInterface } from 'node:readline';
 import { Writable } from 'node:stream';
 import { NestFactory } from '@nestjs/core';
-import { AppModule } from '../app.module.js';
+import { validateEnvironment } from '../common/config/environment-variables.js';
 import { DomainException } from '../common/exceptions/domain/domain.exception.js';
 import { IUsersService } from '../users/services/i.users.service.js';
 
@@ -37,6 +37,16 @@ async function ask(question: string, hidden = false): Promise<string> {
 }
 
 async function main(): Promise<void> {
+  // Em produção, valida as variáveis antes das perguntas (o backend/.env é ignorado):
+  // se faltar alguma, o erro aparece antes de a pessoa digitar a senha.
+  if (process.env['NODE_ENV'] === 'production') {
+    const environment = validateEnvironment(process.env);
+    console.log(`Produção · banco: ${environment.SUPABASE_URL}`);
+  } else {
+    console.log('Desenvolvimento · banco do backend/.env');
+  }
+  const { AppModule } = await import('../app.module.js');
+
   const name = await ask('Nome: ');
   const email = await ask('E-mail: ');
   const password = await ask('Senha (mín. 12 caracteres): ', true);
