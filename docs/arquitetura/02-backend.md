@@ -11,6 +11,7 @@
 - Testes com **Vitest**. O plugin `unplugin-swc` emite os metadados de decorators que a injeção de dependência do Nest usa.
 - O `nest new` do 12 gera o projeto com **oxlint**; aqui não há linter (só Prettier), como decidido na especificação.
 - Validação continua com `class-validator` (`ValidationPipe`). O Nest 12 também aceita Standard Schema (Zod etc.), que não usamos.
+- **Entrada**: `src/bootstrap.ts` (e não `main.ts`), por causa do empacotamento da Vercel. Detalhes em [01, seção 8](01-monorepo.md#8-deploy-na-vercel).
 
 ## 1. Princípios
 
@@ -24,7 +25,8 @@
 
 ```
 backend/src/
-├─ main.ts                      # bootstrap (prefixo /api, pipes, filtros, interceptors)
+├─ bootstrap.ts                 # entrada da API (não renomear para main.ts: ver 01, seção 8)
+├─ configure-app.ts             # prefixo /api, Helmet, cookies (usado também pelos testes e2e)
 ├─ app.module.ts
 ├─ common/                      # infraestrutura transversal
 │  ├─ config/                   # classe de variáveis de ambiente + validação
@@ -189,7 +191,7 @@ Modelo do `base-saas`, com as correções:
 - **Transporte dos tokens** (decidido em 2026-11-16):
   - o **access token** vai no corpo da resposta e volta no header `Authorization: Bearer`. O front o guarda **só na memória**;
   - o **refresh token** vai num cookie `refresh_token` com `HttpOnly`, `Secure`, `SameSite=Strict`, `Path=/api/auth` e `Max-Age` igual à expiração. Ele nunca aparece no corpo;
-  - a classe `RefreshTokenCookie` (`auth/`) concentra a leitura, a gravação e a limpeza do cookie. O controller usa `@Res({ passthrough: true })`, e o `cookie-parser` é registrado no `main.ts`;
+  - a classe `RefreshTokenCookie` (`auth/`) concentra a leitura, a gravação e a limpeza do cookie. O controller usa `@Res({ passthrough: true })`, e o `cookie-parser` é registrado no `configure-app.ts`;
   - **CSRF**: `SameSite=Strict` e o `ClientHeaderGuard` nas rotas `refresh` e `logout`, que exige o cabeçalho `X-Requested-With: XMLHttpRequest` (um formulário de outro site não consegue enviá-lo);
   - o `AuthService` devolve `IssuedSession` (access token, refresh token, expiração e usuário), e o controller separa o que vai para o corpo e o que vai para o cookie.
 - **Redefinição de senha**:

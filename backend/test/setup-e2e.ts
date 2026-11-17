@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 // Local: lê o backend/.env. No CI, as variáveis já vêm do ambiente.
-const envFile = resolve(import.meta.dirname, '../.env');
+const envFile = resolve(process.cwd(), '.env'); // o Vitest roda a partir de backend/
 if (existsSync(envFile)) {
   process.loadEnvFile(envFile);
 }

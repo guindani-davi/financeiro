@@ -23,6 +23,8 @@ export enum EmailProvider {
   RESEND = 'resend',
   /** Só registra no log, com o link (desenvolvimento e testes). */
   LOG = 'log',
+  /** Não envia nada (produção sem domínio próprio para e-mail). */
+  DISABLED = 'disabled',
 }
 
 /** Variáveis de ambiente aceitas pela API. Se faltar alguma ou estiver inválida, a API não sobe. */
@@ -100,8 +102,8 @@ export function validateEnvironment(config: Record<string, unknown>): Environmen
   const errors = validateSync(variables, { skipMissingProperties: false });
 
   if (variables.NODE_ENV === NodeEnvironment.PRODUCTION) {
-    if (variables.EMAIL_PROVIDER !== EmailProvider.RESEND) {
-      throw new Error('Em produção, EMAIL_PROVIDER precisa ser "resend".');
+    if (variables.EMAIL_PROVIDER === EmailProvider.LOG) {
+      throw new Error('Em produção, EMAIL_PROVIDER precisa ser "resend" ou "disabled".');
     }
     if (variables.BCRYPT_COST < 14) {
       throw new Error('Em produção, BCRYPT_COST precisa ser 14 ou mais.');

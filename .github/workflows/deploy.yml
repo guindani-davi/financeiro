@@ -1,0 +1,79 @@
+# Produção: primeiro as migrations no Supabase, depois a aplicação na Vercel.
+# As migrations precisam ser compatíveis com o código anterior (ver docs/arquitetura/04-banco-de-dados.md).
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Nunca dois deploys ao mesmo tempo; o segundo espera o primeiro terminar.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  migrations:
+    name: Migrations no Supabase
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: production
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Ligar ao projeto de produção
+        run: npx supabase link --project-ref "${{ vars.SUPABASE_PROJECT_REF }}" --password "$SUPABASE_DB_PASSWORD"
+
+      - name: Migrations pendentes
+        run: npx supabase migration list --linked
+
+      - name: Aplicar migrations
+        run: npx supabase db push --linked
+
+  app:
+    name: Aplicação na Vercel
+    needs: migrations
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production
+    env:
+      VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+
+      # O build roda na Vercel (Services); o .vercelignore impede o envio de segredos locais.
+      - name: Deploy de produção
+        run: npx --yes vercel@65.16.0 deploy --prod --yes --token="$VERCEL_TOKEN"
+
+      - name: Conferir a API publicada
+        run: |
+          for attempt in 1 2 3 4 5; do
+            status=$(curl -s -o /dev/null -w "%{http_code}" "${{ vars.APP_URL }}/api/health")
+            [ "$status" = "200" ] && echo "API respondendo (200)." && exit 0
+            echo "Tentativa $attempt: HTTP $status"; sleep 10
+          done
+          echo "::error::A API não respondeu 200 em ${{ vars.APP_URL }}/api/health" && exit 1

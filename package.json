@@ -8,7 +8,7 @@
     "frontend"
   ],
   "engines": {
-    "node": ">=24.15"
+    "node": "24.x"
   },
   "scripts": {
     "dev": "npm run build:shared && concurrently -n shared,api,web -c gray,blue,magenta \"npm run dev -w @financeiro/shared\" \"npm run dev:backend\" \"npm run dev:frontend\"",
@@ -26,7 +26,7 @@
     "db:new": "supabase migration new",
     "db:test": "supabase test db",
     "db:types": "node scripts/generate-db-types.mjs",
-    "prepare": "husky"
+    "prepare": "node .husky/install.mjs"
   },
   "lint-staged": {
     "*": [
