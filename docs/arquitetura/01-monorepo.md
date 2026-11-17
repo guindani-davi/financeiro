@@ -136,8 +136,8 @@ Regras do `shared`:
 | `ci.yml` (**pronto**) | PR e push na `main` | install → `format:check` → `secrets:check` → build do `shared` → testes (back e front) → build (back e front) |
 | `db-check.yml` (**pronto**) | PR e push na `main` | `supabase start` → `db reset` (valida migrations e seed) → `supabase test db` (pgTAP) → testes e2e da API → gera tipos e **falha se `types.ts` divergir** |
 | `deploy.yml` (**pronto**) | push na `main` e manual | `supabase db push` em produção → deploy na Vercel (`vercel deploy --prod` com token) |
-| `backup.yml` | agendado (diário) | dump do banco + cópia do Storage → criptografa com `age` → release no repositório privado de backups ([04, seção 13](04-banco-de-dados.md#13-backup-e-restauração)) |
-| `backup-restore-test.yml` | agendado (mensal) e manual | restaura o último backup num Supabase local no runner e confere com o `manifest.json` |
+| `backup.yml` (**pronto**) | agendado (diário, 06:00 UTC) e manual | dump do banco + arquivos do Storage + manifesto → cifra com `age` → release no repositório privado de backups ([04, seção 13](04-banco-de-dados.md#13-backup-e-restauração)) |
+| `backup-restore-test.yml` (**pronto**) | agendado (dia 2 de cada mês) e manual | restaura o último backup (migrations + dados) num Supabase local no runner, confere com o manifesto e roda o pgTAP no banco restaurado |
 
 **Ordem do deploy:** primeiro as migrations e depois o código. Por isso as migrations precisam ser **compatíveis com a versão anterior do código** (ex.: adicionar coluna nula antes de passar a exigi-la).
 
@@ -185,6 +185,7 @@ Um **único projeto Vercel** (`financeiro`, plano Hobby) com dois **Services**, 
 |---|---|
 | Vercel (projeto `financeiro`, ambiente Production) | `NODE_ENV`, `SUPABASE_URL`, `APP_URL`, `EMAIL_PROVIDER`, `BCRYPT_COST` e os segredos `SUPABASE_SECRET_KEY`, `PASSWORD_PEPPER`, `JWT_SECRET` |
 | GitHub (variáveis do repositório) | `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`, `SUPABASE_PROJECT_REF`, `APP_URL` |
-| GitHub (segredos do ambiente `production`) | `VERCEL_TOKEN`, `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD` |
+| GitHub (variáveis do repositório, backup) | `BACKUP_REPO`, `BACKUP_AGE_RECIPIENT` (chave pública) |
+| GitHub (segredos do ambiente `production`) | `VERCEL_TOKEN`, `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `SUPABASE_SECRET_KEY` (backup do Storage), `BACKUP_REPO_TOKEN`, `BACKUP_AGE_IDENTITY` (chave privada, só no teste de restauração) |
 
 Os segredos são cadastrados pelo Davi; nenhum deles passa pelo chat nem fica em arquivo.

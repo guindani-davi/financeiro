@@ -1,0 +1,96 @@
+# Backup diário de produção: banco (roles, schema, dados) + arquivos do Storage,
+# cifrado com age e guardado como release no repositório privado de backups.
+# Detalhes: docs/arquitetura/04-banco-de-dados.md, seção 13. Também mantém o projeto ativo
+# (o Supabase gratuito pausa projetos sem uso por 7 dias).
+name: Backup
+
+on:
+  schedule:
+    - cron: '0 6 * * *' # 03:00 em São Paulo
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    name: Dump, cifragem e release
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: production
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      SUPABASE_URL: https://${{ vars.SUPABASE_PROJECT_REF }}.supabase.co
+      SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+      BACKUP_AGE_RECIPIENT: ${{ vars.BACKUP_AGE_RECIPIENT }}
+      BACKUP_REPO: ${{ vars.BACKUP_REPO }}
+      GH_TOKEN: ${{ secrets.BACKUP_REPO_TOKEN }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Ligar ao projeto de produção
+        run: npx supabase link --project-ref "${{ vars.SUPABASE_PROJECT_REF }}" --password "$SUPABASE_DB_PASSWORD"
+
+      - name: Preparar a pasta do backup
+        run: |
+          echo "BACKUP_DATE=$(date -u +%F)" >> "$GITHUB_ENV"
+          echo "BACKUP_NAME=financeiro-$(date -u +%F)" >> "$GITHUB_ENV"
+          echo "BACKUP_DIR=$RUNNER_TEMP/financeiro-$(date -u +%F)" >> "$GITHUB_ENV"
+
+      # roles.sql e schema.sql ficam como referência; a restauração usa as migrations + data.sql.
+      - name: Dump do banco (roles, schema e dados)
+        run: |
+          mkdir -p "$BACKUP_DIR"
+          npx supabase db dump --remote --role-only -f "$BACKUP_DIR/roles.sql"
+          npx supabase db dump --remote -f "$BACKUP_DIR/schema.sql"
+          # Só o schema public: as tabelas internas do Storage/Auth não podem ser restauradas pelo
+          # papel postgres, e os arquivos do Storage vêm do passo seguinte.
+          npx supabase db dump --remote --data-only --use-copy --schema public -f "$BACKUP_DIR/data.sql"
+
+      - name: Arquivos do Storage
+        run: node scripts/backup/download-storage.mjs "$BACKUP_DIR/storage"
+
+      - name: Manifesto (contagens para o teste de restauração)
+        run: node scripts/backup/manifest.mjs create "$BACKUP_DIR"
+
+      - name: Compactar e cifrar
+        run: |
+          tar -C "$RUNNER_TEMP" --zstd -cf "$RUNNER_TEMP/$BACKUP_NAME.tar.zst" "$BACKUP_NAME"
+          node scripts/backup/age-file.mjs encrypt "$RUNNER_TEMP/$BACKUP_NAME.tar.zst" "$RUNNER_TEMP/$BACKUP_NAME.tar.zst.age"
+          ls -l "$RUNNER_TEMP/$BACKUP_NAME.tar.zst.age"
+
+      - name: Publicar a release diária
+        run: |
+          notes="Backup cifrado (age). Manifesto: $(node -e "const m=require(process.argv[1]);console.log(Object.keys(m.tables).length+' tabelas, '+Object.values(m.tables).reduce((a,b)=>a+b,0)+' linhas, '+m.storageFiles+' arquivos; última migration '+m.latestMigration)" "$BACKUP_DIR/manifest.json")"
+          gh release create "daily-$BACKUP_DATE" "$RUNNER_TEMP/$BACKUP_NAME.tar.zst.age" \
+            --repo "$BACKUP_REPO" --title "Diário $BACKUP_DATE" --notes "$notes"
+          if [ "$(date -u +%d)" = "01" ]; then
+            gh release create "monthly-$(date -u +%Y-%m)" "$RUNNER_TEMP/$BACKUP_NAME.tar.zst.age" \
+              --repo "$BACKUP_REPO" --title "Mensal $(date -u +%Y-%m)" --notes "$notes"
+          fi
+
+      - name: Retenção (diários dos últimos 30 dias; mensais para sempre)
+        run: |
+          cutoff=$(date -u -d '30 days ago' +%F)
+          gh release list --repo "$BACKUP_REPO" --limit 200 --json tagName --jq '.[].tagName' \
+            | grep '^daily-' | while read -r tag; do
+                if [[ "${tag#daily-}" < "$cutoff" ]]; then
+                  echo "Apagando $tag"
+                  gh release delete "$tag" --repo "$BACKUP_REPO" --yes --cleanup-tag
+                fi
+              done

@@ -1,0 +1,77 @@
+# Teste de restauração: baixa o backup mais recente, decifra, restaura num Supabase local no
+# runner e confere com o manifesto. Um backup que nunca foi restaurado não é confiável.
+#
+# A estrutura vem das NOSSAS migrations (até a versão do backup), não do schema.sql: restaurar
+# o schema.sql num projeto novo deixa as tabelas acessíveis ao papel anon. Depois, os testes
+# pgTAP rodam no banco restaurado para provar que as regras de segurança voltaram.
+name: Teste de restauração do backup
+
+on:
+  schedule:
+    - cron: '0 8 2 * *' # dia 2 de cada mês, depois do backup mensal
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  restore:
+    name: Restaurar e conferir
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment: production
+    env:
+      BACKUP_AGE_IDENTITY: ${{ secrets.BACKUP_AGE_IDENTITY }}
+      BACKUP_REPO: ${{ vars.BACKUP_REPO }}
+      GH_TOKEN: ${{ secrets.BACKUP_REPO_TOKEN }}
+      RESTORE_DB_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Baixar o backup mais recente
+        run: |
+          tag=$(gh release list --repo "$BACKUP_REPO" --limit 1 --json tagName --jq '.[0].tagName')
+          echo "Restaurando $tag"
+          gh release download "$tag" --repo "$BACKUP_REPO" --pattern '*.tar.zst.age' --dir "$RUNNER_TEMP/download"
+
+      - name: Decifrar e extrair
+        run: |
+          file=$(ls "$RUNNER_TEMP"/download/*.tar.zst.age)
+          node scripts/backup/age-file.mjs decrypt "$file" "$RUNNER_TEMP/backup.tar.zst"
+          mkdir -p "$RUNNER_TEMP/backup"
+          tar -C "$RUNNER_TEMP/backup" --zstd -xf "$RUNNER_TEMP/backup.tar.zst"
+          dir=$(ls -d "$RUNNER_TEMP"/backup/financeiro-*)
+          echo "BACKUP_DIR=$dir" >> "$GITHUB_ENV"
+          echo "BACKUP_VERSION=$(node -e "console.log(require(process.argv[1]).latestMigration.split('_')[0])" "$dir/manifest.json")" >> "$GITHUB_ENV"
+
+      - name: Estrutura pelas migrations (até a versão do backup, sem seed)
+        run: |
+          npx supabase start -x studio,imgproxy,realtime,edge-runtime,logflare,vector,mailpit
+          npx supabase db reset --version "$BACKUP_VERSION" --no-seed
+
+      - name: Carregar os dados (triggers desligados para não duplicar a auditoria)
+        run: |
+          psql --single-transaction --variable ON_ERROR_STOP=1 \
+            --command 'SET session_replication_role = replica' \
+            --file "$BACKUP_DIR/data.sql" \
+            --dbname "$RESTORE_DB_URL"
+
+      - name: Conferir com o manifesto
+        run: node scripts/backup/manifest.mjs verify "$BACKUP_DIR"
+
+      - name: Regras de segurança e auditoria no banco restaurado (pgTAP)
+        run: npx supabase test db
+
+      - name: Parar o Supabase
+        if: always()
+        run: npx supabase stop --no-backup

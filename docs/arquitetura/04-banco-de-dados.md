@@ -350,7 +350,7 @@ As consultas de segurança usam o catálogo (`pg_tables`, `has_table_privilege`,
 
 ## 11. Storage
 
-- Um bucket **privado**, `attachments`, declarado no `config.toml` (local) e criado em produção por migration.
+- Um bucket **privado**, `attachments`, declarado no `config.toml` (local) e criado por migration (`20261117170000_create_attachments_bucket.sql`), testado no `003_storage.test.sql`.
 - Limite de tamanho (10 MB) e tipos permitidos (PDF, JPG, PNG, HEIC) configurados no bucket **e** validados no back-end.
 - Caminho: `<entidade>/<aaaa>/<mm>/<uuid>.<ext>`. O nome original do arquivo fica só em `attachments.file_name`, nunca no caminho.
 - Download só por URL assinada de curta duração (5 min), gerada pelo back-end depois de checar a permissão (inclusive P2).
@@ -372,52 +372,67 @@ As consultas de segurança usam o catálogo (`pg_tables`, `has_table_privilege`,
 **Releases de um repositório privado dedicado** (`guindani-davi/financeiro-backups`):
 - Cada backup vira uma release com um arquivo anexado. Releases podem ser apagadas, então a retenção funciona de verdade (num repositório comum, arquivos apagados continuam no histórico do Git para sempre).
 - Anexo de até 2 GB, sem prazo de expiração (os artefatos do Actions expiram em no máximo 90 dias).
-- O acesso usa um *fine-grained token* com permissão só de `contents: write` nesse repositório.
+- O acesso usa um *fine-grained token* com permissão só de `contents: write` nesse repositório (secret `BACKUP_REPO_TOKEN`).
+- O repositório foi criado em 2026-11-17, com um README (o GitHub só cria releases em repositório com ao menos um commit).
 
 ### 13.2 Criptografia
 
-- Ferramenta: [`age`](https://age-encryption.org/).
-- O workflow só tem a **chave pública** (secret `BACKUP_AGE_RECIPIENT`). A **chave privada** fica fora do GitHub, no gerenciador de senhas do Davi, com uma cópia impressa ou offline.
-- Mesmo que o GitHub inteiro vaze, os backups continuam ilegíveis.
+- Ferramenta: [`age`](https://age-encryption.org/), pela implementação oficial em JavaScript (`age-encryption`, do autor do formato). O mesmo código gera a chave, cifra no backup e decifra no teste, sem instalar binários. Os arquivos são age padrão (chave X25519): qualquer ferramenta `age` os abre.
+- Chaves geradas com `node scripts/backup/generate-age-key.mjs <arquivo>`: a privada vai só para o arquivo, a pública aparece na tela.
+- O backup só usa a **chave pública** (variável `BACKUP_AGE_RECIPIENT`). A **chave privada** fica no gerenciador de senhas do Davi (e numa cópia offline) e no secret `BACKUP_AGE_IDENTITY`, usado só pelo teste de restauração.
+- Mesmo que o repositório de backups vaze, os arquivos continuam ilegíveis sem a chave privada.
 
-### 13.3 `backup.yml` (diário, 06:00 UTC)
+### 13.3 `backup.yml` (diário, 06:00 UTC = 03:00 em São Paulo)
 
-1. `supabase db dump --db-url "$SUPABASE_DB_URL"` três vezes: `--role-only` (`roles.sql`), schema (`schema.sql`) e `--data-only --use-copy` (`data.sql`).
-2. Script `scripts/backup-storage.ts` baixa todos os arquivos do bucket `attachments` com o `supabase-js`.
-3. Gera `manifest.json` com a data, o hash da última migration, a contagem de linhas por tabela e a soma de `amount_cents` das transações. Esses números são usados no teste de restauração.
-4. `tar` + `zstd` → `age -r $BACKUP_AGE_RECIPIENT` → `backup-AAAA-MM-DD.tar.zst.age`.
-5. Cria a release `daily-AAAA-MM-DD`. No dia 1, cria também `monthly-AAAA-MM`.
-6. Retenção: apaga releases `daily-*` com mais de 30 dias. As `monthly-*` ficam para sempre.
-7. Se algum passo falhar, o GitHub manda e-mail (notificação padrão de workflow com falha).
+1. `supabase link` com a senha do banco (a CLI escolhe a conexão que funciona no runner).
+2. Três dumps com `supabase db dump --remote`:
+   - `roles.sql` (`--role-only`) e `schema.sql`: guardados **como referência**; a restauração não depende deles (seção 13.4);
+   - `data.sql` (`--data-only --use-copy --schema public`): **só o schema `public`**. As tabelas internas do Storage e do Auth não podem ser restauradas pelo papel `postgres` (o teste local falhou com `permission denied for table buckets_vectors`), e os arquivos vêm do passo seguinte.
+3. `scripts/backup/download-storage.mjs` baixa todos os arquivos do bucket `attachments`.
+4. `scripts/backup/manifest.mjs create` grava o `manifest.json`: data, última migration aplicada, linhas por tabela (contadas no próprio `data.sql`) e quantidade de arquivos.
+5. `tar` + `zstd`, depois `scripts/backup/age-file.mjs encrypt` → `financeiro-AAAA-MM-DD.tar.zst.age`.
+6. Release `daily-AAAA-MM-DD` no repositório de backups, com o resumo do manifesto nas notas. No dia 1, também `monthly-AAAA-MM`.
+7. Retenção: apaga as releases `daily-*` com mais de 30 dias (e a tag). As `monthly-*` ficam para sempre.
+8. Falha em qualquer passo: e-mail do GitHub (notificação padrão de workflow com falha).
 
-`SUPABASE_DB_URL` usa o **pooler em modo sessão** (IPv4), porque a conexão direta do Supabase é só IPv6, e os runners do GitHub não têm IPv6.
+O backup diário também acessa o banco todo dia, o que evita a **pausa por inatividade** do plano gratuito.
 
-### 13.4 `backup-restore-test.yml` (mensal, e manual)
+### 13.4 `backup-restore-test.yml` (dia 2 de cada mês, e manual)
 
-1. Baixa a release mais recente e descriptografa com a chave privada (secret `BACKUP_AGE_IDENTITY`, só neste workflow, que só roda na `main`).
-2. `supabase start` no runner (banco limpo e descartável).
-3. Restaura, como na documentação do Supabase:
+1. Baixa a release mais recente e decifra com `BACKUP_AGE_IDENTITY`.
+2. Sobe o Supabase local no runner e aplica **as nossas migrations até a versão registrada no manifesto**, sem seed (`supabase db reset --version <versão> --no-seed`).
+3. Carrega os dados com os triggers desligados, para a auditoria não duplicar o log:
 
    ```bash
    psql --single-transaction --variable ON_ERROR_STOP=1 \
-     --file roles.sql --file schema.sql \
      --command 'SET session_replication_role = replica' \
-     --file data.sql --dbname "$LOCAL_DB_URL"
+     --file data.sql --dbname "$RESTORE_DB_URL"
    ```
 
-   `session_replication_role = replica` desliga os triggers durante a carga, para a auditoria não duplicar o log.
-4. Compara contagens e somas com o `manifest.json` e confere que o número de arquivos do Storage bate. Qualquer diferença falha o workflow.
+4. `scripts/backup/manifest.mjs verify`: as linhas de cada tabela e a quantidade de arquivos precisam bater com o manifesto.
+5. Roda os **testes pgTAP no banco restaurado** (`supabase test db`), provando que RLS, grants e auditoria voltaram.
 
-> **Decidido em 2026-11-16: teste automático.** O custo é a chave privada ficar num secret do GitHub (usado só neste workflow, na `main`). Foi aceito porque um backup que nunca foi restaurado não é confiável. A cópia offline da chave continua sendo o caminho para restaurar se o GitHub ficar indisponível.
+> **Por que as migrations, e não o `schema.sql`:** restaurar o `schema.sql` num projeto novo deixa as tabelas **acessíveis ao papel `anon`**. Os grants padrão do projeto novo valem na criação das tabelas, e o dump não traz os `revoke` correspondentes. O teste local mostrou isso (`anon` conseguia ler `users`). As migrations recriam exatamente as permissões certas.
+
+> **Decidido em 2026-11-16: teste automático.** O custo é a chave privada ficar num secret do GitHub (só neste workflow). Foi aceito porque um backup que nunca foi restaurado não é confiável. A cópia offline da chave continua sendo o caminho se o GitHub ficar indisponível.
 
 ### 13.5 Runbook: restaurar produção
 
-1. Confirmar o problema e **parar as escritas**: remover o deploy de produção na Vercel ou ativar o modo manutenção.
-2. Escolher o backup (`gh release list -R guindani-davi/financeiro-backups`), baixar e descriptografar com a chave privada.
-3. Restaurar primeiro no Supabase **local** e conferir os dados.
-4. Num projeto Supabase **novo**, restaurar com o comando da seção 13.4 (sem o `supabase start`) e subir os arquivos do Storage com o script `scripts/restore-storage.ts`.
-5. Atualizar `SUPABASE_URL`, `SUPABASE_SECRET_KEY` e `SUPABASE_DB_URL` na Vercel e no GitHub, e reimplantar.
-6. Conferir os saldos de cada conta no app contra os bancos. Os dados entre o backup e o incidente voltam pela reimportação do Open Finance, mais os ajustes manuais refeitos.
+1. Confirmar o problema e **parar as escritas**: pausar o deploy de produção na Vercel.
+2. Escolher o backup: `gh release list -R guindani-davi/financeiro-backups`. Baixar o `.age` e decifrar com a chave privada:
+
+   ```bash
+   BACKUP_AGE_IDENTITY="$(cat <arquivo-da-chave>)" node scripts/backup/age-file.mjs decrypt <backup>.tar.zst.age backup.tar.zst
+   ```
+
+3. Ensaiar no Supabase **local**, com os mesmos passos do teste (seção 13.4).
+4. Em produção (projeto atual ou um **novo**):
+   1. aplicar as migrations: `supabase link` e `supabase db push --remote --yes` (num projeto novo, todas; o `manifest.json` diz qual era a última);
+   2. carregar o `data.sql` com o comando da seção 13.4, apontando para a conexão do projeto;
+   3. enviar os arquivos: `node scripts/backup/restore-storage.mjs <pasta-do-backup>`, com `SUPABASE_URL` e `SUPABASE_SECRET_KEY` do projeto;
+   4. rodar `supabase test db --remote` para conferir as regras de segurança.
+5. Projeto novo: atualizar `SUPABASE_URL` e `SUPABASE_SECRET_KEY` na Vercel e `SUPABASE_PROJECT_REF`/`SUPABASE_DB_PASSWORD` no GitHub, e reimplantar.
+6. Conferir os saldos de cada conta no app contra os bancos. O que aconteceu entre o backup e o incidente volta pela reimportação do Open Finance e pelos ajustes manuais refeitos.
 
 ## 14. Pendências deste documento
 
