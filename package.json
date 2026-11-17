@@ -1,0 +1,47 @@
+{
+  "name": "financeiro",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "backend",
+    "frontend"
+  ],
+  "engines": {
+    "node": ">=24.15"
+  },
+  "scripts": {
+    "dev": "npm run build:shared && concurrently -n shared,api,web -c gray,blue,magenta \"npm run dev -w @financeiro/shared\" \"npm run dev:backend\" \"npm run dev:frontend\"",
+    "dev:backend": "npm run start:dev -w backend",
+    "dev:frontend": "npm run start -w frontend",
+    "build": "npm run build:shared && npm run build -w backend && npm run build -w frontend",
+    "build:shared": "npm run build -w @financeiro/shared",
+    "test": "npm run build:shared && npm test -w @financeiro/shared -w backend -w frontend",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "secrets:check": "secretlint \"**/*\" \"**/.*\" \".github/**/*\"",
+    "db:start": "supabase start",
+    "db:stop": "supabase stop",
+    "db:reset": "supabase db reset",
+    "db:new": "supabase migration new",
+    "db:test": "supabase test db",
+    "db:types": "supabase gen types typescript --local --schema public > backend/src/database/types.ts && prettier --write backend/src/database/types.ts",
+    "prepare": "husky"
+  },
+  "lint-staged": {
+    "*": [
+      "prettier --check --ignore-unknown",
+      "secretlint"
+    ]
+  },
+  "devDependencies": {
+    "concurrently": "^10.0.7",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.6.1",
+    "prettier": "^3.10.1",
+    "secretlint": "^14.0.1",
+    "supabase": "^3.2.0",
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.0"
+  }
+}

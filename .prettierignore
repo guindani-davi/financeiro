@@ -1,0 +1,10 @@
+dist/
+coverage/
+.angular/
+node_modules/
+package-lock.json
+supabase/.temp/
+supabase/.branches/
+
+# Documentação é editada à mão; o Prettier alinharia todas as tabelas.
+*.md

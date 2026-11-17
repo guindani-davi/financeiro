@@ -57,7 +57,7 @@ Regras do `shared`:
 - **Sem dependências de runtime** (nada de Nest, Angular, class-validator ou Supabase). Só TypeScript.
 - Não contém regra que dependa de I/O. Value objects e cálculos puros (ex.: rateio com arredondamento) podem morar aqui, para front e back usarem a mesma regra.
 - É compilado com `tsc` para `dist/` e consumido pelos outros workspaces como dependência `"@financeiro/shared": "*"`.
-- ⚠️ Validar na fase 0: formato de saída (CommonJS x ESM) que funcione bem nos dois consumidores (Nest com `nodenext` e builder do Angular).
+- **ESM** (`"type": "module"`, `module: nodenext`), validado na fase 0: o Nest 12 é ESM e o builder do Angular consome o mesmo `dist/`. Imports relativos levam a extensão `.js` (`'./money.js'`).
 
 ## 3. Ferramentas e versões
 
@@ -65,15 +65,15 @@ Regras do `shared`:
 |---|---|---|
 | Node 24 (`.nvmrc`) | Runtime local, CI e Vercel | raiz |
 | npm (workspaces) | Gerenciador de pacotes | raiz |
-| TypeScript | Linguagem, **`strict` completo** em todos os workspaces | cada workspace |
-| NestJS 11 | Back-end | `backend` |
-| Angular (versão estável atual) | Front-end | `frontend` |
+| TypeScript **6.0.x** | Linguagem, **`strict` completo** em todos os workspaces. O Angular 22 exige `>=6.0 <6.1`, por isso o TypeScript 7 fica para depois | cada workspace |
+| NestJS **12** (ESM) | Back-end | `backend` |
+| Angular **22** | Front-end | `frontend` |
 | Tailwind CSS 4 | Estilos | `frontend` |
 | Vitest | Testes unitários (back e front) | cada workspace |
 | Prettier | Formatação (config única na raiz) | raiz |
 | Secretlint | Detecção de segredos | raiz |
 | Husky | Git hooks | raiz |
-| Supabase CLI | Banco local, migrations, tipos, dump | **devDependency da raiz** |
+| Supabase CLI 3 (Postgres 17 local) | Banco local, migrations, tipos, dump | **devDependency da raiz** |
 | Vercel CLI | Deploy e ambiente local | global |
 
 ### 3.1 Prettier (raiz)
@@ -87,11 +87,11 @@ Regras do `shared`:
 }
 ```
 
-`.prettierignore`: `dist/`, `coverage/`, `backend/src/database/types.ts` (gerado), `supabase/.temp/`, `package-lock.json`.
+`.prettierignore`: `dist/`, `coverage/`, `backend/src/database/types.ts` (gerado), `supabase/.temp/`, `package-lock.json` e **`*.md`**. A documentação fica de fora porque o Prettier alinharia todas as tabelas com espaços, o que atrapalha a edição à mão.
 
 ### 3.2 Secretlint
 
-- Regra recomendada (`@secretlint/secretlint-rule-preset-recommend`), que cobre chaves de AWS, GCP, GitHub, npm, Slack, chaves privadas, URLs com senha etc.
+- Regra recomendada (`@secretlint/secretlint-rule-preset-recommend`, embutida no Secretlint 14), que cobre chaves de AWS, GCP, GitHub, npm, Slack, chaves privadas, URLs com senha etc.
 - Regra extra com padrões próprios: chaves do Supabase (`sb_secret_`), Resend (`re_`) e JWT longos.
 - `.secretlintignore`: `package-lock.json`, `dist/`, `backend/src/database/types.ts`.
 

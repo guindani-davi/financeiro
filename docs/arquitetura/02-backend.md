@@ -1,7 +1,16 @@
-# 02 — Back-end (NestJS)
+# 02 — Back-end (NestJS 12)
 
 > Rascunho · 2026-11-16 · Baseado no padrão do [`base-saas`](../referencia-base-saas.md), com as correções e ajustes decididos.
 > Diagramas: [classes](diagramas/classes-backend.md) · [sequência](diagramas/sequencia/README.md)
+
+## 0. Versão
+
+**NestJS 12** (lançado em ago/2026), com o código da API em **ESM**:
+- `"type": "module"` e `module: nodenext`. Imports relativos usam a extensão `.js` (`'./app.module.js'`), mesmo nos arquivos `.ts`.
+- `__dirname` vira `import.meta.dirname`; não existe `require`.
+- Testes com **Vitest**. O plugin `unplugin-swc` emite os metadados de decorators que a injeção de dependência do Nest usa.
+- O `nest new` do 12 gera o projeto com **oxlint**; aqui não há linter (só Prettier), como decidido na especificação.
+- Validação continua com `class-validator` (`ValidationPipe`). O Nest 12 também aceita Standard Schema (Zod etc.), que não usamos.
 
 ## 1. Princípios
 

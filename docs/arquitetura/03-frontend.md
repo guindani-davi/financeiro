@@ -316,4 +316,5 @@ O front só exibe o que a API devolve. Para o outro usuário, a API manda apenas
 ## 11. Pendências deste documento
 
 - [ ] Biblioteca de gráficos (fase 6).
-- [ ] Validar na fase 0: o pacote `@financeiro/shared` funcionando no build do Angular e no Nest (formato ESM/CJS) e o proxy do `ng serve`.
+- [x] Pacote `@financeiro/shared` (ESM) funcionando no build e nos testes do Angular e do Nest (fase 0).
+- [ ] Validar o proxy do `ng serve` com a API local rodando junto.
