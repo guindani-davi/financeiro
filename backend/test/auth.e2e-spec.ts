@@ -11,6 +11,12 @@ import { IUsersService } from '../src/users/services/i.users.service.js';
 
 const PASSWORD = 'senha-de-teste-bem-longa';
 
+/** IP fictício por execução: o limite por IP não acumula entre execuções dos testes. */
+function randomTestIp(): string {
+  const octet = () => Math.floor(Math.random() * 254) + 1;
+  return `10.${octet()}.${octet()}.${octet()}`;
+}
+
 function refreshCookieOf(response: request.Response): string | undefined {
   const cookies = ([] as string[]).concat(response.headers['set-cookie'] ?? []);
   return cookies.find((cookie) => cookie.startsWith('refresh_token='));
@@ -20,10 +26,14 @@ describe('Autenticação (e2e, Supabase local)', () => {
   let app: NestExpressApplication;
   let emails: FakeEmailService;
   let email: string;
+  const clientIp = randomTestIp();
 
   const api = () => request(app.getHttpServer());
-  const auth = (path: string) =>
-    api().post(`/api/auth/${path}`).set(CLIENT_HEADER_NAME, CLIENT_HEADER_VALUE);
+  const auth = (path: string, ip = clientIp) =>
+    api()
+      .post(`/api/auth/${path}`)
+      .set(CLIENT_HEADER_NAME, CLIENT_HEADER_VALUE)
+      .set('X-Forwarded-For', ip);
 
   beforeAll(async () => {
     emails = new FakeEmailService();
@@ -133,10 +143,11 @@ describe('Autenticação (e2e, Supabase local)', () => {
 
   it('bloqueia o e-mail após 5 falhas seguidas', async () => {
     const target = `bloqueio-${randomUUID()}@example.com`;
+    const ip = randomTestIp();
     for (let attempt = 0; attempt < 5; attempt++) {
-      await auth('login').send({ email: target, password: 'errada-errada' }).expect(401);
+      await auth('login', ip).send({ email: target, password: 'errada-errada' }).expect(401);
     }
-    const blocked = await auth('login').send({ email: target, password: 'errada-errada' });
+    const blocked = await auth('login', ip).send({ email: target, password: 'errada-errada' });
     expect(blocked.status).toBe(429);
     expect(blocked.body.message).toBe(
       'Muitas tentativas de login. Aguarde alguns minutos e tente de novo.',

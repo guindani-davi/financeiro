@@ -2,6 +2,7 @@
  * Cadastra um usuário (não existe cadastro público).
  * Uso: npm run user:create -w backend
  * A senha é digitada sem eco e nunca aparece em argumentos, arquivos ou logs.
+ * Também aceita as respostas pela entrada padrão (uma por linha), para automação.
  */
 import 'reflect-metadata';
 import { createInterface } from 'node:readline';
@@ -20,20 +21,19 @@ class MutableOutput extends Writable {
   }
 }
 
+const interactive = Boolean(process.stdin.isTTY);
 const output = new MutableOutput();
-const terminal = createInterface({ input: process.stdin, output, terminal: true });
+const reader = createInterface({ input: process.stdin, output, terminal: interactive });
+const lines = reader[Symbol.asyncIterator]();
 
-function ask(question: string, hidden = false): Promise<string> {
-  return new Promise((resolve) => {
-    output.muted = false;
-    process.stdout.write(question);
-    output.muted = hidden;
-    terminal.question('', (answer) => {
-      output.muted = false;
-      if (hidden) process.stdout.write('\n');
-      resolve(answer.trim());
-    });
-  });
+async function ask(question: string, hidden = false): Promise<string> {
+  process.stdout.write(question);
+  output.muted = hidden && interactive;
+  const { value, done } = await lines.next();
+  output.muted = false;
+  if (hidden || !interactive) process.stdout.write('\n');
+  if (done) throw new Error('Entrada encerrada antes de todas as respostas.');
+  return String(value).trim();
 }
 
 async function main(): Promise<void> {
@@ -41,7 +41,7 @@ async function main(): Promise<void> {
   const email = await ask('E-mail: ');
   const password = await ask('Senha (mín. 12 caracteres): ', true);
   const confirmation = await ask('Confirme a senha: ', true);
-  terminal.close();
+  reader.close();
 
   if (password !== confirmation) {
     throw new Error('As senhas não conferem.');
@@ -57,7 +57,7 @@ async function main(): Promise<void> {
 }
 
 main().catch((error: unknown) => {
-  terminal.close();
+  reader.close();
   if (error instanceof DomainException) {
     console.error(`Erro: ${error.code}`, error.details.join('; '));
   } else {

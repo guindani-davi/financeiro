@@ -55,6 +55,7 @@ frontend/src/
    │  │  └─ error.interceptor.ts
    │  ├─ session/
    │  │  ├─ session.store.ts    # usuário logado e access token
+│  │  ├─ auth.facade.ts      # login, logout e redefinição de senha
    │  │  ├─ token-refresher.ts  # renovação única e compartilhada
    │  │  ├─ auth.guard.ts
    │  │  ├─ i.auth.api.ts
@@ -262,6 +263,8 @@ O `TokenRefresher` é uma classe: se várias chamadas recebem `401` ao mesmo tem
 Com o cookie `HttpOnly`, um script malicioso injetado na página (XSS) não consegue ler o refresh token. Com front e API no mesmo domínio, o cookie funciona sem CORS. `SameSite=Strict` mais a checagem de um cabeçalho próprio (`X-Requested-With`) nas rotas de auth cobrem o CSRF.
 
 O `login` devolve o cookie com `Set-Cookie`, e as rotas `refresh` e `logout` o leem de lá (detalhes em [02 — Back-end, seção 8](02-backend.md#8-autenticação-e-contexto-da-requisição)). As chamadas para `refresh` e `logout` levam o cabeçalho `X-Requested-With: XMLHttpRequest`. A alternativa descartada era o `localStorage` (como no `base-saas`), exposto a XSS.
+
+As telas de entrada usam o `AuthFacade` (`core/session/`), que chama o `IAuthApi` e atualiza o `SessionStore`. O `SessionStore` só guarda estado; quem fala com a API é o facade ou o `TokenRefresher`.
 
 ### 6.4 Início do app
 - `provideAppInitializer` tenta renovar a sessão (o cookie vai sozinho). Se der certo, o usuário entra direto. Se não, vai para o login.
