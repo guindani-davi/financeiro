@@ -112,7 +112,7 @@ Regras do `shared`:
 | `db:reset` | Recria o banco local a partir das migrations + seed |
 | `db:new -- <nome>` | Cria uma migration vazia (`supabase migration new`); o SQL é escrito à mão ([04](04-banco-de-dados.md#3-migrations)) |
 | `db:test` | Testes pgTAP do banco (`supabase test db`) |
-| `db:types` | Gera `backend/src/database/types.ts` |
+| `db:types` | Gera `backend/src/database/types.ts` (`scripts/generate-db-types.mjs`: formata com o Prettier e só sobrescreve se a geração der certo) |
 
 ## 5. Git hooks (Husky)
 
@@ -127,13 +127,14 @@ Regras do `shared`:
 - Trabalho em branches curtas (`feat/...`, `fix/...`, `docs/...`) com **pull request para a `main`**, para o CI validar antes do deploy.
 - Mensagens no padrão **Conventional Commits**, em português (`feat: adiciona cadastro de contas`).
 - Proteção da `main` no GitHub: exige CI verde para fazer merge.
+- As actions são fixadas pelo **SHA do commit** (com a versão num comentário), para uma tag movida não trocar o código executado no CI.
 
 ## 7. CI/CD (GitHub Actions)
 
 | Workflow | Gatilho | Passos |
 |---|---|---|
-| `ci.yml` | PR para `main` | install → `format:check` → `secrets:check` → build do `shared` → testes (back e front) → build (back e front) |
-| `db-check.yml` | PR para `main` | `supabase start` → `db reset` (valida migrations e seed) → `supabase test db` (pgTAP) → testes e2e da API → gera tipos e **falha se `types.ts` divergir** |
+| `ci.yml` (**pronto**) | PR e push na `main` | install → `format:check` → `secrets:check` → build do `shared` → testes (back e front) → build (back e front) |
+| `db-check.yml` (**pronto**) | PR e push na `main` | `supabase start` → `db reset` (valida migrations e seed) → `supabase test db` (pgTAP) → testes e2e da API → gera tipos e **falha se `types.ts` divergir** |
 | `deploy.yml` | push na `main` | `supabase db push` em produção → deploy na Vercel (`vercel deploy --prod` com token) |
 | `backup.yml` | agendado (diário) | dump do banco + cópia do Storage → criptografa com `age` → release no repositório privado de backups ([04, seção 13](04-banco-de-dados.md#13-backup-e-restauração)) |
 | `backup-restore-test.yml` | agendado (mensal) e manual | restaura o último backup num Supabase local no runner e confere com o `manifest.json` |

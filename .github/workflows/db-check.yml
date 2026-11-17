@@ -1,0 +1,73 @@
+# Banco: migrations do zero, testes pgTAP, testes e2e da API e tipos gerados em dia.
+name: Banco de dados
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: db-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  database:
+    name: Migrations, pgTAP, e2e e tipos
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Subir o Supabase local (aplica as migrations e o seed do zero)
+        run: npx supabase start
+
+      - name: Testes do banco (pgTAP)
+        run: npx supabase test db
+
+      - name: Configurar a API para o banco local
+        run: |
+          npx supabase status -o json > "$RUNNER_TEMP/supabase.json"
+          node --input-type=module -e "
+            import { readFileSync, writeFileSync } from 'node:fs';
+            import { randomBytes } from 'node:crypto';
+            const status = JSON.parse(readFileSync(process.env.RUNNER_TEMP + '/supabase.json', 'utf8'));
+            const secret = () => randomBytes(48).toString('base64url');
+            writeFileSync('backend/.env', [
+              'NODE_ENV=test',
+              'SUPABASE_URL=' + status.API_URL,
+              'SUPABASE_SECRET_KEY=' + status.SECRET_KEY,
+              'PASSWORD_PEPPER=' + secret(),
+              'JWT_SECRET=' + secret(),
+              'APP_URL=http://localhost:4200',
+              'EMAIL_PROVIDER=log',
+            ].join('\n') + '\n');
+          "
+
+      - name: Testes e2e da API
+        run: |
+          npm run build:shared
+          npm run test:e2e -w backend
+
+      - name: Tipos do banco em dia
+        run: |
+          npm run db:types
+          git diff --exit-code -- backend/src/database/types.ts \
+            || (echo "::error::types.ts desatualizado. Rode 'npm run db:types' e commite." && exit 1)
+
+      - name: Parar o Supabase
+        if: always()
+        run: npx supabase stop --no-backup

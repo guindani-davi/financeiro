@@ -25,7 +25,7 @@
     "db:reset": "supabase db reset",
     "db:new": "supabase migration new",
     "db:test": "supabase test db",
-    "db:types": "supabase gen types typescript --local --schema public > backend/src/database/types.ts && prettier --write backend/src/database/types.ts",
+    "db:types": "node scripts/generate-db-types.mjs",
     "prepare": "husky"
   },
   "lint-staged": {
