@@ -1,0 +1,15 @@
+# Nunca enviar segredos locais nem artefatos gerados para a Vercel.
+.env
+.env.*
+**/.env
+**/.env.*
+!**/.env.example
+node_modules
+**/node_modules
+**/dist
+**/.angular
+**/coverage
+.claude
+supabase/.temp
+supabase/.branches
+docs

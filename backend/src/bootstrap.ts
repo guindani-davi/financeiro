@@ -1,3 +1,5 @@
+// Entrada da API. Não se chama main.ts de propósito: a Vercel detecta src/main.ts sozinha e o
+// empacotaria como CommonJS. Na Vercel a entrada é backend/server.mjs (bundle ESM).
 import 'reflect-metadata';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';

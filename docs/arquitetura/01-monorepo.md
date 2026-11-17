@@ -135,7 +135,7 @@ Regras do `shared`:
 |---|---|---|
 | `ci.yml` (**pronto**) | PR e push na `main` | install → `format:check` → `secrets:check` → build do `shared` → testes (back e front) → build (back e front) |
 | `db-check.yml` (**pronto**) | PR e push na `main` | `supabase start` → `db reset` (valida migrations e seed) → `supabase test db` (pgTAP) → testes e2e da API → gera tipos e **falha se `types.ts` divergir** |
-| `deploy.yml` | push na `main` | `supabase db push` em produção → deploy na Vercel (`vercel deploy --prod` com token) |
+| `deploy.yml` (**pronto**) | push na `main` e manual | `supabase db push` em produção → deploy na Vercel (`vercel deploy --prod` com token) |
 | `backup.yml` | agendado (diário) | dump do banco + cópia do Storage → criptografa com `age` → release no repositório privado de backups ([04, seção 13](04-banco-de-dados.md#13-backup-e-restauração)) |
 | `backup-restore-test.yml` | agendado (mensal) e manual | restaura o último backup num Supabase local no runner e confere com o `manifest.json` |
 
@@ -145,36 +145,21 @@ A integração automática Git → Vercel fica **desligada**; o deploy acontece 
 
 ## 8. Deploy na Vercel
 
-Um **único projeto Vercel** com dois **Services** (recurso da Vercel para várias aplicações no mesmo projeto) e o mesmo domínio `*.vercel.app`:
+Um **único projeto Vercel** (`financeiro`, plano Hobby) com dois **Services**, no mesmo domínio `*.vercel.app` e com as funções em **São Paulo (`gru1`)**. Configuração real em [`vercel.json`](../../vercel.json). Validado na fase 0:
 
-```json
-{
-  "$schema": "https://openapi.vercel.sh/vercel.json",
-  "services": {
-    "frontend": { "root": "frontend/" },
-    "backend": { "root": "backend/" }
-  },
-  "rewrites": [
-    { "source": "/api/(.*)", "destination": { "service": "backend" } },
-    { "source": "/(.*)", "destination": { "service": "frontend" } }
-  ],
-  "crons": [
-    { "path": "/api/jobs/open-finance-sync", "schedule": "0 9 * * *" },
-    { "path": "/api/jobs/daily-reminders", "schedule": "0 11 * * *" }
-  ]
-}
-```
-
-- **NestJS** tem suporte nativo na Vercel: o `main.ts` com `app.listen` é detectado e roda como função. A API usa o prefixo global `/api`.
-- **Angular** é publicado como site estático (SPA). O rewrite para `index.html` cuida das rotas do front.
-- **Mesmo domínio** para front e API: sem CORS e com a opção de usar cookies *first-party* no futuro.
-- **Cron** da Vercel chama endpoints `/api/jobs/*`, protegidos pelo header `Authorization: Bearer <CRON_SECRET>`, que a Vercel envia automaticamente.
-- ⚠️ Validar na fase 0:
-  - se Services está disponível no plano Hobby;
-  - o nome de entrypoint aceito para o Nest (`src/main.ts`);
-  - o limite de cron do Hobby (frequência diária).
-  
-  Plano B: dois projetos Vercel, com rewrite do front para a URL da API.
+- **Services está disponível no Hobby** (em beta em todos os planos).
+- **Cada service é instalado e construído a partir da raiz**, por causa dos npm workspaces (`installCommand: "cd .. && npm ci --include=dev"`). O `--include=dev` é necessário porque a Vercel instala em modo de produção, sem as ferramentas de build.
+- **Front-end**: framework `angular`, saída `dist/frontend/browser`. As rotas do Angular (`/login` etc.) funcionam sem configuração extra.
+- **Back-end** (o ponto mais delicado):
+  - A Vercel detecta sozinha um `src/main.ts` e o empacota de um jeito que **perde o `"type": "module"`**: os `.js` gerados são carregados como CommonJS e quebram (o Nest 12 é ESM, e o carregador da Vercel não suporta `require(esm)`).
+  - Por isso a entrada do Nest se chama **`src/bootstrap.ts`** (fora da lista de nomes que a Vercel detecta) e o build gera, com esbuild, **um único `dist/vercel/server.mjs`** a partir da saída do `tsc` (que já tem os metadados de decorators). A entrada na Vercel é **`backend/server.mjs`**, que só importa esse bundle. Arquivos `.mjs` são sempre ESM.
+  - **Não renomeie `bootstrap.ts` para `main.ts`**: o deploy volta a quebrar.
+- **Região**: definida nas configurações do projeto (`functionDefaultRegions: ["gru1"]`); o `regions` do `vercel.json` sozinho não vale para Services.
+- **Node 24.x**: `engines` nos `package.json` e configuração do projeto.
+- **`.vercelignore`**: impede o envio de `.env` e de artefatos locais quando o deploy sai da CLI.
+- **Cabeçalhos de segurança** do front (HSTS, `nosniff`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`) no `vercel.json`. A CSP entra depois, testada com o Angular.
+- **Cron**: no Hobby, no máximo **uma execução por dia** por job (precisão de ±59 min). Os jobs (`/api/jobs/*`, protegidos por `CRON_SECRET`) entram no `vercel.json` quando forem implementados (fase 2).
+- **Deploy só pelo GitHub Actions** (`deploy.yml`): o projeto não tem integração Git na Vercel.
 
 ## 9. Variáveis de ambiente
 
@@ -186,10 +171,20 @@ Um **único projeto Vercel** com dois **Services** (recurso da Vercel para vári
 | `JWT_SECRET`, `ACCESS_TOKEN_TTL_SECONDS` | back | Access token (padrão: 15 minutos) |
 | `REFRESH_TOKEN_TTL_DAYS`, `PASSWORD_RESET_TTL_MINUTES` | back | Validade do refresh token (30 dias) e do link de redefinição (60 minutos) |
 | `ENCRYPTION_KEY` | back | Criptografia de segredos de terceiros (Pluggy) |
-| `EMAIL_PROVIDER`, `RESEND_API_KEY`, `EMAIL_FROM` | back | E-mails: `log` em desenvolvimento, `resend` (obrigatório) em produção |
+| `EMAIL_PROVIDER`, `RESEND_API_KEY`, `EMAIL_FROM` | back | E-mails: `log` em desenvolvimento; `resend` ou `disabled` em produção (hoje `disabled`, até haver domínio próprio) |
 | `APP_URL` | back | Links nos e-mails |
 | `CRON_SECRET` | back | Autenticação dos jobs |
 
 - Local: `backend/.env` (ignorado pelo Git), a partir do `backend/.env.example` (versionado, sem valores).
 - Produção: variáveis do projeto na Vercel. Segredos do CI: *secrets* do GitHub.
 - Validação **na inicialização**: uma classe de configuração com `class-validator` derruba a API se faltar ou estiver inválida alguma variável.
+
+### 9.1 Onde ficam os valores de produção
+
+| Onde | O quê |
+|---|---|
+| Vercel (projeto `financeiro`, ambiente Production) | `NODE_ENV`, `SUPABASE_URL`, `APP_URL`, `EMAIL_PROVIDER`, `BCRYPT_COST` e os segredos `SUPABASE_SECRET_KEY`, `PASSWORD_PEPPER`, `JWT_SECRET` |
+| GitHub (variáveis do repositório) | `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`, `SUPABASE_PROJECT_REF`, `APP_URL` |
+| GitHub (segredos do ambiente `production`) | `VERCEL_TOKEN`, `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD` |
+
+Os segredos são cadastrados pelo Davi; nenhum deles passa pelo chat nem fica em arquivo.

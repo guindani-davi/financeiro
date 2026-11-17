@@ -5,6 +5,7 @@ import {
   type EnvironmentVariables,
 } from '../common/config/environment-variables.js';
 import { IEmailService } from './i.email.service.js';
+import { DisabledEmailService } from './implementations/disabled.email.service.js';
 import { LogEmailService } from './implementations/log.email.service.js';
 import { ResendEmailService } from './implementations/resend.email.service.js';
 
@@ -14,10 +15,16 @@ import { ResendEmailService } from './implementations/resend.email.service.js';
     {
       provide: IEmailService,
       inject: [ConfigService],
-      useFactory: (config: ConfigService<EnvironmentVariables, true>): IEmailService =>
-        config.getOrThrow('EMAIL_PROVIDER', { infer: true }) === EmailProvider.RESEND
-          ? new ResendEmailService(config)
-          : new LogEmailService(),
+      useFactory: (config: ConfigService<EnvironmentVariables, true>): IEmailService => {
+        switch (config.getOrThrow('EMAIL_PROVIDER', { infer: true })) {
+          case EmailProvider.RESEND:
+            return new ResendEmailService(config);
+          case EmailProvider.DISABLED:
+            return new DisabledEmailService();
+          case EmailProvider.LOG:
+            return new LogEmailService();
+        }
+      },
     },
   ],
   exports: [IEmailService],
