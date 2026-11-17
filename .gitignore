@@ -8,6 +8,7 @@ coverage/
 *.tsbuildinfo
 
 # Ambiente e segredos
+*.key
 .env
 .env.*
 !.env.example
