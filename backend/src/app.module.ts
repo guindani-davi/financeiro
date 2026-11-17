@@ -17,7 +17,14 @@ import { UsersModule } from './users/users.module.js';
 
 @Module({
   imports: [
-    ConfigModule.forRoot({ isGlobal: true, cache: true, validate: validateEnvironment }),
+    ConfigModule.forRoot({
+      isGlobal: true,
+      cache: true,
+      validate: validateEnvironment,
+      // Em produção, nada vem do backend/.env: uma variável esquecida derruba a API (ou o
+      // script user:create) em vez de cair, sem aviso, no valor local (ex.: o pepper local).
+      ignoreEnvFile: process.env['NODE_ENV'] === 'production',
+    }),
     ClockModule,
     IdsModule,
     DatabaseModule,
