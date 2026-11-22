@@ -203,8 +203,8 @@ Modelo do `base-saas`, com as correções:
 - **Reuso de refresh token**: apresentar um token já usado indica roubo, então **todas** as sessões do usuário são revogadas. O front evita falsos positivos entre abas com a Web Locks API ([03, 6.2](03-frontend.md#62-interceptores-funções-como-o-angular-recomenda)).
 - **Link de redefinição**: `APP_URL/reset-password#token=...`. O token vai no fragmento (`#`), que o navegador nunca envia a servidores nem a outros sites.
 - **E-mail**: `IEmailService`, escolhido por `EMAIL_PROVIDER`:
-  - `MailgunEmailService` (produção hoje): API HTTP do Mailgun, sem SDK. Usa o **domínio sandbox**, que dispensa domínio próprio mas só entrega para os "destinatários autorizados" do painel (até 5; hoje, os dois usuários). Um usuário novo precisa ser autorizado lá antes de receber e-mails.
-  - `ResendEmailService`: para quando houver domínio próprio verificado (o remetente `onboarding@resend.dev` só entrega para o dono da conta).
+  - `ResendEmailService` (produção): domínio `financeiro.familiajd.com.br` verificado no Resend (DKIM em `resend._domainkey.financeiro`, SPF/MX de retorno em `send.financeiro`, DMARC no domínio raiz). Entrega para qualquer endereço.
+  - `MailgunEmailService`: API HTTP do Mailgun, sem SDK. Foi a solução enquanto não havia domínio: o **domínio sandbox** só entrega para os "destinatários autorizados" do painel (até 5).
   - `DisabledEmailService`: produção sem envio; o link não vai para o log.
   - `LogEmailService` (desenvolvimento e testes): só mostra o link no terminal; proibido em produção.
   - O texto das mensagens fica em `email/messages/`, igual para todos os provedores.

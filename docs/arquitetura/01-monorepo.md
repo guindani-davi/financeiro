@@ -145,7 +145,7 @@ A integração automática Git → Vercel fica **desligada**; o deploy acontece 
 
 ## 8. Deploy na Vercel
 
-Um **único projeto Vercel** (`financeiro`, plano Hobby) com dois **Services**, no mesmo domínio `*.vercel.app` e com as funções em **São Paulo (`gru1`)**. Configuração real em [`vercel.json`](../../vercel.json). Validado na fase 0:
+Um **único projeto Vercel** (`financeiro`, plano Hobby) com dois **Services**, no mesmo domínio **`financeiro.familiajd.com.br`** (CNAME no DNS do Registro.br apontando para a Vercel; o endereço `*.vercel.app` redireciona para ele) e com as funções em **São Paulo (`gru1`)**. Configuração real em [`vercel.json`](../../vercel.json). Validado na fase 0:
 
 - **Services está disponível no Hobby** (em beta em todos os planos).
 - **Cada service é instalado e construído a partir da raiz**, por causa dos npm workspaces (`installCommand: "cd .. && npm ci --include=dev"`). O `--include=dev` é necessário porque a Vercel instala em modo de produção, sem as ferramentas de build.
@@ -171,9 +171,9 @@ Um **único projeto Vercel** (`financeiro`, plano Hobby) com dois **Services**, 
 | `JWT_SECRET`, `ACCESS_TOKEN_TTL_SECONDS` | back | Access token (padrão: 15 minutos) |
 | `REFRESH_TOKEN_TTL_DAYS`, `PASSWORD_RESET_TTL_MINUTES` | back | Validade do refresh token (30 dias) e do link de redefinição (60 minutos) |
 | `ENCRYPTION_KEY` | back | Criptografia de segredos de terceiros (Pluggy) |
-| `EMAIL_PROVIDER`, `EMAIL_FROM` | back | E-mails: `log` em desenvolvimento; `mailgun`, `resend` ou `disabled` em produção (hoje `mailgun`, com o domínio sandbox) |
+| `EMAIL_PROVIDER`, `EMAIL_FROM` | back | E-mails: `log` em desenvolvimento; `resend`, `mailgun` ou `disabled` em produção (hoje `resend`) |
 | `MAILGUN_API_KEY`, `MAILGUN_DOMAIN`, `MAILGUN_API_URL` | back | Mailgun: chave da API, domínio de envio e região (padrão EUA) |
-| `RESEND_API_KEY` | back | Resend (quando houver domínio verificado) |
+| `RESEND_API_KEY` | back | Resend: chave só de envio, restrita ao domínio `financeiro.familiajd.com.br` |
 | `APP_URL` | back | Links nos e-mails |
 | `CRON_SECRET` | back | Autenticação dos jobs |
 
@@ -185,7 +185,7 @@ Um **único projeto Vercel** (`financeiro`, plano Hobby) com dois **Services**, 
 
 | Onde | O quê |
 |---|---|
-| Vercel (projeto `financeiro`, ambiente Production) | `NODE_ENV`, `SUPABASE_URL`, `APP_URL`, `EMAIL_PROVIDER`, `EMAIL_FROM`, `MAILGUN_DOMAIN`, `BCRYPT_COST` e os segredos `SUPABASE_SECRET_KEY`, `PASSWORD_PEPPER`, `JWT_SECRET`, `MAILGUN_API_KEY` |
+| Vercel (projeto `financeiro`, ambiente Production) | `NODE_ENV`, `SUPABASE_URL`, `APP_URL`, `EMAIL_PROVIDER`, `EMAIL_FROM`, `BCRYPT_COST` e os segredos `SUPABASE_SECRET_KEY`, `PASSWORD_PEPPER`, `JWT_SECRET`, `RESEND_API_KEY` |
 | GitHub (variáveis do repositório) | `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`, `SUPABASE_PROJECT_REF`, `APP_URL` |
 | GitHub (variáveis do repositório, backup) | `BACKUP_REPO`, `BACKUP_AGE_RECIPIENT` (chave pública) |
 | GitHub (segredos do ambiente `production`) | `VERCEL_TOKEN`, `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `SUPABASE_SECRET_KEY` (backup do Storage), `BACKUP_REPO_TOKEN`, `BACKUP_AGE_IDENTITY` (chave privada, só no teste de restauração) |
