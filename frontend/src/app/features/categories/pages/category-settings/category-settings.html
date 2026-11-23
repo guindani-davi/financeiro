@@ -1,0 +1,242 @@
+<h1 class="text-xl font-semibold">Categorias</h1>
+
+<div class="mt-4 flex flex-wrap items-center justify-between gap-3">
+  <div
+    class="inline-flex rounded-lg border border-slate-200 p-1 dark:border-slate-800"
+    role="tablist"
+  >
+    @for (option of kinds; track option.value) {
+      <button
+        class="rounded-md px-4 py-1.5 text-sm font-medium"
+        type="button"
+        role="tab"
+        [attr.aria-selected]="store.kind() === option.value"
+        [class.bg-brand-600]="store.kind() === option.value"
+        [class.text-white]="store.kind() === option.value"
+        (click)="store.selectKind(option.value)"
+      >
+        {{ option.label }}
+      </button>
+    }
+  </div>
+  <label class="inline-flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
+    <input
+      type="checkbox"
+      class="size-4 accent-brand-600"
+      [checked]="store.showingArchived()"
+      (change)="toggleArchived($event)"
+    />
+    Mostrar arquivadas
+  </label>
+</div>
+
+<form class="mt-4 flex gap-2" (submit)="$event.preventDefault(); addCategory()">
+  <input
+    class="field-input"
+    type="text"
+    maxlength="40"
+    placeholder="Nova categoria"
+    aria-label="Nome da nova categoria"
+    [value]="newCategoryName()"
+    (input)="newCategoryName.set($any($event.target).value)"
+  />
+  <button class="btn-primary w-auto shrink-0" type="submit" [disabled]="busy()">Adicionar</button>
+</form>
+
+@if (error(); as message) {
+  <p class="alert-error mt-4" role="alert">{{ message }}</p>
+}
+
+@if (store.loadError(); as loadError) {
+  <p class="alert-error mt-4" role="alert">{{ loadError.message }}</p>
+} @else if (store.isLoading() && store.categories().length === 0) {
+  <p class="mt-6 text-sm text-slate-500">Carregando…</p>
+}
+
+@for (category of store.categories(); track category.id; let first = $first, last = $last) {
+  <section class="card mt-4" [class.opacity-60]="!category.isActive()">
+    <header
+      class="flex flex-wrap items-center gap-2 border-b border-slate-200 px-4 py-2 dark:border-slate-800"
+    >
+      @if (isEditing('category', category.id)) {
+        <input
+          class="field-input flex-1"
+          type="text"
+          maxlength="40"
+          aria-label="Novo nome da categoria"
+          [value]="editName()"
+          (input)="editName.set($any($event.target).value)"
+          (keydown.enter)="renameCategory(category)"
+          (keydown.escape)="editing.set(null)"
+        />
+        <button class="btn-ghost" type="button" (click)="renameCategory(category)">Salvar</button>
+        <button class="btn-ghost" type="button" (click)="editing.set(null)">Cancelar</button>
+      } @else {
+        <h2 class="flex-1 font-semibold">
+          {{ category.name }}
+          @if (!category.isActive()) {
+            <span class="ml-1 text-xs font-normal text-slate-500">(arquivada)</span>
+          }
+        </h2>
+        <button
+          class="btn-ghost px-2"
+          type="button"
+          aria-label="Subir {{ category.name }}"
+          [disabled]="first || busy()"
+          (click)="moveCategory(category, -1)"
+        >
+          ↑
+        </button>
+        <button
+          class="btn-ghost px-2"
+          type="button"
+          aria-label="Descer {{ category.name }}"
+          [disabled]="last || busy()"
+          (click)="moveCategory(category, 1)"
+        >
+          ↓
+        </button>
+        <button
+          class="btn-ghost"
+          type="button"
+          (click)="startEdit('category', category.id, category.name)"
+        >
+          Renomear
+        </button>
+        <button
+          class="btn-ghost"
+          type="button"
+          [disabled]="busy()"
+          (click)="setCategoryArchived(category, category.isActive())"
+        >
+          {{ category.isActive() ? 'Arquivar' : 'Reativar' }}
+        </button>
+      }
+    </header>
+
+    <ul class="divide-y divide-slate-100 dark:divide-slate-800">
+      @for (
+        subcategory of store.visibleSubcategories(category);
+        track subcategory.id;
+        let subFirst = $first, subLast = $last
+      ) {
+        <li
+          class="flex flex-wrap items-center gap-2 px-4 py-2"
+          [class.opacity-60]="subcategory.archivedAt !== null"
+        >
+          @if (isEditing('subcategory', subcategory.id)) {
+            <input
+              class="field-input flex-1"
+              type="text"
+              maxlength="40"
+              aria-label="Novo nome da subcategoria"
+              [value]="editName()"
+              (input)="editName.set($any($event.target).value)"
+              (keydown.enter)="renameSubcategory(subcategory)"
+              (keydown.escape)="editing.set(null)"
+            />
+            <button class="btn-ghost" type="button" (click)="renameSubcategory(subcategory)">
+              Salvar
+            </button>
+            <button class="btn-ghost" type="button" (click)="editing.set(null)">Cancelar</button>
+          } @else {
+            <span class="min-w-32 flex-1">
+              {{ subcategory.name }}
+              @if (subcategory.archivedAt !== null) {
+                <span class="text-xs text-slate-500">(arquivada)</span>
+              }
+            </span>
+            @if (category.isActive()) {
+              <div class="flex w-full flex-wrap items-center gap-1 sm:w-auto">
+                <label
+                  class="mr-2 inline-flex items-center gap-1 text-xs text-slate-600 dark:text-slate-300"
+                >
+                  <input
+                    #privateInput
+                    type="checkbox"
+                    class="size-4 accent-brand-600"
+                    [checked]="subcategory.isPrivate"
+                    [disabled]="busy()"
+                    (change)="setPrivate(subcategory, privateInput.checked, privateInput)"
+                  />
+                  Privada
+                </label>
+                <label
+                  class="mr-auto inline-flex items-center gap-1 text-xs text-slate-600 sm:mr-2 dark:text-slate-300"
+                >
+                  <input
+                    #essentialInput
+                    type="checkbox"
+                    class="size-4 accent-brand-600"
+                    [checked]="subcategory.isEssential"
+                    [disabled]="busy()"
+                    (change)="setEssential(subcategory, essentialInput.checked)"
+                  />
+                  Essencial
+                </label>
+                <button
+                  class="btn-ghost px-2"
+                  type="button"
+                  aria-label="Subir {{ subcategory.name }}"
+                  [disabled]="subFirst || busy()"
+                  (click)="moveSubcategory(category, subcategory, -1)"
+                >
+                  ↑
+                </button>
+                <button
+                  class="btn-ghost px-2"
+                  type="button"
+                  aria-label="Descer {{ subcategory.name }}"
+                  [disabled]="subLast || busy()"
+                  (click)="moveSubcategory(category, subcategory, 1)"
+                >
+                  ↓
+                </button>
+                <button
+                  class="btn-ghost"
+                  type="button"
+                  (click)="startEdit('subcategory', subcategory.id, subcategory.name)"
+                >
+                  Renomear
+                </button>
+                <button
+                  class="btn-ghost"
+                  type="button"
+                  [disabled]="busy()"
+                  (click)="setSubcategoryArchived(subcategory, subcategory.archivedAt === null)"
+                >
+                  {{ subcategory.archivedAt === null ? 'Arquivar' : 'Reativar' }}
+                </button>
+              </div>
+            }
+          }
+        </li>
+      } @empty {
+        <li class="px-4 py-2 text-sm text-slate-500">Nenhuma subcategoria.</li>
+      }
+    </ul>
+
+    @if (category.isActive()) {
+      <form
+        class="flex gap-2 border-t border-slate-200 px-4 py-2 dark:border-slate-800"
+        (submit)="$event.preventDefault(); addSubcategory(category)"
+      >
+        <input
+          class="field-input"
+          type="text"
+          maxlength="40"
+          placeholder="Nova subcategoria"
+          [attr.aria-label]="'Nova subcategoria em ' + category.name"
+          [value]="newSubcategoryName(category.id)"
+          (input)="setNewSubcategoryName(category.id, $any($event.target).value)"
+        />
+        <button class="btn-secondary shrink-0" type="submit" [disabled]="busy()">Adicionar</button>
+      </form>
+    }
+  </section>
+}
+
+<p class="mt-4 text-xs text-slate-500">
+  Arquivar esconde dos formulários, mas os lançamentos antigos continuam com a classificação. O tipo
+  da categoria e a categoria de uma subcategoria não mudam: para "mover", crie outra no lugar certo.
+</p>

@@ -28,6 +28,12 @@ export class ApiClient {
       .pipe(map((response) => response.data));
   }
 
+  public put<T>(path: string, body: unknown): Observable<T> {
+    return this.http
+      .put<ApiResponse<T>>(this.url(path), body)
+      .pipe(map((response) => response.data));
+  }
+
   /** Para rotas que respondem 204 (sem corpo). */
   public postWithoutContent(path: string, body: unknown = {}): Observable<void> {
     return this.http.post<void>(this.url(path), body);

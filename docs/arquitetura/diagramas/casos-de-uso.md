@@ -268,9 +268,9 @@ flowchart LR
 ### UC-11 Gerenciar categorias e subcategorias
 
 - **Carga inicial por migration**: as duas árvores da [especificação, 5.2](../../especificacao.md#52-categorias-e-subcategorias), com `Mesada › Mesada básica` e `Mesada › Mesada extra` privadas. Na migration, "Salário Noiva" vira "Salário Josy".
-- Criar, renomear, reordenar e arquivar categorias e subcategorias. Arquivar uma categoria arquiva as subcategorias dela.
+- Criar, renomear, reordenar e arquivar categorias e subcategorias. Arquivar uma categoria esconde as subcategorias dela sem mexer nelas: subcategoria ativa é a não arquivada **numa categoria ativa**, e tudo volta ao reativar a categoria.
 - **O tipo da categoria (despesa/receita) e a categoria de uma subcategoria não mudam.** Para "mover" uma subcategoria, cria-se outra no lugar certo e usa-se a **reclassificação**: os itens da antiga passam para a nova (operação atômica, auditada). A antiga pode então ser arquivada.
-  - A reclassificação só vale entre subcategorias do mesmo tipo e com a mesma marcação de privada. Numa subcategoria privada, ela move só os itens das contas de quem pede (nunca os do outro).
+  - A reclassificação entra no PR 4, junto com os itens das transações. Só vale entre subcategorias do mesmo tipo e com a mesma marcação de privada. Numa subcategoria privada, ela move só os itens das contas de quem pede (nunca os do outro).
 - Marcações da subcategoria: `is_private` (mesada) e `is_essential` (modo Emergência, usado na fase 3). Mudar `is_private` vale também para os lançamentos antigos; a tela avisa antes de salvar.
 - **Tela**: em Configurações, as duas árvores (abas no celular).
 

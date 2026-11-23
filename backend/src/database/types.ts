@@ -120,6 +120,58 @@ export type Database = {
           },
         ];
       };
+      categories: {
+        Row: {
+          archived_at: string | null;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          kind: Database['public']['Enums']['category_kind'];
+          name: string;
+          sort_order: number;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          archived_at?: string | null;
+          created_at: string;
+          created_by?: string | null;
+          id: string;
+          kind: Database['public']['Enums']['category_kind'];
+          name: string;
+          sort_order?: number;
+          updated_at: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          archived_at?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          kind?: Database['public']['Enums']['category_kind'];
+          name?: string;
+          sort_order?: number;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'categories_created_by_fkey';
+            columns: ['created_by'];
+            isOneToOne: false;
+            referencedRelation: 'users';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'categories_updated_by_fkey';
+            columns: ['updated_by'];
+            isOneToOne: false;
+            referencedRelation: 'users';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       institutions: {
         Row: {
           archived_at: string | null;
@@ -320,6 +372,71 @@ export type Database = {
           },
         ];
       };
+      subcategories: {
+        Row: {
+          archived_at: string | null;
+          category_id: string;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          is_essential: boolean;
+          is_private: boolean;
+          name: string;
+          sort_order: number;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          archived_at?: string | null;
+          category_id: string;
+          created_at: string;
+          created_by?: string | null;
+          id: string;
+          is_essential?: boolean;
+          is_private?: boolean;
+          name: string;
+          sort_order?: number;
+          updated_at: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          archived_at?: string | null;
+          category_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          is_essential?: boolean;
+          is_private?: boolean;
+          name?: string;
+          sort_order?: number;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'subcategories_category_id_fkey';
+            columns: ['category_id'];
+            isOneToOne: false;
+            referencedRelation: 'categories';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'subcategories_created_by_fkey';
+            columns: ['created_by'];
+            isOneToOne: false;
+            referencedRelation: 'users';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'subcategories_updated_by_fkey';
+            columns: ['updated_by'];
+            isOneToOne: false;
+            referencedRelation: 'users';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       users: {
         Row: {
           archived_at: string | null;
@@ -391,6 +508,7 @@ export type Database = {
     };
     Enums: {
       account_type: 'checking' | 'credit_card' | 'investment' | 'benefit' | 'financing';
+      category_kind: 'expense' | 'income';
     };
     CompositeTypes: {
       [_ in never]: never;
@@ -503,6 +621,7 @@ export const Constants = {
   public: {
     Enums: {
       account_type: ['checking', 'credit_card', 'investment', 'benefit', 'financing'],
+      category_kind: ['expense', 'income'],
     },
   },
 } as const;

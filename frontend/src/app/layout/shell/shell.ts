@@ -12,9 +12,9 @@ import { SessionStore } from '../../core/session/session.store';
       class="sticky top-0 z-10 border-b border-slate-200 bg-white/90 backdrop-blur dark:border-slate-800 dark:bg-slate-900/90"
     >
       <div class="mx-auto flex h-14 max-w-5xl items-center justify-between px-4">
-        <div class="flex items-center gap-4">
+        <div class="flex items-center gap-2 sm:gap-4">
           <a
-            class="text-lg font-bold tracking-tight text-brand-700 dark:text-brand-500"
+            class="hidden text-lg font-bold tracking-tight text-brand-700 sm:inline dark:text-brand-500"
             routerLink="/"
           >
             Financeiro
@@ -50,6 +50,7 @@ export class Shell {
   protected readonly navigation = [
     { path: '/', label: 'Início', exact: true },
     { path: '/accounts', label: 'Contas', exact: false },
+    { path: '/settings', label: 'Configurações', exact: false },
   ];
 
   protected async logout(): Promise<void> {
