@@ -3,6 +3,7 @@ import {
   CategoryKind,
   type CreateCategoryBody,
   type CreateSubcategoryBody,
+  type ReclassifySubcategoryBody,
   type ReorderCategoriesBody,
   type ReorderSubcategoriesBody,
   type UpdateCategoryBody,
@@ -103,6 +104,11 @@ export class UpdateSubcategoryBodyDTO implements UpdateSubcategoryBody {
 
   @IsISO8601({ strict: true })
   public updatedAt!: UpdateSubcategoryBody['updatedAt'];
+}
+
+export class ReclassifySubcategoryBodyDTO implements ReclassifySubcategoryBody {
+  @IsUUID('all')
+  public targetSubcategoryId!: ReclassifySubcategoryBody['targetSubcategoryId'];
 }
 
 export class ReorderSubcategoriesBodyDTO implements ReorderSubcategoriesBody {

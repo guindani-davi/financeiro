@@ -47,3 +47,24 @@ export type {
   UpdateCategoryBody,
   UpdateSubcategoryBody,
 } from './categories/dtos/category.dto.js';
+
+export {
+  AdjustmentDirection,
+  TransactionType,
+} from './transactions/enums/transaction-type.enum.js';
+export type { ManualTransactionType } from './transactions/enums/transaction-type.enum.js';
+export { Transaction, TransactionItem } from './transactions/models/transaction.model.js';
+export {
+  TRANSACTION_DESCRIPTION_MAX_LENGTH,
+  TRANSACTION_ITEM_NOTES_MAX_LENGTH,
+  TRANSACTION_ITEMS_MAX,
+  TRANSACTIONS_PAGE_LIMIT_MAX,
+} from './transactions/dtos/transaction.dto.js';
+export type {
+  CreateTransactionBody,
+  ListTransactionsQuery,
+  ReclassifySubcategoryBody,
+  ReclassifySubcategoryResponse,
+  TransactionItemBody,
+  UpdateTransactionBody,
+} from './transactions/dtos/transaction.dto.js';

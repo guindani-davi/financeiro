@@ -1,0 +1,267 @@
+import {
+  type Account,
+  AdjustmentDirection,
+  type CreateTransactionBody,
+  type ListTransactionsQuery,
+  type PaginatedResponse,
+  type Transaction,
+  TransactionType,
+  type UpdateTransactionBody,
+} from '@financeiro/shared';
+import { Injectable } from '@nestjs/common';
+import { AccountArchivedException } from '../../../accounts/exceptions/account-archived/account-archived.exception.js';
+import { IAccountsService } from '../../../accounts/services/i.accounts.service.js';
+import type { RequestContext } from '../../../auth/models/request-context.js';
+import { SubcategoryArchivedException } from '../../../categories/exceptions/subcategory-archived/subcategory-archived.exception.js';
+import { ICategoriesService } from '../../../categories/services/i.categories.service.js';
+import { ConcurrentModificationException } from '../../../common/exceptions/domain/implementations/concurrent-modification/concurrent-modification.exception.js';
+import { EntityNotFoundException } from '../../../common/exceptions/domain/implementations/entity-not-found/entity-not-found.exception.js';
+import { ValidationFailedException } from '../../../common/exceptions/domain/implementations/validation-failed/validation-failed.exception.js';
+import { IIdGenerator } from '../../../ids/i.id-generator.js';
+import { PrivateItemOnSharedAccountException } from '../../exceptions/private-item-on-shared-account/private-item-on-shared-account.exception.js';
+import { SubcategoryKindMismatchException } from '../../exceptions/subcategory-kind-mismatch/subcategory-kind-mismatch.exception.js';
+import { TransactionBeforeOpeningBalanceException } from '../../exceptions/transaction-before-opening-balance/transaction-before-opening-balance.exception.js';
+import { TransactionItemsNotAllowedException } from '../../exceptions/transaction-items-not-allowed/transaction-items-not-allowed.exception.js';
+import { TransactionItemsSumMismatchException } from '../../exceptions/transaction-items-sum-mismatch/transaction-items-sum-mismatch.exception.js';
+import type { TransactionData } from '../../mappers/transaction.mapper.js';
+import type { TransactionRecord } from '../../models/transaction-record.js';
+import { AllowancePrivacyPolicy } from '../../policies/allowance-privacy.policy.js';
+import { TransactionWritePolicy } from '../../policies/transaction-write.policy.js';
+import { ITransactionsRepository } from '../../repositories/i.transactions.repository.js';
+import { ITransactionsService } from '../i.transactions.service.js';
+
+const DEFAULT_PAGE_LIMIT = 50;
+
+/** `%`, `_` e `\` viram literais no `ILIKE` da função SQL. */
+function escapeLike(text: string): string {
+  return text.replace(/[\\%_]/g, (char) => `\\${char}`);
+}
+
+@Injectable()
+export class TransactionsService extends ITransactionsService {
+  private readonly repository: ITransactionsRepository;
+  private readonly accountsService: IAccountsService;
+  private readonly categoriesService: ICategoriesService;
+  private readonly privacy: AllowancePrivacyPolicy;
+  private readonly writePolicy: TransactionWritePolicy;
+  private readonly idGenerator: IIdGenerator;
+
+  public constructor(
+    repository: ITransactionsRepository,
+    accountsService: IAccountsService,
+    categoriesService: ICategoriesService,
+    privacy: AllowancePrivacyPolicy,
+    writePolicy: TransactionWritePolicy,
+    idGenerator: IIdGenerator,
+  ) {
+    super();
+    this.repository = repository;
+    this.accountsService = accountsService;
+    this.categoriesService = categoriesService;
+    this.privacy = privacy;
+    this.writePolicy = writePolicy;
+    this.idGenerator = idGenerator;
+  }
+
+  public async list(
+    query: ListTransactionsQuery,
+    context: RequestContext,
+  ): Promise<PaginatedResponse<Transaction>> {
+    const page = query.page ?? 1;
+    const limit = query.limit ?? DEFAULT_PAGE_LIMIT;
+    const search = query.search?.trim();
+    const result = await this.repository.list(
+      {
+        ...(query.referenceMonth && { referenceMonth: query.referenceMonth }),
+        ...(query.dateFrom && { dateFrom: query.dateFrom }),
+        ...(query.dateTo && { dateTo: query.dateTo }),
+        ...(query.accountId && { accountId: query.accountId }),
+        ...(query.owner && { owner: query.owner }),
+        ...(query.type && { type: query.type }),
+        ...(query.subcategoryId && { subcategoryId: query.subcategoryId }),
+        ...(search && { search: escapeLike(search) }),
+      },
+      context.userId,
+      page,
+      limit,
+    );
+    return {
+      items: result.records.map((record) => this.privacy.redact(record, context.userId)),
+      total: result.total,
+      page,
+      limit,
+      totalPages: Math.ceil(result.total / limit),
+    };
+  }
+
+  public async getVisible(id: Transaction['id'], context: RequestContext): Promise<Transaction> {
+    const record = await this.findVisibleRecord(id, context);
+    return this.privacy.redact(record, context.userId);
+  }
+
+  public async create(body: CreateTransactionBody, context: RequestContext): Promise<Transaction> {
+    const data = await this.prepare(this.idGenerator.generate(), body, context, null);
+    await this.repository.create(data, context.userId);
+    return this.getVisible(data.id, context);
+  }
+
+  public async update(
+    id: Transaction['id'],
+    body: UpdateTransactionBody,
+    context: RequestContext,
+  ): Promise<Transaction> {
+    const current = await this.findVisibleRecord(id, context);
+    this.assertNotTransfer(current);
+    this.writePolicy.assertCanWrite(
+      current.accountOwnerId,
+      current.transaction.type,
+      context.userId,
+    );
+
+    const data = await this.prepare(id, body, context, current);
+    if (!(await this.repository.update(data, body.updatedAt, context.userId))) {
+      throw new ConcurrentModificationException();
+    }
+    return this.getVisible(id, context);
+  }
+
+  public async archive(
+    id: Transaction['id'],
+    updatedAt: Transaction['updatedAt'],
+    context: RequestContext,
+  ): Promise<void> {
+    const current = await this.findVisibleRecord(id, context);
+    this.assertNotTransfer(current);
+    this.writePolicy.assertCanWrite(
+      current.accountOwnerId,
+      current.transaction.type,
+      context.userId,
+    );
+    if (!(await this.repository.archive(id, updatedAt, context.userId))) {
+      throw new ConcurrentModificationException();
+    }
+  }
+
+  private async findVisibleRecord(
+    id: Transaction['id'],
+    context: RequestContext,
+  ): Promise<TransactionRecord> {
+    const record = await this.repository.findById(id);
+    if (!record || record.archivedAt !== null || !this.privacy.isVisible(record, context.userId)) {
+      throw new EntityNotFoundException('a transação');
+    }
+    return record;
+  }
+
+  /** Transferências têm as duas pontas e rota própria (PR 5). */
+  private assertNotTransfer(record: TransactionRecord): void {
+    if (record.transaction.type === TransactionType.TRANSFER) {
+      throw new ValidationFailedException([
+        'type: transferências são editadas e excluídas pela rota de transferências',
+      ]);
+    }
+  }
+
+  /** Regras de negócio do lançamento (UC-12, UC-13) e montagem dos dados já com o sinal. */
+  private async prepare(
+    id: string,
+    body: CreateTransactionBody,
+    context: RequestContext,
+    current: TransactionRecord | null,
+  ): Promise<TransactionData> {
+    const account = await this.accountsService.getById(body.accountId);
+    const movesToAccount = current?.transaction.accountId !== account.id;
+    if (movesToAccount && !account.isActive()) {
+      throw new AccountArchivedException();
+    }
+    this.writePolicy.assertCanWrite(account.ownerId, body.type, context.userId);
+    if (body.transactionDate < account.openingBalanceDate) {
+      throw new TransactionBeforeOpeningBalanceException();
+    }
+
+    this.assertItemsShape(body);
+    await this.assertSubcategories(body, account, current);
+
+    const itemsTotal = body.items.reduce((sum, item) => sum + item.amountCents, 0);
+    if (body.type !== TransactionType.ADJUSTMENT && itemsTotal !== body.amountCents) {
+      throw new TransactionItemsSumMismatchException();
+    }
+
+    return {
+      id,
+      accountId: account.id,
+      type: body.type,
+      transactionDate: body.transactionDate,
+      referenceMonth: body.referenceMonth,
+      amountCents: this.signedAmount(body),
+      description: body.description.trim(),
+      items: body.items.map((item) => ({
+        id: this.idGenerator.generate(),
+        subcategoryId: item.subcategoryId,
+        amountCents: item.amountCents,
+        notes: item.notes?.trim() || null,
+      })),
+    };
+  }
+
+  private assertItemsShape(body: CreateTransactionBody): void {
+    if (body.type === TransactionType.ADJUSTMENT) {
+      if (body.items.length > 0) {
+        throw new TransactionItemsNotAllowedException();
+      }
+      if (body.adjustmentDirection === undefined) {
+        throw new ValidationFailedException([
+          'adjustmentDirection: informe se o ajuste aumenta ou diminui o saldo',
+        ]);
+      }
+      return;
+    }
+    if (body.adjustmentDirection !== undefined) {
+      throw new ValidationFailedException(['adjustmentDirection: só existe no ajuste']);
+    }
+    if (body.items.length === 0) {
+      throw new TransactionItemsSumMismatchException();
+    }
+  }
+
+  private async assertSubcategories(
+    body: CreateTransactionBody,
+    account: Account,
+    current: TransactionRecord | null,
+  ): Promise<void> {
+    const ids = [...new Set(body.items.map((item) => item.subcategoryId))];
+    const infos = await this.categoriesService.findSubcategoryInfo(ids);
+    // Na edição, itens que já usavam uma subcategoria hoje arquivada podem continuar com ela.
+    const alreadyUsed = new Set(current?.transaction.items.map((item) => item.subcategoryId));
+
+    for (const id of ids) {
+      const info = infos.find((candidate) => candidate.subcategory.id === id);
+      if (!info) {
+        throw new EntityNotFoundException('a subcategoria');
+      }
+      if (info.kind.toString() !== body.type.toString()) {
+        throw new SubcategoryKindMismatchException();
+      }
+      if (!info.isActive && !alreadyUsed.has(id)) {
+        throw new SubcategoryArchivedException();
+      }
+      if (info.subcategory.isPrivate && account.isShared()) {
+        throw new PrivateItemOnSharedAccountException();
+      }
+    }
+  }
+
+  /** G3: o usuário digita sem sinal; o tipo (ou o sentido do ajuste) decide. */
+  private signedAmount(body: CreateTransactionBody): number {
+    switch (body.type) {
+      case TransactionType.EXPENSE:
+        return -body.amountCents;
+      case TransactionType.INCOME:
+        return body.amountCents;
+      case TransactionType.ADJUSTMENT:
+        return body.adjustmentDirection === AdjustmentDirection.DECREASE
+          ? -body.amountCents
+          : body.amountCents;
+    }
+  }
+}

@@ -109,6 +109,30 @@ export class CategoriesStore {
     this.treeResource.reload();
   }
 
+  /** Destinos possíveis: ativos, mesmo tipo, mesma marcação de privada, outra subcategoria. */
+  public reclassifyTargets(
+    category: Category,
+    subcategory: Subcategory,
+  ): { id: string; label: string }[] {
+    return (this.treeResource.value() ?? [])
+      .filter((candidate) => candidate.kind === category.kind)
+      .flatMap((candidate) =>
+        candidate
+          .activeSubcategories()
+          .filter(
+            (target) => target.id !== subcategory.id && target.isPrivate === subcategory.isPrivate,
+          )
+          .map((target) => ({ id: target.id, label: `${candidate.name} › ${target.name}` })),
+      );
+  }
+
+  /** Devolve quantos itens mudaram de subcategoria. */
+  public async reclassify(subcategory: Subcategory, targetId: string): Promise<number> {
+    const result = await firstValueFrom(this.api.reclassify(subcategory.id, targetId));
+    this.treeResource.reload();
+    return result.moved;
+  }
+
   public reload(): void {
     this.treeResource.reload();
   }

@@ -284,6 +284,14 @@ export class FakeAccountsRepository extends IAccountsRepository {
     return Promise.resolve(account);
   }
 
+  /** Datas de lançamentos por conta, para simular contas com transações. */
+  public readonly transactionDates = new Map<string, string[]>();
+
+  public earliestTransactionDate(id: string): Promise<string | null> {
+    const dates = [...(this.transactionDates.get(id) ?? [])].sort();
+    return Promise.resolve(dates[0] ?? null);
+  }
+
   public update(
     id: string,
     changes: AccountChanges,

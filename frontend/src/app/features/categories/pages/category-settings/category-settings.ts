@@ -28,6 +28,9 @@ export class CategorySettings {
   protected readonly editName = signal('');
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
+  protected readonly notice = signal<string | null>(null);
+  protected readonly reclassifyingId = signal<string | null>(null);
+  protected readonly reclassifyTarget = signal('');
 
   protected isEditing(kind: 'category' | 'subcategory', id: string): boolean {
     const editing = this.editing();
@@ -115,6 +118,29 @@ export class CategorySettings {
     return this.run(() => this.store.updateSubcategory(subcategory, { isPrivate }));
   }
 
+  protected startReclassify(subcategory: Subcategory): void {
+    this.reclassifyTarget.set('');
+    this.reclassifyingId.set(subcategory.id);
+  }
+
+  protected reclassify(subcategory: Subcategory): Promise<void> {
+    const targetId = this.reclassifyTarget();
+    if (!targetId) return Promise.resolve();
+    const scope = subcategory.isPrivate ? ' das suas contas' : '';
+    if (
+      !window.confirm(
+        `Mover todos os lançamentos${scope} de "${subcategory.name}" para a subcategoria escolhida? Os lançamentos antigos passam a aparecer na nova.`,
+      )
+    ) {
+      return Promise.resolve();
+    }
+    return this.run(async () => {
+      const moved = await this.store.reclassify(subcategory, targetId);
+      this.reclassifyingId.set(null);
+      this.notice.set(moved === 1 ? '1 item foi movido.' : `${moved} itens foram movidos.`);
+    });
+  }
+
   protected moveCategory(category: Category, direction: -1 | 1): Promise<void> {
     return this.run(() => this.store.moveCategory(category, direction));
   }
@@ -130,6 +156,7 @@ export class CategorySettings {
   private async run(action: () => Promise<void>): Promise<void> {
     this.busy.set(true);
     this.error.set(null);
+    this.notice.set(null);
     try {
       await action();
     } catch (error) {

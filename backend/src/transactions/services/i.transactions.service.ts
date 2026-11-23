@@ -1,0 +1,36 @@
+import type {
+  CreateTransactionBody,
+  ListTransactionsQuery,
+  PaginatedResponse,
+  Transaction,
+  UpdateTransactionBody,
+} from '@financeiro/shared';
+import type { RequestContext } from '../../auth/models/request-context.js';
+
+export abstract class ITransactionsService {
+  /** Lista já com a privacidade da mesada aplicada (UC-16, UC-17). */
+  public abstract list(
+    query: ListTransactionsQuery,
+    context: RequestContext,
+  ): Promise<PaginatedResponse<Transaction>>;
+
+  /** 404 se não existe, está arquivada ou não é visível para quem pede. */
+  public abstract getVisible(id: Transaction['id'], context: RequestContext): Promise<Transaction>;
+
+  public abstract create(
+    body: CreateTransactionBody,
+    context: RequestContext,
+  ): Promise<Transaction>;
+
+  public abstract update(
+    id: Transaction['id'],
+    body: UpdateTransactionBody,
+    context: RequestContext,
+  ): Promise<Transaction>;
+
+  public abstract archive(
+    id: Transaction['id'],
+    updatedAt: Transaction['updatedAt'],
+    context: RequestContext,
+  ): Promise<void>;
+}

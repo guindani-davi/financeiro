@@ -6,7 +6,25 @@ import type {
   SubcategoryChanges,
 } from '../mappers/category.mapper.js';
 
+/** Subcategoria com o que as transações precisam saber dela. */
+export interface SubcategoryInfo {
+  readonly subcategory: Subcategory;
+  readonly kind: CategoryKind;
+  /** Não arquivada e com a categoria ativa. */
+  readonly isActive: boolean;
+}
+
 export abstract class ICategoriesRepository {
+  public abstract findSubcategoryInfo(ids: readonly string[]): Promise<SubcategoryInfo[]>;
+
+  /** Move os itens; com `ownerId`, só os das contas desse dono. Devolve quantos moveu. */
+  public abstract reclassifyItems(
+    fromId: string,
+    toId: string,
+    ownerId: string | null,
+    actorId: string,
+  ): Promise<number>;
+
   /** As duas árvores inteiras (inclusive arquivadas), em ordem. */
   public abstract listTree(): Promise<Category[]>;
 

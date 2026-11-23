@@ -1,0 +1,62 @@
+import type { AdjustmentDirection, ManualTransactionType } from '../enums/transaction-type.enum.js';
+import type { Transaction, TransactionItem } from '../models/transaction.model.js';
+
+export const TRANSACTION_DESCRIPTION_MAX_LENGTH = 200;
+export const TRANSACTION_ITEM_NOTES_MAX_LENGTH = 500;
+export const TRANSACTION_ITEMS_MAX = 50;
+export const TRANSACTIONS_PAGE_LIMIT_MAX = 100;
+
+export interface TransactionItemBody {
+  subcategoryId: TransactionItem['subcategoryId'];
+  /** Maior que zero. */
+  amountCents: TransactionItem['amountCents'];
+  notes?: string | null;
+}
+
+/**
+ * Lançamento manual. O valor vai sem sinal: o tipo decide (despesa sai, receita entra) e, no
+ * ajuste, `adjustmentDirection` diz se aumenta ou diminui o saldo.
+ */
+export interface CreateTransactionBody {
+  accountId: Transaction['accountId'];
+  type: ManualTransactionType;
+  transactionDate: Transaction['transactionDate'];
+  referenceMonth: Transaction['referenceMonth'];
+  /** Maior que zero. */
+  amountCents: number;
+  description: Transaction['description'];
+  /** Obrigatório no ajuste; proibido nos outros tipos. */
+  adjustmentDirection?: AdjustmentDirection;
+  /** Obrigatório (1 ou mais) em despesa e receita; vazio no ajuste. */
+  items: TransactionItemBody[];
+}
+
+export interface UpdateTransactionBody extends CreateTransactionBody {
+  updatedAt: Transaction['updatedAt'];
+}
+
+/** Filtros da lista (query string). */
+export interface ListTransactionsQuery {
+  /** `AAAA-MM-01`. */
+  referenceMonth?: string;
+  dateFrom?: string;
+  dateTo?: string;
+  accountId?: string;
+  /** Id do usuário dono ou `shared` (contas do casal). */
+  owner?: string;
+  type?: Transaction['type'];
+  subcategoryId?: string;
+  /** Texto na descrição. */
+  search?: string;
+  page?: number;
+  limit?: number;
+}
+
+export interface ReclassifySubcategoryBody {
+  targetSubcategoryId: string;
+}
+
+export interface ReclassifySubcategoryResponse {
+  /** Quantos itens mudaram de subcategoria. */
+  moved: number;
+}

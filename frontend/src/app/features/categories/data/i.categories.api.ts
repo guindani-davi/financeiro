@@ -2,6 +2,7 @@ import type {
   Category,
   CreateCategoryBody,
   CreateSubcategoryBody,
+  ReclassifySubcategoryResponse,
   ReorderCategoriesBody,
   ReorderSubcategoriesBody,
   Subcategory,
@@ -32,6 +33,11 @@ export abstract class ICategoriesApi {
     id: Subcategory['id'],
     body: UpdateSubcategoryBody,
   ): Observable<Subcategory>;
+
+  public abstract reclassify(
+    fromId: Subcategory['id'],
+    targetSubcategoryId: Subcategory['id'],
+  ): Observable<ReclassifySubcategoryResponse>;
 
   public abstract reorderSubcategories(
     categoryId: Category['id'],

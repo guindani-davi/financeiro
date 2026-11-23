@@ -437,6 +437,146 @@ export type Database = {
           },
         ];
       };
+      transaction_items: {
+        Row: {
+          amount_cents: number;
+          created_at: string;
+          created_by: string;
+          id: string;
+          notes: string | null;
+          subcategory_id: string;
+          transaction_id: string;
+          updated_at: string;
+          updated_by: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_cents: number;
+          created_at: string;
+          created_by: string;
+          id: string;
+          notes?: string | null;
+          subcategory_id: string;
+          transaction_id: string;
+          updated_at: string;
+          updated_by: string;
+        };
+        Update: {
+          amount_cents?: number;
+          created_at?: string;
+          created_by?: string;
+          id?: string;
+          notes?: string | null;
+          subcategory_id?: string;
+          transaction_id?: string;
+          updated_at?: string;
+          updated_by?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'transaction_items_created_by_fkey';
+            columns: ['created_by'];
+            isOneToOne: false;
+            referencedRelation: 'users';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'transaction_items_subcategory_id_fkey';
+            columns: ['subcategory_id'];
+            isOneToOne: false;
+            referencedRelation: 'subcategories';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'transaction_items_transaction_id_fkey';
+            columns: ['transaction_id'];
+            isOneToOne: false;
+            referencedRelation: 'transactions';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'transaction_items_updated_by_fkey';
+            columns: ['updated_by'];
+            isOneToOne: false;
+            referencedRelation: 'users';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      transactions: {
+        Row: {
+          account_id: string;
+          amount_cents: number;
+          archived_at: string | null;
+          created_at: string;
+          created_by: string;
+          description: string;
+          id: string;
+          original_description: string;
+          reference_month: string;
+          transaction_date: string;
+          transfer_id: string | null;
+          type: Database['public']['Enums']['transaction_type'];
+          updated_at: string;
+          updated_by: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          account_id: string;
+          amount_cents: number;
+          archived_at?: string | null;
+          created_at: string;
+          created_by: string;
+          description: string;
+          id: string;
+          original_description: string;
+          reference_month: string;
+          transaction_date: string;
+          transfer_id?: string | null;
+          type: Database['public']['Enums']['transaction_type'];
+          updated_at: string;
+          updated_by: string;
+        };
+        Update: {
+          account_id?: string;
+          amount_cents?: number;
+          archived_at?: string | null;
+          created_at?: string;
+          created_by?: string;
+          description?: string;
+          id?: string;
+          original_description?: string;
+          reference_month?: string;
+          transaction_date?: string;
+          transfer_id?: string | null;
+          type?: Database['public']['Enums']['transaction_type'];
+          updated_at?: string;
+          updated_by?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'transactions_account_id_fkey';
+            columns: ['account_id'];
+            isOneToOne: false;
+            referencedRelation: 'accounts';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'transactions_created_by_fkey';
+            columns: ['created_by'];
+            isOneToOne: false;
+            referencedRelation: 'users';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'transactions_updated_by_fkey';
+            columns: ['updated_by'];
+            isOneToOne: false;
+            referencedRelation: 'users';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       users: {
         Row: {
           archived_at: string | null;
@@ -498,6 +638,10 @@ export type Database = {
         Args: { p_hashed_password: string; p_now: string; p_token_id: string; p_user_id: string };
         Returns: undefined;
       };
+      create_transaction_with_items: {
+        Args: { p_items: Json; p_transaction: Json };
+        Returns: string;
+      };
       get_account_balances: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -505,10 +649,29 @@ export type Database = {
           balance_cents: number;
         }[];
       };
+      list_transactions: {
+        Args: { p_filters: Json; p_limit: number; p_page: number; p_viewer_id: string };
+        Returns: Json;
+      };
+      reclassify_subcategory_items: {
+        Args: {
+          p_from: string;
+          p_owner_id: string;
+          p_to: string;
+          p_updated_at: string;
+          p_updated_by: string;
+        };
+        Returns: number;
+      };
+      update_transaction_with_items: {
+        Args: { p_expected_updated_at: string; p_items: Json; p_transaction: Json };
+        Returns: boolean;
+      };
     };
     Enums: {
       account_type: 'checking' | 'credit_card' | 'investment' | 'benefit' | 'financing';
       category_kind: 'expense' | 'income';
+      transaction_type: 'expense' | 'income' | 'transfer' | 'adjustment';
     };
     CompositeTypes: {
       [_ in never]: never;
@@ -622,6 +785,7 @@ export const Constants = {
     Enums: {
       account_type: ['checking', 'credit_card', 'investment', 'benefit', 'financing'],
       category_kind: ['expense', 'income'],
+      transaction_type: ['expense', 'income', 'transfer', 'adjustment'],
     },
   },
 } as const;

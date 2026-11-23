@@ -3,6 +3,7 @@ import type {
   Category,
   CreateCategoryBody,
   CreateSubcategoryBody,
+  ReclassifySubcategoryResponse,
   ReorderCategoriesBody,
   ReorderSubcategoriesBody,
   Subcategory,
@@ -56,6 +57,15 @@ export class CategoriesHttpApi extends ICategoriesApi {
     return this.api
       .patch<Subcategory>(`/subcategories/${id}`, body)
       .pipe(map(CategoriesMapper.toSubcategory));
+  }
+
+  public reclassify(
+    fromId: Subcategory['id'],
+    targetSubcategoryId: Subcategory['id'],
+  ): Observable<ReclassifySubcategoryResponse> {
+    return this.api.post<ReclassifySubcategoryResponse>(`/subcategories/${fromId}/reclassify`, {
+      targetSubcategoryId,
+    });
   }
 
   public reorderSubcategories(

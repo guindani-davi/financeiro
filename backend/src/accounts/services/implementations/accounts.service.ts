@@ -7,6 +7,8 @@ import { EntityNotFoundException } from '../../../common/exceptions/domain/imple
 import { IIdGenerator } from '../../../ids/i.id-generator.js';
 import { IInstitutionsService } from '../../../institutions/services/i.institutions.service.js';
 import { IUsersService } from '../../../users/services/i.users.service.js';
+import { TransactionBeforeOpeningBalanceException } from '../../../transactions/exceptions/transaction-before-opening-balance/transaction-before-opening-balance.exception.js';
+import { AccountHasTransactionsException } from '../../exceptions/account-has-transactions/account-has-transactions.exception.js';
 import { AccountOwnerInvalidException } from '../../exceptions/account-owner-invalid/account-owner-invalid.exception.js';
 import type { AccountChanges } from '../../mappers/account.mapper.js';
 import { IAccountsRepository } from '../../repositories/i.accounts.repository.js';
@@ -78,8 +80,7 @@ export class AccountsService extends IAccountsService {
     if (body.institutionId !== undefined && body.institutionId !== current.institutionId) {
       await this.institutionsService.getActiveById(body.institutionId);
     }
-    // Dono e tipo fixos depois do primeiro lançamento (UC-10): a regra entra com as
-    // transações (PR 4), quando passa a existir lançamento para conferir.
+    await this.assertCompatibleWithTransactions(current, body);
 
     const changes: AccountChanges = {
       ...(body.ownerId !== undefined && { ownerId: body.ownerId }),
@@ -100,6 +101,34 @@ export class AccountsService extends IAccountsService {
       throw new ConcurrentModificationException();
     }
     return updated;
+  }
+
+  /**
+   * Com lançamentos, dono e tipo não mudam (mudariam a privacidade e o sentido do saldo dos
+   * antigos), e a data do saldo inicial não passa do lançamento mais antigo (UC-10).
+   */
+  private async assertCompatibleWithTransactions(
+    current: Account,
+    body: UpdateAccountBody,
+  ): Promise<void> {
+    const changesOwner = body.ownerId !== undefined && body.ownerId !== current.ownerId;
+    const changesType = body.type !== undefined && body.type !== current.type;
+    const changesDate =
+      body.openingBalanceDate !== undefined &&
+      body.openingBalanceDate !== current.openingBalanceDate;
+    if (!changesOwner && !changesType && !changesDate) {
+      return;
+    }
+    const earliest = await this.repository.earliestTransactionDate(current.id);
+    if (earliest === null) {
+      return;
+    }
+    if (changesOwner || changesType) {
+      throw new AccountHasTransactionsException();
+    }
+    if (body.openingBalanceDate !== undefined && earliest < body.openingBalanceDate) {
+      throw new TransactionBeforeOpeningBalanceException();
+    }
   }
 
   /** `null` = conta do casal; senão, precisa ser um usuário ativo. */

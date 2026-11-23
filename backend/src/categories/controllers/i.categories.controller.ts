@@ -1,8 +1,9 @@
-import type { Category, Subcategory } from '@financeiro/shared';
+import type { Category, ReclassifySubcategoryResponse, Subcategory } from '@financeiro/shared';
 import type { RequestContext } from '../../auth/models/request-context.js';
 import type {
   CreateCategoryBodyDTO,
   CreateSubcategoryBodyDTO,
+  ReclassifySubcategoryBodyDTO,
   ReorderCategoriesBodyDTO,
   ReorderSubcategoriesBodyDTO,
   UpdateCategoryBodyDTO,
@@ -42,6 +43,12 @@ export abstract class ICategoriesController {
 }
 
 export abstract class ISubcategoriesController {
+  public abstract reclassify(
+    id: string,
+    body: ReclassifySubcategoryBodyDTO,
+    context: RequestContext,
+  ): Promise<ReclassifySubcategoryResponse>;
+
   public abstract update(
     id: string,
     body: UpdateSubcategoryBodyDTO,
