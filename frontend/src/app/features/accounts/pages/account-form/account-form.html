@@ -1,0 +1,136 @@
+<a class="link text-sm" routerLink="/accounts">← Contas</a>
+<h1 class="mt-2 text-xl font-semibold">{{ isEdit() ? 'Editar conta' : 'Nova conta' }}</h1>
+
+@if (isEdit() && !account()) {
+  @if (store.isLoading()) {
+    <p class="mt-6 text-sm text-slate-500">Carregando…</p>
+  } @else {
+    <p class="alert-error mt-6" role="alert">Não encontramos esta conta.</p>
+  }
+} @else {
+  @if (account()?.archivedAt) {
+    <p
+      class="mt-4 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:bg-amber-950 dark:text-amber-200"
+    >
+      Esta conta está arquivada: não aparece nos formulários de lançamento.
+    </p>
+  }
+
+  <form [formRoot]="accountForm" class="card mt-4 space-y-4 p-4 sm:p-6" novalidate>
+    <div>
+      <label class="field-label" for="owner">Dono</label>
+      <select id="owner" class="field-input" [formField]="accountForm.owner">
+        <option value="" disabled>Escolha…</option>
+        @for (owner of store.owners(); track owner.id) {
+          <option [value]="owner.id">{{ owner.name }}</option>
+        }
+        <option [value]="sharedOwner">Casal</option>
+      </select>
+      <app-field-error [field]="accountForm.owner" />
+    </div>
+
+    <div>
+      <label class="field-label" for="institution">Instituição</label>
+      <select id="institution" class="field-input" [formField]="accountForm.institutionId">
+        <option value="" disabled>Escolha…</option>
+        @for (institution of institutionOptions(); track institution.id) {
+          <option [value]="institution.id">
+            {{ institution.name }}{{ institution.isActive() ? '' : ' (arquivada)' }}
+          </option>
+        }
+      </select>
+      <app-field-error [field]="accountForm.institutionId" />
+
+      @if (newInstitutionOpen()) {
+        <div class="mt-2 flex gap-2">
+          <input
+            class="field-input"
+            type="text"
+            maxlength="60"
+            placeholder="Nome da instituição"
+            aria-label="Nome da nova instituição"
+            [value]="newInstitutionName()"
+            (input)="newInstitutionName.set($any($event.target).value)"
+            (keydown.enter)="$event.preventDefault(); addInstitution()"
+          />
+          <button class="btn-secondary shrink-0" type="button" (click)="addInstitution()">
+            Adicionar
+          </button>
+        </div>
+      } @else {
+        <button class="link mt-2 text-sm" type="button" (click)="newInstitutionOpen.set(true)">
+          + Nova instituição
+        </button>
+      }
+    </div>
+
+    <div>
+      <label class="field-label" for="type">Tipo</label>
+      <select id="type" class="field-input" [formField]="accountForm.type">
+        <option value="" disabled>Escolha…</option>
+        @for (option of typeOptions; track option.value) {
+          <option [value]="option.value">{{ option.label }}</option>
+        }
+      </select>
+      <app-field-error [field]="accountForm.type" />
+    </div>
+
+    <div>
+      <label class="field-label" for="nickname">Apelido</label>
+      <input
+        id="nickname"
+        class="field-input"
+        type="text"
+        placeholder="Ex.: Conta Itaú"
+        [formField]="accountForm.nickname"
+      />
+      <app-field-error [field]="accountForm.nickname" />
+    </div>
+
+    <div class="grid gap-4 sm:grid-cols-2">
+      <div>
+        <label class="field-label" for="opening-balance">Saldo inicial</label>
+        <app-money-input inputId="opening-balance" [formField]="accountForm.openingBalanceCents" />
+        <app-field-error [field]="accountForm.openingBalanceCents" />
+        <p class="mt-1 text-xs text-slate-500">
+          Cartão: use valor negativo para o que está devido.
+        </p>
+      </div>
+      <div>
+        <label class="field-label" for="opening-date">Data do saldo</label>
+        <input
+          id="opening-date"
+          class="field-input"
+          type="date"
+          [formField]="accountForm.openingBalanceDate"
+        />
+        <app-field-error [field]="accountForm.openingBalanceDate" />
+      </div>
+    </div>
+
+    @if (serverError(); as message) {
+      <p class="alert-error" role="alert">{{ message }}</p>
+    }
+
+    <div class="flex flex-col gap-2 sm:flex-row-reverse">
+      <button
+        class="btn-primary sm:w-auto"
+        type="submit"
+        [disabled]="accountForm().submitting() || busy()"
+      >
+        {{ accountForm().submitting() ? 'Salvando…' : 'Salvar' }}
+      </button>
+      <a class="btn-secondary" routerLink="/accounts">Cancelar</a>
+      @if (account(); as current) {
+        <button
+          class="btn-ghost sm:mr-auto"
+          type="button"
+          [disabled]="busy()"
+          (click)="setArchived(current.isActive())"
+        >
+          {{ current.isActive() ? 'Arquivar conta' : 'Reativar conta' }}
+        </button>
+      }
+    </div>
+  </form>
+}

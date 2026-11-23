@@ -42,6 +42,24 @@ body {
       text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800;
   }
 
+  .amount-negative {
+    @apply text-red-600 dark:text-red-400;
+  }
+
+  .alert-error {
+    @apply rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950 dark:text-red-300;
+  }
+
+  .card {
+    @apply rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900;
+  }
+
+  .btn-secondary {
+    @apply inline-flex items-center justify-center rounded-lg border border-slate-300 px-4 py-2.5
+      text-base font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-60
+      dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800;
+  }
+
   .link {
     @apply font-medium text-brand-700 underline-offset-2 hover:underline dark:text-brand-500;
   }

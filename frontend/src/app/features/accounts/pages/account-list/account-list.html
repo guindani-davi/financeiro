@@ -1,0 +1,81 @@
+<div class="flex flex-wrap items-center justify-between gap-3">
+  <h1 class="text-xl font-semibold">Contas</h1>
+  <div class="flex items-center gap-2">
+    <a class="btn-ghost" routerLink="institutions">Instituições</a>
+    <a class="btn-primary w-auto" routerLink="new">Nova conta</a>
+  </div>
+</div>
+
+<label class="mt-4 inline-flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
+  <input
+    type="checkbox"
+    class="size-4 accent-brand-600"
+    [checked]="store.showingArchived()"
+    (change)="toggleArchived($event)"
+  />
+  Mostrar arquivadas
+</label>
+
+@if (store.loadError(); as error) {
+  <p
+    class="mt-6 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950 dark:text-red-300"
+    role="alert"
+  >
+    {{ errorMessageOf(error) }}
+  </p>
+} @else if (store.isLoading() && store.accounts().length === 0) {
+  <p class="mt-6 text-sm text-slate-500">Carregando…</p>
+} @else if (store.groups().length === 0) {
+  <div
+    class="mt-6 rounded-xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500 dark:border-slate-700"
+  >
+    <p>Nenhuma conta cadastrada ainda.</p>
+    <a class="link mt-2 inline-block" routerLink="new">Cadastrar a primeira conta</a>
+  </div>
+} @else {
+  @for (group of store.groups(); track group.ownerId) {
+    <section class="mt-6">
+      <div class="mb-2 flex items-baseline justify-between">
+        <h2 class="text-sm font-semibold text-slate-500 dark:text-slate-400">{{ group.title }}</h2>
+        <span class="text-sm tabular-nums" [class.amount-negative]="group.activeBalanceCents < 0">
+          {{ group.activeBalanceCents | money }}
+        </span>
+      </div>
+      <ul
+        class="divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-200 bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900"
+      >
+        @for (account of group.accounts; track account.id) {
+          <li>
+            <a
+              class="flex items-center justify-between gap-3 px-4 py-3 hover:bg-slate-50 dark:hover:bg-slate-800/60"
+              [routerLink]="account.id"
+              [class.opacity-60]="!account.isActive()"
+            >
+              <div class="min-w-0">
+                <p class="truncate font-medium">
+                  {{ account.nickname }}
+                  @if (!account.isActive()) {
+                    <span
+                      class="ml-1 rounded bg-slate-200 px-1.5 py-0.5 text-xs font-normal text-slate-600 dark:bg-slate-700 dark:text-slate-300"
+                      >arquivada</span
+                    >
+                  }
+                </p>
+                <p class="truncate text-sm text-slate-500">
+                  {{ store.institutionName(account.institutionId) }} ·
+                  {{ typeLabels[account.type] }}
+                </p>
+              </div>
+              <span
+                class="shrink-0 tabular-nums"
+                [class.amount-negative]="account.balanceCents < 0"
+              >
+                {{ account.balanceCents | money }}
+              </span>
+            </a>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+}

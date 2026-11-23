@@ -34,6 +34,16 @@ export class UsersRepository extends IUsersRepository {
     return data ? this.mapper.toModel(data) : null;
   }
 
+  public async listActive(): Promise<User[]> {
+    const { data, error } = await this.database.client
+      .from('users')
+      .select('*')
+      .is('archived_at', null)
+      .order('name');
+    if (error) throw toDomainException(error, LABELS);
+    return data.map((row) => this.mapper.toModel(row));
+  }
+
   public async getActiveByEmail(email: User['email']): Promise<User | null> {
     const { data, error } = await this.database.client
       .from('users')

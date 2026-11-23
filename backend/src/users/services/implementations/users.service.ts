@@ -33,6 +33,11 @@ export class UsersService extends IUsersService {
     return user.toSafe();
   }
 
+  public async listActiveSafe(): Promise<SafeUser[]> {
+    const users = await this.usersRepository.listActive();
+    return users.map((user) => user.toSafe());
+  }
+
   public async findActiveById(id: User['id']): Promise<User | null> {
     const user = await this.usersRepository.getById(id);
     return user?.isActive() ? user : null;

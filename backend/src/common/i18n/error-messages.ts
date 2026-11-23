@@ -21,6 +21,10 @@ export const ERROR_MESSAGES: Readonly<Record<DomainExceptionCode, MessageBuilder
     'Este link de redefinição é inválido ou expirou. Peça um novo.',
   [DomainExceptionCode.TOO_MANY_LOGIN_ATTEMPTS]: () =>
     'Muitas tentativas de login. Aguarde alguns minutos e tente de novo.',
+  [DomainExceptionCode.INSTITUTION_ARCHIVED]: () =>
+    'Esta instituição está arquivada. Reative-a ou escolha outra.',
+  [DomainExceptionCode.ACCOUNT_OWNER_INVALID]: () =>
+    'O dono da conta precisa ser um dos usuários ativos (ou o casal).',
   [DomainExceptionCode.DATABASE_ERROR]: () =>
     'Não foi possível concluir a operação. Tente de novo.',
   [DomainExceptionCode.INTERNAL_ERROR]: () => 'Ocorreu um erro inesperado. Tente de novo.',

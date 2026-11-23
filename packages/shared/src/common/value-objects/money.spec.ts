@@ -60,4 +60,30 @@ describe('Money', () => {
   it('serializa como centavos', () => {
     expect(JSON.stringify({ amount: Money.fromCents(4250) })).toBe('{"amount":4250}');
   });
+
+  describe('parse', () => {
+    it.each([
+      ['1.234,56', 123456],
+      ['1234,56', 123456],
+      ['1234,5', 123450],
+      ['10', 1000],
+      ['-10,01', -1001],
+      ['R$ 1.000.000,00', 100000000],
+      ['12.50', 1250],
+      ['12.5', 1250],
+      ['1.234', 123400],
+      ['0,07', 7],
+    ])('lê "%s" como %i centavos', (text, cents) => {
+      expect(Money.parse(text)?.toCents()).toBe(cents);
+    });
+
+    it.each(['', 'abc', '1,234', '1.2.3', '10,', '--1', '1,2,3'])('recusa "%s"', (text) => {
+      expect(Money.parse(text)).toBeNull();
+    });
+  });
+
+  it('formata sem o símbolo para campos de valor', () => {
+    expect(Money.fromCents(123456).formatPlain()).toBe('1.234,56');
+    expect(Money.fromCents(-5).formatPlain()).toBe('-0,05');
+  });
 });

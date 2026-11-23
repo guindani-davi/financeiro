@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { APP_FILTER, APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core';
+import { AccountsModule } from './accounts/accounts.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { ClockModule } from './clock/clock.module.js';
 import { validateEnvironment } from './common/config/environment-variables.js';
@@ -13,6 +14,7 @@ import { DatabaseModule } from './database/database.module.js';
 import { EmailModule } from './email/email.module.js';
 import { HealthModule } from './health/health.module.js';
 import { IdsModule } from './ids/ids.module.js';
+import { InstitutionsModule } from './institutions/institutions.module.js';
 import { UsersModule } from './users/users.module.js';
 
 @Module({
@@ -33,6 +35,8 @@ import { UsersModule } from './users/users.module.js';
     HealthModule,
     UsersModule,
     AuthModule,
+    InstitutionsModule,
+    AccountsModule,
   ],
   providers: [
     { provide: APP_PIPE, useFactory: createValidationPipe },
