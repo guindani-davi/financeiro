@@ -14,6 +14,11 @@ export class UsersController extends IUsersController {
     this.usersService = usersService;
   }
 
+  @Get()
+  public list(): Promise<SafeUser[]> {
+    return this.usersService.listActiveSafe();
+  }
+
   @Get('me')
   public getMe(@CurrentUser() context: RequestContext): Promise<SafeUser> {
     return this.usersService.getSafeById(context.userId);

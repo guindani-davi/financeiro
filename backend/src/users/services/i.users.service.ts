@@ -11,6 +11,9 @@ export abstract class IUsersService {
   /** Usuário ativo, pronto para sair da API. Lança `EntityNotFoundException`. */
   public abstract getSafeById(id: User['id']): Promise<SafeUser>;
 
+  /** Usuários ativos (para escolher o dono de uma conta, por exemplo). */
+  public abstract listActiveSafe(): Promise<SafeUser[]>;
+
   /** Usuário ativo ou `null` (arquivado ou inexistente). Uso interno da autenticação. */
   public abstract findActiveById(id: User['id']): Promise<User | null>;
 

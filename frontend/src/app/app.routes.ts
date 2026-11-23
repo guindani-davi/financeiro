@@ -14,6 +14,11 @@ export const routes: Routes = [
         title: 'Início · Financeiro',
         loadComponent: () => import('./features/home/pages/home/home').then((m) => m.Home),
       },
+      {
+        path: 'accounts',
+        loadChildren: () =>
+          import('./features/accounts/accounts.routes').then((m) => m.ACCOUNTS_ROUTES),
+      },
     ],
   },
   { path: '**', redirectTo: '' },

@@ -1,0 +1,21 @@
+import { Component, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { MoneyPipe } from '../../../../core/formatting/money.pipe';
+import { errorMessageOf } from '../../../../core/http/api-error';
+import { ACCOUNT_TYPE_LABELS } from '../../account-labels';
+import { AccountsStore } from '../../state/accounts.store';
+
+@Component({
+  selector: 'app-account-list',
+  imports: [RouterLink, MoneyPipe],
+  templateUrl: './account-list.html',
+})
+export class AccountList {
+  protected readonly store = inject(AccountsStore);
+  protected readonly typeLabels = ACCOUNT_TYPE_LABELS;
+  protected readonly errorMessageOf = errorMessageOf;
+
+  protected toggleArchived(event: Event): void {
+    this.store.showArchived((event.target as HTMLInputElement).checked);
+  }
+}

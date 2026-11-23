@@ -1,4 +1,9 @@
 const BRL_FORMATTER = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+const PLAIN_FORMATTER = new Intl.NumberFormat('pt-BR', {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+const AMOUNT_PATTERN = /^(-?)(\d+)(?:,(\d{1,2}))?$/;
 
 /**
  * Valor monetário em BRL, guardado como centavos inteiros.
@@ -12,6 +17,27 @@ export class Money {
       throw new RangeError(`Money exige centavos inteiros; recebido: ${cents}`);
     }
     return new Money(cents === 0 ? 0 : cents);
+  }
+
+  /**
+   * Lê um valor digitado em reais: "1.234,56", "1234,5", "-10", "R$ 12,00".
+   * Sem vírgula, um único ponto seguido de 1 ou 2 dígitos é decimal ("12.50", de teclados numéricos);
+   * nos demais casos o ponto separa milhares. Devolve `null` se o texto não for um valor válido.
+   */
+  static parse(text: string): Money | null {
+    let normalized = text.replace(/R\$/g, '').replace(/\s/g, '');
+    if (!normalized.includes(',') && /^-?\d+\.\d{1,2}$/.test(normalized)) {
+      normalized = normalized.replace('.', ',');
+    } else if (/^-?\d{1,3}(\.\d{3})+(,\d*)?$/.test(normalized)) {
+      normalized = normalized.replace(/\./g, '');
+    }
+    const match = AMOUNT_PATTERN.exec(normalized);
+    if (!match) {
+      return null;
+    }
+    const [, sign, units, fraction = ''] = match;
+    const cents = Number(units) * 100 + Number(fraction.padEnd(2, '0'));
+    return Number.isSafeInteger(cents) ? Money.fromCents(sign === '-' ? -cents : cents) : null;
   }
 
   static zero(): Money {
@@ -91,6 +117,11 @@ export class Money {
   /** "R$ 1.234,56" (com espaço não separável, como o Intl gera). */
   format(): string {
     return BRL_FORMATTER.format(this.cents / 100);
+  }
+
+  /** "1.234,56", sem o símbolo: para preencher campos de valor. */
+  formatPlain(): string {
+    return PLAIN_FORMATTER.format(this.cents / 100);
   }
 
   /** Na API, dinheiro trafega como centavos inteiros. */

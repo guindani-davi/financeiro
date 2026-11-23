@@ -1,5 +1,7 @@
 /** Implementações falsas dos contratos, para testes unitários (não entram no build). */
-import type { PlainPassword, SafeUser } from '@financeiro/shared';
+import { Account, type Institution, type PlainPassword, type SafeUser } from '@financeiro/shared';
+import type { AccountChanges, NewAccountData } from '../accounts/mappers/account.mapper.js';
+import { IAccountsRepository } from '../accounts/repositories/i.accounts.repository.js';
 import {
   PasswordResetToken,
   RefreshToken,
@@ -8,9 +10,12 @@ import {
 import { IAuthRepository, type NewToken } from '../auth/repositories/i.auth.repository.js';
 import { ILoginAttemptsRepository } from '../auth/repositories/i.login-attempts.repository.js';
 import { IClock } from '../clock/i.clock.js';
+import { EntityNotFoundException } from '../common/exceptions/domain/implementations/entity-not-found/entity-not-found.exception.js';
 import { IPasswordHasher } from '../crypto/i.password-hasher.js';
 import { IEmailService } from '../email/i.email.service.js';
 import { IIdGenerator } from '../ids/i.id-generator.js';
+import { InstitutionArchivedException } from '../institutions/exceptions/institution-archived/institution-archived.exception.js';
+import { IInstitutionsService } from '../institutions/services/i.institutions.service.js';
 import { User } from '../users/models/user.model.js';
 import { type CreateUserInput, IUsersService } from '../users/services/i.users.service.js';
 
@@ -68,6 +73,12 @@ export class FakeUsersService extends IUsersService {
     const user = this.users.find((candidate) => candidate.id === id && candidate.isActive());
     if (!user) throw new Error('not found');
     return Promise.resolve(user.toSafe());
+  }
+
+  public listActiveSafe(): Promise<SafeUser[]> {
+    return Promise.resolve(
+      this.users.filter((user) => user.isActive()).map((user) => user.toSafe()),
+    );
   }
 
   public findActiveById(id: string): Promise<User | null> {
@@ -212,5 +223,98 @@ export class FakeLoginAttemptsRepository extends ILoginAttemptsRepository {
         (attempt) => attempt.ip === ip && !attempt.succeeded && attempt.at > since,
       ).length,
     );
+  }
+}
+
+export class FakeInstitutionsService extends IInstitutionsService {
+  public readonly institutions: Institution[] = [];
+
+  public list(): Promise<Institution[]> {
+    return Promise.resolve([...this.institutions]);
+  }
+
+  public getById(id: string): Promise<Institution> {
+    const found = this.institutions.find((institution) => institution.id === id);
+    if (!found) return Promise.reject(new EntityNotFoundException('a instituição'));
+    return Promise.resolve(found);
+  }
+
+  public async getActiveById(id: string): Promise<Institution> {
+    const found = await this.getById(id);
+    if (!found.isActive()) throw new InstitutionArchivedException();
+    return found;
+  }
+
+  public create(): Promise<Institution> {
+    return Promise.reject(new Error('não usado nos testes'));
+  }
+
+  public update(): Promise<Institution> {
+    return Promise.reject(new Error('não usado nos testes'));
+  }
+}
+
+/** Repositório de contas em memória, com o mesmo optimistic locking do real. */
+export class FakeAccountsRepository extends IAccountsRepository {
+  public readonly accounts: Account[] = [];
+  private tick = 0;
+
+  public list(): Promise<Account[]> {
+    return Promise.resolve([...this.accounts]);
+  }
+
+  public findById(id: string): Promise<Account | null> {
+    return Promise.resolve(this.accounts.find((account) => account.id === id) ?? null);
+  }
+
+  public create(data: NewAccountData): Promise<Account> {
+    const account = new Account(
+      data.id,
+      data.ownerId,
+      data.institutionId,
+      data.type,
+      data.nickname,
+      data.openingBalanceCents,
+      data.openingBalanceDate,
+      data.openingBalanceCents,
+      null,
+      this.nextTimestamp(),
+    );
+    this.accounts.push(account);
+    return Promise.resolve(account);
+  }
+
+  public update(
+    id: string,
+    changes: AccountChanges,
+    expectedUpdatedAt: string,
+  ): Promise<Account | null> {
+    const index = this.accounts.findIndex(
+      (account) => account.id === id && account.updatedAt === expectedUpdatedAt,
+    );
+    const current = this.accounts[index];
+    if (!current) return Promise.resolve(null);
+    const archivedAt =
+      changes.archivedAt === undefined
+        ? current.archivedAt
+        : (changes.archivedAt?.toISOString() ?? null);
+    const updated = new Account(
+      current.id,
+      changes.ownerId === undefined ? current.ownerId : changes.ownerId,
+      changes.institutionId ?? current.institutionId,
+      changes.type ?? current.type,
+      changes.nickname ?? current.nickname,
+      changes.openingBalanceCents ?? current.openingBalanceCents,
+      changes.openingBalanceDate ?? current.openingBalanceDate,
+      changes.openingBalanceCents ?? current.balanceCents,
+      archivedAt,
+      this.nextTimestamp(),
+    );
+    this.accounts[index] = updated;
+    return Promise.resolve(updated);
+  }
+
+  private nextTimestamp(): string {
+    return new Date(Date.UTC(2026, 10, 22, 12, 0, this.tick++)).toISOString();
   }
 }

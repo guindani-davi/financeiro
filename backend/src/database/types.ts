@@ -3,6 +3,81 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 export type Database = {
   public: {
     Tables: {
+      accounts: {
+        Row: {
+          archived_at: string | null;
+          created_at: string;
+          created_by: string;
+          id: string;
+          institution_id: string;
+          nickname: string;
+          opening_balance_cents: number;
+          opening_balance_date: string;
+          owner_id: string | null;
+          type: Database['public']['Enums']['account_type'];
+          updated_at: string;
+          updated_by: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          archived_at?: string | null;
+          created_at: string;
+          created_by: string;
+          id: string;
+          institution_id: string;
+          nickname: string;
+          opening_balance_cents?: number;
+          opening_balance_date: string;
+          owner_id?: string | null;
+          type: Database['public']['Enums']['account_type'];
+          updated_at: string;
+          updated_by: string;
+        };
+        Update: {
+          archived_at?: string | null;
+          created_at?: string;
+          created_by?: string;
+          id?: string;
+          institution_id?: string;
+          nickname?: string;
+          opening_balance_cents?: number;
+          opening_balance_date?: string;
+          owner_id?: string | null;
+          type?: Database['public']['Enums']['account_type'];
+          updated_at?: string;
+          updated_by?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'accounts_created_by_fkey';
+            columns: ['created_by'];
+            isOneToOne: false;
+            referencedRelation: 'users';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'accounts_institution_id_fkey';
+            columns: ['institution_id'];
+            isOneToOne: false;
+            referencedRelation: 'institutions';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'accounts_owner_id_fkey';
+            columns: ['owner_id'];
+            isOneToOne: false;
+            referencedRelation: 'users';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'accounts_updated_by_fkey';
+            columns: ['updated_by'];
+            isOneToOne: false;
+            referencedRelation: 'users';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       audit_logs: {
         Row: {
           id: number;
@@ -39,6 +114,52 @@ export type Database = {
           {
             foreignKeyName: 'audit_logs_user_id_fkey';
             columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'users';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      institutions: {
+        Row: {
+          archived_at: string | null;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          name: string;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          archived_at?: string | null;
+          created_at: string;
+          created_by?: string | null;
+          id: string;
+          name: string;
+          updated_at: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          archived_at?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          name?: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'institutions_created_by_fkey';
+            columns: ['created_by'];
+            isOneToOne: false;
+            referencedRelation: 'users';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'institutions_updated_by_fkey';
+            columns: ['updated_by'];
             isOneToOne: false;
             referencedRelation: 'users';
             referencedColumns: ['id'];
@@ -260,9 +381,16 @@ export type Database = {
         Args: { p_hashed_password: string; p_now: string; p_token_id: string; p_user_id: string };
         Returns: undefined;
       };
+      get_account_balances: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          account_id: string;
+          balance_cents: number;
+        }[];
+      };
     };
     Enums: {
-      [_ in never]: never;
+      account_type: 'checking' | 'credit_card' | 'investment' | 'benefit' | 'financing';
     };
     CompositeTypes: {
       [_ in never]: never;
@@ -373,6 +501,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      account_type: ['checking', 'credit_card', 'investment', 'benefit', 'financing'],
+    },
   },
 } as const;
