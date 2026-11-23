@@ -44,6 +44,16 @@ Em **Lançamentos › A revisar** (ou pelo aviso no Início):
 - Depois de revisado, o lançamento aparece para a outra pessoa como qualquer outro (a mesada continua privada).
 - Enquanto não revisa, o painel mostra o valor como **A classificar**.
 
+## Sugestões de casamento
+
+No topo de **A revisar**, o app sugere juntar o que é a mesma coisa:
+
+- **Transferência entre contas**: a saída numa conta e a entrada na outra, de mesmo valor, até 2 dias de diferença (inclusive um Pix entre vocês dois). Aceita, vira uma transferência e não conta como despesa nem receita.
+- **Pagamento de fatura**: a saída da conta corrente e o crédito no cartão. Aceito, vira um pagamento só.
+- **Já lançado à mão**: quando você lançou uma compra antes de o banco mandar. Aceito, o lançamento do banco herda as subcategorias, a descrição e os comprovantes, e o manual sai.
+
+**Ignorar** tira a sugestão só para você.
+
 ## Faturas e parcelas do cartão
 
 Em **Contas**, abra o cartão e use **Faturas e parcelas**:

@@ -1,6 +1,7 @@
 import { HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import type {
+  AcceptMatchBody,
   Account,
   ApplyRulesResponse,
   Attachment,
@@ -9,6 +10,8 @@ import type {
   CreateTransactionBody,
   CreateTransferBody,
   ListTransactionsQuery,
+  MatchRef,
+  MatchSuggestion,
   PaginatedResponse,
   ReviewBatchBody,
   ReviewBatchResponse,
@@ -62,6 +65,26 @@ export class TransactionsHttpApi extends ITransactionsApi {
     return this.api
       .post<Transaction>(`/transactions/${id}/review`, body)
       .pipe(map(TransactionsMapper.toTransaction));
+  }
+
+  public listMatches(): Observable<MatchSuggestion[]> {
+    return this.api.get<MatchSuggestion[]>('/matches').pipe(
+      map((suggestions) =>
+        suggestions.map((suggestion) => ({
+          ...suggestion,
+          first: TransactionsMapper.toTransaction(suggestion.first),
+          second: TransactionsMapper.toTransaction(suggestion.second),
+        })),
+      ),
+    );
+  }
+
+  public acceptMatch(body: AcceptMatchBody): Observable<void> {
+    return this.api.postWithoutContent('/matches/accept', body);
+  }
+
+  public dismissMatch(ref: MatchRef): Observable<void> {
+    return this.api.postWithoutContent('/matches/dismiss', ref);
   }
 
   public applyRules(): Observable<ApplyRulesResponse> {

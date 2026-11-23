@@ -1,4 +1,5 @@
 import type {
+  AcceptMatchBody,
   Account,
   ApplyRulesResponse,
   Attachment,
@@ -7,6 +8,8 @@ import type {
   CreateTransactionBody,
   CreateTransferBody,
   ListTransactionsQuery,
+  MatchRef,
+  MatchSuggestion,
   PaginatedResponse,
   ReviewBatchBody,
   ReviewBatchResponse,
@@ -38,6 +41,13 @@ export abstract class ITransactionsApi {
   ): Observable<Transaction>;
 
   public abstract reviewBatch(body: ReviewBatchBody): Observable<ReviewBatchResponse>;
+
+  /** Sugestões de casamento (UC-25). */
+  public abstract listMatches(): Observable<MatchSuggestion[]>;
+
+  public abstract acceptMatch(body: AcceptMatchBody): Observable<void>;
+
+  public abstract dismissMatch(ref: MatchRef): Observable<void>;
 
   /** Aplica as regras automáticas à caixa de entrada (POST /rules/apply). */
   public abstract applyRules(): Observable<ApplyRulesResponse>;

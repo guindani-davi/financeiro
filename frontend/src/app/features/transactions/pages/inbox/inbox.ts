@@ -3,6 +3,8 @@ import { RouterLink } from '@angular/router';
 import {
   CategoryKind,
   DomainExceptionCode,
+  MatchKind,
+  type MatchSuggestion,
   type Transaction,
   TransactionType,
 } from '@financeiro/shared';
@@ -41,6 +43,8 @@ export class Inbox implements OnInit {
   protected readonly notice = signal<string | null>(null);
   protected readonly selected = signal<ReadonlySet<string>>(new Set());
   protected readonly batchSubcategory = signal('');
+  protected readonly suggestions = signal<MatchSuggestion[]>([]);
+  protected readonly MatchKind = MatchKind;
 
   protected readonly selectedItems = computed(() =>
     this.items().filter((item) => this.selected().has(item.id)),
@@ -96,6 +100,51 @@ export class Inbox implements OnInit {
     return this.store.account(transaction.accountId)?.nickname ?? '';
   }
 
+  protected matchTitle(suggestion: MatchSuggestion): string {
+    switch (suggestion.kind) {
+      case MatchKind.TRANSFER:
+        return 'Transferência entre contas';
+      case MatchKind.CARD_BILL_PAYMENT:
+        return 'Pagamento de fatura';
+      case MatchKind.MANUAL_DUPLICATE:
+        return 'Já lançado à mão';
+    }
+  }
+
+  protected matchHint(suggestion: MatchSuggestion): string {
+    switch (suggestion.kind) {
+      case MatchKind.TRANSFER:
+        return 'As duas pontas viram uma transferência (não contam como despesa nem receita).';
+      case MatchKind.CARD_BILL_PAYMENT:
+        return 'Saída da conta e crédito no cartão: um pagamento só, que não conta como despesa.';
+      case MatchKind.MANUAL_DUPLICATE:
+        return 'O lançado do banco herda subcategorias, descrição e comprovantes; o manual sai.';
+    }
+  }
+
+  protected acceptMatch(suggestion: MatchSuggestion): Promise<void> {
+    return this.runMatch(() => this.store.acceptMatch(suggestion), 'Sugestão aceita.');
+  }
+
+  protected dismissMatch(suggestion: MatchSuggestion): Promise<void> {
+    return this.runMatch(() => this.store.dismissMatch(suggestion), 'Sugestão ignorada.');
+  }
+
+  private async runMatch(action: () => Promise<void>, message: string): Promise<void> {
+    this.busy.set(true);
+    this.error.set(null);
+    this.notice.set(null);
+    try {
+      await action();
+      this.notice.set(message);
+    } catch (error) {
+      this.error.set(errorMessageOf(error));
+    } finally {
+      this.busy.set(false);
+      await this.load();
+    }
+  }
+
   protected async applyRules(): Promise<void> {
     this.busy.set(true);
     this.error.set(null);
@@ -146,7 +195,8 @@ export class Inbox implements OnInit {
   private async load(): Promise<void> {
     this.loading.set(true);
     try {
-      const page = await this.store.inbox();
+      const [page, suggestions] = await Promise.all([this.store.inbox(), this.store.matches()]);
+      this.suggestions.set(suggestions);
       this.items.set(page.items);
       this.total.set(page.total);
       this.selected.set(new Set());

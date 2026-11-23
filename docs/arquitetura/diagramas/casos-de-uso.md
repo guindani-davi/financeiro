@@ -417,7 +417,7 @@ Falta conferir os bancos da Josy (Itaú, Santander, Mercado Pago). Se algum vier
 - **Em lote** (`POST /api/transactions/review-batch`): várias despesas (ou receitas) recebem a mesma subcategoria, com um item do valor inteiro; ou confirma-se o tipo das que não levam itens. Tudo é validado antes de gravar a primeira.
 - Importada não é editada pela rota comum nem excluída (`IMPORTED_TRANSACTION_LOCKED`): o saldo deixaria de bater com o banco.
 - **Painel**: despesas e receitas importadas ainda sem itens entram no total do mês como "A classificar" (as do outro, "A classificar — {nome}", só com o total).
-- Ainda por vir: sugestão de casamento (UC-25, PR 6).
+- No topo de **A revisar** aparecem as sugestões de casamento (UC-25).
 
 ### UC-24 Gerenciar regras
 
@@ -432,7 +432,10 @@ Falta conferir os bancos da Josy (Itaú, Santander, Mercado Pago). Se algum vier
 - **Transferência entre contas do casal**: uma saída e uma entrada de mesmo valor, em contas conectadas diferentes, com até 2 dias de diferença → sugestão de transferência. Aceita, as duas pontas viram uma transferência (UC-14).
 - **Pagamento de fatura**: `PAGAMENTO_FATURA` na conta corrente e o crédito "Credit card payment" no cartão, de mesmo valor → sugestão de pagamento de fatura, ligado à fatura (UC-18).
 - **Lançamento manual equivalente**: transação manual sem `external_id` na mesma conta, mesmo valor, até 3 dias de diferença → sugestão de casar (a manual é substituída pela importada, herdando itens e anexos).
-- Tudo é **sugestão**; vira automático só se uma regra mandar.
+- Tudo é **sugestão** (no topo de **A revisar**), com **Aceitar** e **Ignorar**; a sugestão ignorada não volta para quem ignorou (`match_dismissals`).
+- **Quem vê**: só pares de transações que a pessoa vê, com alguma ponta ainda a revisar e ao menos uma ponta numa conta dela.
+- **Quem aceita**: a transferência, qualquer um dos dois (G1); pagamento de fatura e lançamento repetido, só quem pode alterar as duas pontas.
+- **Janelas usadas** (PR 7): transferência até 2 dias, pagamento de fatura até 5 dias (com uma das pontas já sugerida como pagamento de fatura), lançamento repetido até 3 dias. O pagamento de fatura casado ainda não é ligado a uma fatura específica: a fatura já traz o que foi pago.
 
 ### UC-26 Ver log de sincronização
 

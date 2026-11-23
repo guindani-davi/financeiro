@@ -1,6 +1,7 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import {
+  type AcceptMatchBody,
   type Account,
   type ApplyRulesResponse,
   type Attachment,
@@ -8,6 +9,8 @@ import {
   type CategoryKind,
   type CreateTransactionBody,
   type CreateTransferBody,
+  type MatchRef,
+  type MatchSuggestion,
   type PaginatedResponse,
   ReferenceMonth,
   type ReviewBatchBody,
@@ -114,6 +117,30 @@ export class TransactionsStore {
 
   public review(id: Transaction['id'], body: ReviewTransactionBody): Promise<Transaction> {
     return firstValueFrom(this.api.review(id, body));
+  }
+
+  public matches(): Promise<MatchSuggestion[]> {
+    return firstValueFrom(this.api.listMatches());
+  }
+
+  public acceptMatch(suggestion: MatchSuggestion): Promise<void> {
+    const body: AcceptMatchBody = {
+      kind: suggestion.kind,
+      firstId: suggestion.first.id,
+      secondId: suggestion.second.id,
+      firstUpdatedAt: suggestion.first.updatedAt,
+      secondUpdatedAt: suggestion.second.updatedAt,
+    };
+    return firstValueFrom(this.api.acceptMatch(body));
+  }
+
+  public dismissMatch(suggestion: MatchSuggestion): Promise<void> {
+    const ref: MatchRef = {
+      kind: suggestion.kind,
+      firstId: suggestion.first.id,
+      secondId: suggestion.second.id,
+    };
+    return firstValueFrom(this.api.dismissMatch(ref));
   }
 
   public applyRules(): Promise<ApplyRulesResponse> {

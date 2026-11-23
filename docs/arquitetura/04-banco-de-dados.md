@@ -529,7 +529,7 @@ As cargas iniciais por migration (instituições e categorias) rodam antes de ex
 | 4 | `create_inbox` | `update_transaction_with_items` marca como revisada; filtro `reviewStatus` em `list_transactions`; `get_unclassified_totals()` para o "A classificar" do painel |
 | 5 | `create_rules` | `rules`; `upsert_open_finance_transactions` passa a gravar tipo, itens e revisão decididos pelas regras; `classify_imported_transaction()` |
 | 6 | `create_card_bills` | `card_bills`, `upsert_card_bills()`; em `transactions`: `card_bill_id`, `installment_number`, `installment_count`, `purchase_date`; o upsert de transações liga a compra à fatura e grava a parcela |
-| 7 | — | casamentos (UC-25): transferência entre contas, pagamento de fatura, lançamento manual repetido |
+| 7 | `create_matches` | casamentos (UC-25): `match_dismissals`, `find_match_suggestions()`, `accept_match()`; `transfer_id` também liga o pagamento de fatura casado; integridade ajustada (16.4) |
 
 ### 16.2 Tabelas e colunas
 
@@ -563,6 +563,7 @@ As cargas iniciais por migration (instituições e categorias) rodam antes de ex
 - **Itens obrigatórios só depois da revisão**: despesa/receita com `review_status = pending` pode ficar sem itens (chegou do banco e ninguém classificou). Revisada, a regra da soma (14.4) volta a valer. Se tiver itens, a soma vale sempre.
 - **Tipos novos sem itens**: `card_bill_payment`, `investment_*` e `refund` seguem a regra da transferência/ajuste (nenhum item). Na fase 4, `refund` ganha os vínculos com o que reembolsa.
 - **Caixa de entrada só para o dono (G13)**: em `list_transactions`, uma transação `review_status = pending` de conta com dono só é visível para o dono. O `AllowancePrivacyPolicy.isVisible` ganha a mesma regra.
+- **Casamentos (PR 7)**: as pontas de uma transferência casada a partir do banco podem ter datas diferentes (até 3 dias; a data do banco não muda); o pagamento de fatura casado usa `transfer_id` para ligar a conta corrente ao cartão; transação **arquivada** não passa mais pelas regras de itens (o lançamento manual casado com a importada é arquivado depois de passar os itens para ela). As pontas da transferência continuam conferidas mesmo ao arquivar.
 - **`canceled` conta como excluída**: `get_account_balances`, `list_transactions` e `get_month_totals` filtram `bank_status <> 'canceled'` junto com `archived_at is null`.
 - **Painel**: transações importadas ainda sem itens não entram nas categorias; o painel mostra "R$ X a classificar" por pessoa (as do outro, só o total).
 

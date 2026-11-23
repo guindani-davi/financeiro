@@ -406,6 +406,56 @@ export type Database = {
           },
         ];
       };
+      match_dismissals: {
+        Row: {
+          created_at: string;
+          first_id: string;
+          id: string;
+          kind: string;
+          second_id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at: string;
+          first_id: string;
+          id: string;
+          kind: string;
+          second_id: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          first_id?: string;
+          id?: string;
+          kind?: string;
+          second_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'match_dismissals_first_id_fkey';
+            columns: ['first_id'];
+            isOneToOne: false;
+            referencedRelation: 'transactions';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'match_dismissals_second_id_fkey';
+            columns: ['second_id'];
+            isOneToOne: false;
+            referencedRelation: 'transactions';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'match_dismissals_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'users';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       open_finance_connections: {
         Row: {
           archived_at: string | null;
@@ -1120,6 +1170,18 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      accept_match: {
+        Args: {
+          p_audit: Json;
+          p_first_id: string;
+          p_first_updated_at: string;
+          p_kind: string;
+          p_link_id: string;
+          p_second_id: string;
+          p_second_updated_at: string;
+        };
+        Returns: boolean;
+      };
       classify_imported_transaction: {
         Args: {
           p_audit: Json;
@@ -1140,6 +1202,14 @@ export type Database = {
         Returns: string;
       };
       create_transfer: { Args: { p_incoming: Json; p_outgoing: Json }; Returns: string };
+      find_match_suggestions: {
+        Args: { p_viewer_id: string };
+        Returns: {
+          first_id: string;
+          kind: string;
+          second_id: string;
+        }[];
+      };
       get_account_balances: {
         Args: Record<PropertyKey, never>;
         Returns: {

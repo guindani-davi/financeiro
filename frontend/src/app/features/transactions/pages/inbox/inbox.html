@@ -30,6 +30,68 @@
   </p>
 }
 
+@if (suggestions().length > 0) {
+  <section class="mt-4" aria-labelledby="matches-title">
+    <h2 id="matches-title" class="mb-2 text-sm font-semibold text-slate-500">Sugestões</h2>
+    <ul class="grid gap-3">
+      @for (
+        suggestion of suggestions();
+        track suggestion.kind + suggestion.first.id + suggestion.second.id
+      ) {
+        <li class="card p-4">
+          <div class="flex flex-wrap items-baseline justify-between gap-2">
+            <span class="font-medium">{{ matchTitle(suggestion) }}</span>
+            <span class="tabular-nums" [class.amount-negative]="suggestion.first.amountCents < 0">
+              {{ suggestion.first.amountCents | money }}
+            </span>
+          </div>
+          <dl class="mt-2 grid gap-1 text-sm text-slate-600 sm:grid-cols-2 dark:text-slate-300">
+            <div>
+              <dt class="text-xs text-slate-500">
+                {{ suggestion.kind === MatchKind.MANUAL_DUPLICATE ? 'Do banco' : 'Saída' }}
+              </dt>
+              <dd>
+                {{ suggestion.first.description }} ·
+                {{ formatDay(suggestion.first.transactionDate) }} ·
+                {{ accountLabel(suggestion.first) }}
+              </dd>
+            </div>
+            <div>
+              <dt class="text-xs text-slate-500">
+                {{ suggestion.kind === MatchKind.MANUAL_DUPLICATE ? 'Lançado à mão' : 'Entrada' }}
+              </dt>
+              <dd>
+                {{ suggestion.second.description }} ·
+                {{ formatDay(suggestion.second.transactionDate) }} ·
+                {{ accountLabel(suggestion.second) }}
+              </dd>
+            </div>
+          </dl>
+          <p class="mt-2 text-xs text-slate-500">{{ matchHint(suggestion) }}</p>
+          <div class="mt-3 flex gap-2">
+            <button
+              class="btn-primary w-auto"
+              type="button"
+              [disabled]="busy()"
+              (click)="acceptMatch(suggestion)"
+            >
+              Aceitar
+            </button>
+            <button
+              class="btn-ghost"
+              type="button"
+              [disabled]="busy()"
+              (click)="dismissMatch(suggestion)"
+            >
+              Ignorar
+            </button>
+          </div>
+        </li>
+      }
+    </ul>
+  </section>
+}
+
 @if (loading() && items().length === 0) {
   <p class="mt-6 text-sm text-slate-500">Carregando…</p>
 } @else if (items().length === 0) {

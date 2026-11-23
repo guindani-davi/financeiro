@@ -1,5 +1,6 @@
 import {
   Account,
+  type AcceptMatchBody,
   AccountType,
   type ApplyRulesResponse,
   Attachment,
@@ -10,6 +11,8 @@ import {
   type CreateTransactionBody,
   type CreateTransferBody,
   type ListTransactionsQuery,
+  type MatchRef,
+  type MatchSuggestion,
   type PaginatedResponse,
   type ReviewBatchBody,
   type ReviewBatchResponse,
@@ -141,6 +144,26 @@ export class FakeTransactionsApi extends ITransactionsApi {
   public review(id: string, body: ReviewTransactionBody): Observable<Transaction> {
     this.reviewed.push({ id, body });
     return this.get(id);
+  }
+
+  public suggestions: MatchSuggestion[] = [];
+  public readonly accepted: AcceptMatchBody[] = [];
+  public readonly dismissed: MatchRef[] = [];
+
+  public listMatches(): Observable<MatchSuggestion[]> {
+    return of([...this.suggestions]);
+  }
+
+  public acceptMatch(body: AcceptMatchBody): Observable<void> {
+    this.accepted.push(body);
+    this.suggestions = this.suggestions.filter((s) => s.first.id !== body.firstId);
+    return of(undefined);
+  }
+
+  public dismissMatch(ref: MatchRef): Observable<void> {
+    this.dismissed.push(ref);
+    this.suggestions = this.suggestions.filter((s) => s.first.id !== ref.firstId);
+    return of(undefined);
   }
 
   public rulesApplied = 0;
