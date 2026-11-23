@@ -7,7 +7,12 @@ import {
   type CategoryKind,
   type CreateTransactionBody,
   type CreateTransferBody,
+  type PaginatedResponse,
   ReferenceMonth,
+  type ReviewBatchBody,
+  type ReviewBatchResponse,
+  ReviewStatus,
+  type ReviewTransactionBody,
   type Subcategory,
   type Transaction,
   type TransactionType,
@@ -19,6 +24,8 @@ import { firstValueFrom } from 'rxjs';
 import { ITransactionsApi } from '../data/i.transactions.api';
 
 const PAGE_SIZE = 50;
+/** A caixa de entrada mostra até o limite da API; o resto aparece depois de revisar estas. */
+const INBOX_PAGE_SIZE = 100;
 
 export interface TransactionFilters {
   readonly referenceMonth: ReferenceMonth;
@@ -102,6 +109,24 @@ export class TransactionsStore {
 
   public update(id: Transaction['id'], body: UpdateTransactionBody): Promise<Transaction> {
     return firstValueFrom(this.api.update(id, body));
+  }
+
+  public review(id: Transaction['id'], body: ReviewTransactionBody): Promise<Transaction> {
+    return firstValueFrom(this.api.review(id, body));
+  }
+
+  public reviewBatch(body: ReviewBatchBody): Promise<ReviewBatchResponse> {
+    return firstValueFrom(this.api.reviewBatch(body));
+  }
+
+  /**
+   * Caixa de entrada: importadas ainda não revisadas das contas de quem vê (as dos outros nem
+   * chegam, G13), de todos os meses, mais recentes primeiro.
+   */
+  public async inbox(): Promise<PaginatedResponse<Transaction>> {
+    return firstValueFrom(
+      this.api.list({ reviewStatus: ReviewStatus.PENDING, page: 1, limit: INBOX_PAGE_SIZE }),
+    );
   }
 
   public archive(transaction: Transaction): Promise<void> {

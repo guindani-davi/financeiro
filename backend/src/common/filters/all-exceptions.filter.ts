@@ -60,6 +60,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
       [DomainExceptionCode.PLUGGY_UNAVAILABLE]: HttpStatus.BAD_GATEWAY,
       [DomainExceptionCode.ENCRYPTION_NOT_CONFIGURED]: HttpStatus.INTERNAL_SERVER_ERROR,
       [DomainExceptionCode.ACCOUNT_LINK_INVALID]: HttpStatus.UNPROCESSABLE_ENTITY,
+      [DomainExceptionCode.IMPORTED_TRANSACTION_LOCKED]: HttpStatus.UNPROCESSABLE_ENTITY,
       [DomainExceptionCode.ACCOUNT_LINK_OWNER_MISMATCH]: HttpStatus.UNPROCESSABLE_ENTITY,
       [DomainExceptionCode.DATABASE_ERROR]: HttpStatus.INTERNAL_SERVER_ERROR,
       [DomainExceptionCode.INTERNAL_ERROR]: HttpStatus.INTERNAL_SERVER_ERROR,

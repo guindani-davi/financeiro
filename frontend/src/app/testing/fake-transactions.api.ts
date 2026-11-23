@@ -9,6 +9,9 @@ import {
   type CreateTransferBody,
   type ListTransactionsQuery,
   type PaginatedResponse,
+  type ReviewBatchBody,
+  type ReviewBatchResponse,
+  type ReviewTransactionBody,
   SafeUser,
   Subcategory,
   Transaction,
@@ -106,6 +109,19 @@ export class FakeTransactionsApi extends ITransactionsApi {
   public update(id: string, body: UpdateTransactionBody): Observable<Transaction> {
     this.updated.push(body);
     return of(this.toTransaction(id, body));
+  }
+
+  public readonly reviewed: { id: string; body: ReviewTransactionBody }[] = [];
+  public readonly batches: ReviewBatchBody[] = [];
+
+  public review(id: string, body: ReviewTransactionBody): Observable<Transaction> {
+    this.reviewed.push({ id, body });
+    return this.get(id);
+  }
+
+  public reviewBatch(body: ReviewBatchBody): Observable<ReviewBatchResponse> {
+    this.batches.push(body);
+    return of({ reviewed: body.transactions.length });
   }
 
   public archive(): Observable<void> {

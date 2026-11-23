@@ -50,9 +50,13 @@ export type {
 
 export {
   AdjustmentDirection,
+  REVIEW_TRANSACTION_TYPES,
   TransactionType,
 } from './transactions/enums/transaction-type.enum.js';
-export type { ManualTransactionType } from './transactions/enums/transaction-type.enum.js';
+export type {
+  ManualTransactionType,
+  ReviewTransactionType,
+} from './transactions/enums/transaction-type.enum.js';
 export { Transaction, TransactionItem } from './transactions/models/transaction.model.js';
 export {
   BankStatus,
@@ -60,6 +64,7 @@ export {
   TransactionSource,
 } from './transactions/enums/transaction-status.enum.js';
 export {
+  REVIEW_BATCH_MAX,
   TRANSACTION_DESCRIPTION_MAX_LENGTH,
   TRANSACTION_ITEM_NOTES_MAX_LENGTH,
   TRANSACTION_ITEMS_MAX,
@@ -70,6 +75,9 @@ export type {
   ListTransactionsQuery,
   ReclassifySubcategoryBody,
   ReclassifySubcategoryResponse,
+  ReviewBatchBody,
+  ReviewBatchResponse,
+  ReviewTransactionBody,
   TransactionItemBody,
   UpdateTransactionBody,
 } from './transactions/dtos/transaction.dto.js';

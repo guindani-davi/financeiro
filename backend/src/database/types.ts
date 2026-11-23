@@ -955,6 +955,15 @@ export type Database = {
           total_cents: number;
         }[];
       };
+      get_unclassified_totals: {
+        Args: { p_reference_month: string };
+        Returns: {
+          kind: Database['public']['Enums']['category_kind'];
+          owner_id: string;
+          total_cents: number;
+          transaction_count: number;
+        }[];
+      };
       list_transactions: {
         Args: { p_filters: Json; p_limit: number; p_page: number; p_viewer_id: string };
         Returns: Json;

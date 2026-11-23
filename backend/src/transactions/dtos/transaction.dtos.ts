@@ -3,6 +3,11 @@ import {
   type CreateTransactionBody,
   type ListTransactionsQuery,
   type ManualTransactionType,
+  REVIEW_BATCH_MAX,
+  REVIEW_TRANSACTION_TYPES,
+  type ReviewBatchBody,
+  ReviewStatus,
+  type ReviewTransactionBody,
   TRANSACTION_DESCRIPTION_MAX_LENGTH,
   TRANSACTION_ITEM_NOTES_MAX_LENGTH,
   TRANSACTION_ITEMS_MAX,
@@ -14,6 +19,7 @@ import {
 import { Transform, Type } from 'class-transformer';
 import {
   ArrayMaxSize,
+  ArrayMinSize,
   IsArray,
   IsEnum,
   IsIn,
@@ -105,6 +111,52 @@ export class UpdateTransactionBodyDTO
   public updatedAt!: UpdateTransactionBody['updatedAt'];
 }
 
+export class ReviewTransactionBodyDTO implements ReviewTransactionBody {
+  @IsIn(REVIEW_TRANSACTION_TYPES)
+  public type!: ReviewTransactionBody['type'];
+
+  @Matches(FIRST_OF_MONTH, { message: 'referenceMonth deve ser o dia 1 (AAAA-MM-01)' })
+  @IsISO8601({ strict: true })
+  public referenceMonth!: ReviewTransactionBody['referenceMonth'];
+
+  @Transform(trim)
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(TRANSACTION_DESCRIPTION_MAX_LENGTH)
+  public description!: ReviewTransactionBody['description'];
+
+  @IsArray()
+  @ArrayMaxSize(TRANSACTION_ITEMS_MAX)
+  @ValidateNested({ each: true })
+  @Type(() => TransactionItemBodyDTO)
+  public items!: TransactionItemBodyDTO[];
+
+  @IsISO8601({ strict: true })
+  public updatedAt!: ReviewTransactionBody['updatedAt'];
+}
+
+export class ReviewBatchItemDTO {
+  @IsUUID('all')
+  public id!: string;
+
+  @IsISO8601({ strict: true })
+  public updatedAt!: string;
+}
+
+export class ReviewBatchBodyDTO implements ReviewBatchBody {
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(REVIEW_BATCH_MAX)
+  @ValidateNested({ each: true })
+  @Type(() => ReviewBatchItemDTO)
+  public transactions!: ReviewBatchItemDTO[];
+
+  /** `null` = só confirmar as que não levam itens. A chave é obrigatória. */
+  @ValidateIf((body: ReviewBatchBodyDTO) => body.subcategoryId !== null)
+  @IsUUID('all')
+  public subcategoryId!: string | null;
+}
+
 export class ListTransactionsQueryDTO implements ListTransactionsQuery {
   @IsOptional()
   @Matches(FIRST_OF_MONTH, { message: 'referenceMonth deve ser o dia 1 (AAAA-MM-01)' })
@@ -137,6 +189,10 @@ export class ListTransactionsQueryDTO implements ListTransactionsQuery {
   @IsOptional()
   @IsUUID('all')
   public subcategoryId?: string;
+
+  @IsOptional()
+  @IsEnum(ReviewStatus)
+  public reviewStatus?: ReviewStatus;
 
   @IsOptional()
   @IsString()

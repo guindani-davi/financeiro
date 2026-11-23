@@ -1,4 +1,4 @@
-import type { PaginatedResponse, Transaction } from '@financeiro/shared';
+import type { PaginatedResponse, ReviewBatchResponse, Transaction } from '@financeiro/shared';
 import {
   Body,
   Controller,
@@ -18,6 +18,8 @@ import {
   ArchiveTransactionQueryDTO,
   CreateTransactionBodyDTO,
   ListTransactionsQueryDTO,
+  ReviewBatchBodyDTO,
+  ReviewTransactionBodyDTO,
   UpdateTransactionBodyDTO,
 } from '../../dtos/transaction.dtos.js';
 import { ITransactionsService } from '../../services/i.transactions.service.js';
@@ -54,6 +56,27 @@ export class TransactionsController extends ITransactionsController {
     @CurrentUser() context: RequestContext,
   ): Promise<Transaction> {
     return this.transactionsService.create(body, context);
+  }
+
+  /** Revisão em lote da caixa de entrada (UC-23). */
+  @Post('review-batch')
+  @HttpCode(HttpStatus.OK)
+  public reviewBatch(
+    @Body() body: ReviewBatchBodyDTO,
+    @CurrentUser() context: RequestContext,
+  ): Promise<ReviewBatchResponse> {
+    return this.transactionsService.reviewBatch(body, context);
+  }
+
+  /** Revisão de uma importada (UC-23). */
+  @Post(':id/review')
+  @HttpCode(HttpStatus.OK)
+  public review(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: ReviewTransactionBodyDTO,
+    @CurrentUser() context: RequestContext,
+  ): Promise<Transaction> {
+    return this.transactionsService.review(id, body, context);
   }
 
   @Put(':id')

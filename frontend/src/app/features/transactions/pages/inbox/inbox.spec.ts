@@ -1,0 +1,131 @@
+import { type ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import {
+  BankStatus,
+  ReviewStatus,
+  Transaction,
+  TransactionSource,
+  TransactionType,
+} from '@financeiro/shared';
+import { Session } from '../../../../core/session/session';
+import { SessionStore } from '../../../../core/session/session.store';
+import { FakeTransactionsApi, ME, MY_ACCOUNT } from '../../../../testing/fake-transactions.api';
+import { ITransactionsApi } from '../../data/i.transactions.api';
+import { TransactionsStore } from '../../state/transactions.store';
+import { Inbox } from './inbox';
+
+export function imported(id: string, type: TransactionType, amountCents: number): Transaction {
+  return new Transaction(
+    id,
+    MY_ACCOUNT.id,
+    type,
+    '2026-11-20',
+    '2026-11-01',
+    amountCents,
+    `BANCO ${id}`,
+    `BANCO ${id}`,
+    null,
+    [],
+    `v-${id}`,
+    TransactionSource.OPEN_FINANCE,
+    BankStatus.POSTED,
+    ReviewStatus.PENDING,
+  );
+}
+
+describe('Inbox', () => {
+  let api: FakeTransactionsApi;
+  let fixture: ComponentFixture<Inbox>;
+
+  async function settle(): Promise<void> {
+    await fixture.whenStable();
+    await new Promise((resolve) => setTimeout(resolve));
+    await fixture.whenStable();
+  }
+
+  async function render(): Promise<HTMLElement> {
+    fixture = TestBed.createComponent(Inbox);
+    await settle();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  function check(root: HTMLElement, label: string): void {
+    root.querySelector<HTMLInputElement>(`input[aria-label="Selecionar ${label}"]`)!.click();
+  }
+
+  beforeEach(() => {
+    api = new FakeTransactionsApi();
+    for (const transaction of [
+      imported('m1', TransactionType.EXPENSE, -5_000),
+      imported('m2', TransactionType.EXPENSE, -3_000),
+      imported('p1', TransactionType.INCOME, 20_000),
+      imported('f1', TransactionType.CARD_BILL_PAYMENT, -50_000),
+    ]) {
+      api.stored.set(transaction.id, transaction);
+    }
+    TestBed.configureTestingModule({
+      imports: [Inbox],
+      providers: [
+        provideRouter([]),
+        TransactionsStore,
+        { provide: ITransactionsApi, useValue: api },
+      ],
+    });
+    TestBed.inject(SessionStore).start(new Session('token', new Date('2026-12-01'), ME));
+  });
+
+  it('lista as pendentes e classifica várias despesas de uma vez', async () => {
+    const root = await render();
+    expect(root.textContent).toContain('4 pendentes');
+    expect(root.querySelectorAll('li input[type="checkbox"]')).toHaveLength(4);
+
+    check(root, 'BANCO m1');
+    check(root, 'BANCO m2');
+    await settle();
+    const select = root.querySelector<HTMLSelectElement>(
+      'select[aria-label="Subcategoria para os selecionados"]',
+    )!;
+    const options = [...select.options].map((option) => option.textContent?.trim());
+    expect(options).toContain('Alimentação › Mercado');
+    expect(options).toContain('Mesada › Mesada básica');
+    expect(options).not.toContain('Salário › Salário Davi');
+
+    select.value = 'sub-market';
+    select.dispatchEvent(new Event('change'));
+    await settle();
+    root.querySelector<HTMLButtonElement>('button.btn-primary')!.click();
+    await settle();
+
+    expect(api.batches).toEqual([
+      {
+        transactions: [
+          { id: 'm1', updatedAt: 'v-m1' },
+          { id: 'm2', updatedAt: 'v-m2' },
+        ],
+        subcategoryId: 'sub-market',
+      },
+    ]);
+    expect(root.textContent).toContain('2 lançamentos revisados.');
+  });
+
+  it('não mistura tipos no lote; confirma os que não levam itens', async () => {
+    const root = await render();
+    check(root, 'BANCO m1');
+    check(root, 'BANCO p1');
+    await settle();
+    expect(root.textContent).toContain('selecione só despesas, só receitas ou só os outros tipos');
+
+    check(root, 'BANCO m1');
+    check(root, 'BANCO p1');
+    check(root, 'BANCO f1');
+    await settle();
+    const confirm = [...root.querySelectorAll('button')].find(
+      (button) => button.textContent?.trim() === 'Confirmar tipo e revisar',
+    )!;
+    confirm.click();
+    await settle();
+    expect(api.batches).toEqual([
+      { transactions: [{ id: 'f1', updatedAt: 'v-f1' }], subcategoryId: null },
+    ]);
+  });
+});

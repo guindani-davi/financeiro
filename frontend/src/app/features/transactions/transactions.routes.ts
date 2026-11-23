@@ -21,6 +21,17 @@ export const TRANSACTIONS_ROUTES: Routes = [
           import('./pages/transaction-form/transaction-form').then((m) => m.TransactionForm),
       },
       {
+        path: 'inbox',
+        title: 'A revisar · Financeiro',
+        loadComponent: () => import('./pages/inbox/inbox').then((m) => m.Inbox),
+      },
+      {
+        path: ':transactionId/review',
+        title: 'Revisar lançamento · Financeiro',
+        loadComponent: () =>
+          import('./pages/transaction-review/transaction-review').then((m) => m.TransactionReview),
+      },
+      {
         path: 'transfers/new',
         title: 'Nova transferência · Financeiro',
         loadComponent: () =>

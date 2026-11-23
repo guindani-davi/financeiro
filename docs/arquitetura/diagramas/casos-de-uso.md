@@ -411,10 +411,12 @@ Falta conferir os bancos da Josy (Itaú, Santander, Mercado Pago). Se algum vier
 
 ### UC-23 Revisar caixa de entrada
 
-- Lista das transações importadas pendentes de revisão, das contas do usuário, mais recentes primeiro.
-- Para cada uma: confirmar ou ajustar tipo, itens (com a mesma tela do lançamento manual), competência e descrição; aceitar uma sugestão de casamento (UC-25); anexar comprovante.
-- **Em lote**: selecionar várias e aplicar a mesma subcategoria.
-- "Criar regra a partir desta transação" (UC-24) já preenche as condições.
+- **A revisar** (`/transactions/inbox`): as importadas com `review_status = pending` das contas do usuário, de todos os meses, mais recentes primeiro. O Início avisa quantas esperam e Lançamentos tem o atalho.
+- **Revisar uma** (`/transactions/:id/review`, `POST /api/transactions/:id/review`): conta, data e valor são do banco e ficam travados (G12). A pessoa confirma o tipo (despesa só para saída, receita só para entrada; fatura, aplicação, resgate e estorno nos dois sentidos), divide em itens quando é despesa/receita, ajusta competência e descrição e anexa comprovante. A mesma tela reedita uma importada já revisada. Só o dono da conta revisa; para o outro, a tela é só leitura.
+- **Em lote** (`POST /api/transactions/review-batch`): várias despesas (ou receitas) recebem a mesma subcategoria, com um item do valor inteiro; ou confirma-se o tipo das que não levam itens. Tudo é validado antes de gravar a primeira.
+- Importada não é editada pela rota comum nem excluída (`IMPORTED_TRANSACTION_LOCKED`): o saldo deixaria de bater com o banco.
+- **Painel**: despesas e receitas importadas ainda sem itens entram no total do mês como "A classificar" (as do outro, "A classificar — {nome}", só com o total).
+- Ainda por vir: sugestão de casamento (UC-25, PR 6) e "Criar regra a partir desta transação" (UC-24, PR 5).
 
 ### UC-24 Gerenciar regras
 

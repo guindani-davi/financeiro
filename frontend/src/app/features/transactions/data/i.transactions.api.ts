@@ -7,6 +7,9 @@ import type {
   CreateTransferBody,
   ListTransactionsQuery,
   PaginatedResponse,
+  ReviewBatchBody,
+  ReviewBatchResponse,
+  ReviewTransactionBody,
   SafeUser,
   Transaction,
   Transfer,
@@ -27,6 +30,13 @@ export abstract class ITransactionsApi {
     id: Transaction['id'],
     body: UpdateTransactionBody,
   ): Observable<Transaction>;
+
+  public abstract review(
+    id: Transaction['id'],
+    body: ReviewTransactionBody,
+  ): Observable<Transaction>;
+
+  public abstract reviewBatch(body: ReviewBatchBody): Observable<ReviewBatchResponse>;
 
   public abstract archive(
     id: Transaction['id'],

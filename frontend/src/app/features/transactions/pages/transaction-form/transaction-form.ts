@@ -8,6 +8,7 @@ import {
   type ManualTransactionType,
   Money,
   type Transaction,
+  TransactionSource,
   TransactionType,
 } from '@financeiro/shared';
 import { ApiError, errorMessageOf } from '../../../../core/http/api-error';
@@ -23,7 +24,7 @@ import {
   type TransactionFormModel,
   transactionToForm,
 } from '../../forms/transaction.form';
-import { EDITABLE_TRANSACTION_TYPES, TRANSACTION_TYPE_LABELS } from '../../transaction-labels';
+import { TRANSACTION_TYPE_LABELS } from '../../transaction-labels';
 import { TransactionsStore } from '../../state/transactions.store';
 import { TransactionAttachments } from './transaction-attachments';
 
@@ -80,9 +81,6 @@ export class TransactionForm {
     if (!original) return null;
     if (original.type === TransactionType.TRANSFER) {
       return 'Esta é uma ponta de transferência: edite pela tela da transferência.';
-    }
-    if (!EDITABLE_TRANSACTION_TYPES.has(original.type)) {
-      return `Este lançamento veio do banco como "${TRANSACTION_TYPE_LABELS[original.type]}". A revisão dele chega com a caixa de entrada.`;
     }
     const owner = this.store.account(original.accountId)?.ownerId;
     if (owner && owner !== this.session.currentUser()?.id) {
@@ -207,6 +205,11 @@ export class TransactionForm {
   private async load(id: string): Promise<void> {
     try {
       const transaction = await this.store.get(id);
+      if (transaction.source === TransactionSource.OPEN_FINANCE) {
+        // Veio do banco: conta, data e valor não mudam; a tela é a da revisão (UC-23).
+        await this.router.navigate(['/transactions', id, 'review'], { replaceUrl: true });
+        return;
+      }
       this.original.set(transaction);
       this.autoMonth = null;
       this.model.set(transactionToForm(transaction));

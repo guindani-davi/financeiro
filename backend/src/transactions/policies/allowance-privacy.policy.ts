@@ -104,6 +104,7 @@ export class AllowancePrivacyPolicy {
           totalCents: 0,
           subcategories: [],
           isPrivateSummary: true,
+          isUnclassified: false,
         };
         summary.totalCents += row.totalCents;
         summaries.set(row.ownerId, summary);
@@ -116,6 +117,7 @@ export class AllowancePrivacyPolicy {
         totalCents: 0,
         subcategories: [],
         isPrivateSummary: false,
+        isUnclassified: false,
         order: row.categoryOrder,
       };
       category.totalCents += row.totalCents;
