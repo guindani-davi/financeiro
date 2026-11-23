@@ -340,10 +340,104 @@ flowchart LR
 | UC-14 | Registrar transferência entre contas | 1 | [tx-transferencia](sequencia/tx-transferencia.md) |
 | UC-15 | Anexar comprovante | 1 | [tx-anexo](sequencia/tx-anexo.md) |
 | UC-16, UC-17 | Consultar transações (com privacidade da mesada) | 1 | [tx-listar-com-privacidade](sequencia/tx-listar-com-privacidade.md) |
-| UC-18 | Gerenciar faturas e parcelamentos | 2 | a fazer no início da fase 2 (depende dos cartões) |
+| UC-18 | Gerenciar faturas e parcelamentos | 2 | — (regras na fase 2, abaixo) |
 | UC-60 | Ver painel do mês (versão simples) | 1 | [painel-do-mes](sequencia/painel-do-mes.md) |
-| UC-20 a UC-26 | Open Finance | 2 | a fazer no início da fase 2 |
+| UC-20 | Conectar conta via Open Finance | 2 | [of-conectar](sequencia/of-conectar.md) |
+| UC-21, UC-22 | Sincronizar transações e aplicar regras | 2 | [of-sincronizar](sequencia/of-sincronizar.md) |
+| UC-23 a UC-26 | Revisar, regras, casamentos e log | 2 | — (seguem o fluxo padrão; regras abaixo) |
 | UC-30 a UC-38 | Planejamento | 3 | a fazer no início da fase 3 |
 | UC-40 a UC-46 | Terceiros e benefícios | 4 | a fazer no início da fase 4 |
 | UC-50 a UC-56 | Patrimônio | 5 | a fazer no início da fase 5 |
 | UC-61 a UC-64 (e UC-60 completo) | Relatórios e configurações | 6 | a fazer no início da fase 6 |
+
+## Fase 2 — especificação dos casos de uso
+
+> Escrita no início da fase 2 (2026-11-23), depois da inspeção dos dados reais do Meu Pluggy ([guia](../../guias/pluggy-inspecao.md)). Tabelas e funções em [04, seção 16](../04-banco-de-dados.md#16-fase-2-open-finance).
+
+### O que a inspeção mostrou (Nubank e Itaú do Davi, 90 dias)
+
+| Tema | Resultado |
+|---|---|
+| Transações | `GET /v2/transactions` com cursor (o `GET /transactions` antigo responde **410** para aplicações novas). Tudo veio numa página só (até ~300 em 90 dias) |
+| Sinal | Conta corrente: entrada `+`, saída `−` (igual ao app). **Cartão: compra `+`, pagamento e estorno `−`** (o contrário do app) |
+| Pendentes | 64 de 304 transações vieram `PENDING`; o resto, `POSTED` |
+| Parcelas | `creditCardMetadata`: número e total de parcelas, data da compra, `billId` (fatura já fechada) ou `billForecastDate` (prevista). Cada parcela é uma transação |
+| Faturas | `GET /bills` funciona: fechamento, vencimento, total, mínimo e pagamentos feitos |
+| Classificação do banco | `category`/`categoryId` em 100% das transações; `operationType` (`PIX`, `PAGAMENTO_FATURA`, `RESGATE_APLIC_FINANCEIRA`, `RENDIMENTO_APLIC_FINANCEIRA`, `ESTORNO`, `TED`, `BOLETO`...) |
+| Pix | Documento da contraparte em ~70% dos Pix; nome raramente |
+| Caixinhas | Vêm em `GET /investments` como CDB (saldo, aplicado, impostos); aplicações e resgates aparecem no extrato da conta |
+| Descrição | `description` é igual a `descriptionRaw`: o provedor não limpa o texto |
+| Conector | Sempre "MeuPluggy": a API não diz o banco. A instituição é escolhida no cadastro da conexão |
+| Consentimento | Expira em 1 ano (`consentExpiresAt`) |
+
+Falta conferir os bancos da Josy (Itaú, Santander, Mercado Pago). Se algum vier diferente (ex.: sinal do cartão), o mapeamento ganha uma exceção por instituição; o modelo não muda.
+
+### Regras gerais da fase 2
+
+| # | Regra |
+|---|---|
+| G8 | **Cada um com as suas credenciais.** Davi e Josy cadastram, cada um, o Client ID e o Client Secret da própria aplicação Pluggy e os `itemId`s das próprias conexões. O secret fica cifrado (AES-256-GCM) e nunca volta para a tela. Ninguém vê nem usa as credenciais do outro |
+| G9 | **Importa só contas vinculadas.** Cada conta do Pluggy é ligada a uma conta do app (existente ou nova) do mesmo dono. Conta não vinculada é ignorada |
+| G10 | **Importa a partir do saldo inicial.** Só entram transações com data a partir do `opening_balance_date` da conta, para o saldo do app continuar sendo saldo inicial + transações. A sincronização compara o saldo do app com o do banco e avisa quando diverge |
+| G11 | **Idempotente.** A chave é `(source, external_id)`: rodar a sincronização de novo não duplica nada |
+| G12 | **O que veio do banco não se apaga.** Descrição, categoria e dados originais ficam imutáveis; os ajustes vão para campos próprios. Pendente que some do banco vira `canceled` (some das listas e do saldo, fica no histórico) |
+| G13 | **A caixa de entrada é do dono.** Uma transação importada e ainda não revisada só aparece para o dono da conta (ela ainda não tem itens, e poderia ser mesada). O saldo da conta já a inclui |
+| G14 | **Sinal do app.** No cartão, o valor do Pluggy é invertido na importação: compra vira negativa, pagamento e estorno viram positivos |
+
+### UC-20 Conectar conta via Open Finance
+
+- **Credenciais** (Configurações › Open Finance): Client ID e Client Secret. O app testa na hora (`POST /auth`) e só grava se funcionarem. Trocar o secret é cadastrar de novo.
+- **Conexão**: `itemId` copiado do painel do Pluggy (a API do uso pessoal não lista os itens) + a instituição. O app lê o item e mostra status e validade do consentimento.
+- **Vincular contas**: o app lista as contas do Pluggy daquela conexão (tipo, final do número) e, para cada uma, a pessoa escolhe "vincular a uma conta existente" (só as dela, do mesmo tipo) ou "criar conta nova" (com o saldo do banco como saldo inicial, na data de hoje). Pode deixar de fora.
+- **Consentimento vencido ou erro**: a conexão fica em erro, o app avisa no Início e indica refazer a autorização no painel do Pluggy. Se o `itemId` mudar, a pessoa atualiza o cadastro; as contas vinculadas continuam.
+
+### UC-21 Sincronizar transações
+
+- **Quando**: cron diário da Vercel (de manhã, depois da atualização automática do Meu Pluggy), botão "Sincronizar agora" por conexão (relê o Pluggy; não força o banco a atualizar) e, se funcionar no plano gratuito, o webhook `item/updated`.
+- **O quê**: para cada conexão ativa de cada usuário, lê o item, as contas vinculadas, as transações desde a última sincronização menos 10 dias (ou desde o saldo inicial, na primeira) e as faturas dos cartões.
+- **Gravação**: upsert por `external_id`. Transação nova entra `review_status = pending`, já com o tipo sugerido (UC-22) e sem itens. Transação já revisada nunca é reclassificada pela sincronização; só o status do banco (`pending` → `posted`) e o valor de um pendente podem mudar.
+- **Pendentes que sumiram** da janela consultada viram `canceled`.
+- **Log** (`sync_runs`): início, fim, contagens (novas, atualizadas, canceladas) e erro. Visível em Configurações › Open Finance.
+
+### UC-22 Aplicar regras automáticas
+
+- Na importação, cada transação nova recebe um **tipo sugerido** pelo `operationType` e pela conta:
+  - `PAGAMENTO_FATURA` na conta corrente e o crédito correspondente no cartão → pagamento de fatura;
+  - `RESGATE_APLIC_FINANCEIRA` e aplicações → movimento de investimento;
+  - `RENDIMENTO_APLIC_FINANCEIRA` → receita (Outras receitas › Rendimentos);
+  - `ESTORNO` → estorno;
+  - o resto: despesa ou receita pelo sinal.
+- Depois, as **regras do usuário** (UC-24), em ordem de prioridade: a primeira que casar define subcategoria e, se a regra mandar, marca como revisada.
+
+### UC-23 Revisar caixa de entrada
+
+- Lista das transações importadas pendentes de revisão, das contas do usuário, mais recentes primeiro.
+- Para cada uma: confirmar ou ajustar tipo, itens (com a mesma tela do lançamento manual), competência e descrição; aceitar uma sugestão de casamento (UC-25); anexar comprovante.
+- **Em lote**: selecionar várias e aplicar a mesma subcategoria.
+- "Criar regra a partir desta transação" (UC-24) já preenche as condições.
+
+### UC-24 Gerenciar regras
+
+- Regra = condições + ações + prioridade + ativa.
+- **Condições** (todas precisam casar): conta, texto na descrição (contém), categoria do Pluggy, documento da contraparte do Pix, faixa de valor, entrada ou saída.
+- **Ações**: tipo, subcategoria (vira o item único da transação) e "marcar como revisada".
+- Regras são do casal (as duas pessoas veem e editam), mas uma regra que leva a uma subcategoria privada só vale para as contas de quem a criou.
+
+### UC-25 Casar transferências e faturas
+
+- **Transferência entre contas do casal**: uma saída e uma entrada de mesmo valor, em contas conectadas diferentes, com até 2 dias de diferença → sugestão de transferência. Aceita, as duas pontas viram uma transferência (UC-14).
+- **Pagamento de fatura**: `PAGAMENTO_FATURA` na conta corrente e o crédito "Credit card payment" no cartão, de mesmo valor → sugestão de pagamento de fatura, ligado à fatura (UC-18).
+- **Lançamento manual equivalente**: transação manual sem `external_id` na mesma conta, mesmo valor, até 3 dias de diferença → sugestão de casar (a manual é substituída pela importada, herdando itens e anexos).
+- Tudo é **sugestão**; vira automático só se uma regra mandar.
+
+### UC-26 Ver log de sincronização
+
+- Por conexão: status, última sincronização, validade do consentimento e as últimas execuções com as contagens e o erro (em pt-BR).
+- Saldo do app × saldo do banco por conta vinculada, com o aviso de divergência (G10).
+
+### UC-18 Gerenciar faturas e parcelamentos
+
+- **Faturas** vêm do Pluggy (`/bills`): competência = mês do vencimento, fechamento, vencimento, total, mínimo, pagamentos. Status no app: aberta, fechada, paga (pela soma dos pagamentos ligados).
+- **Competência das compras no cartão** = competência da fatura em que caem (`billId` ou `billForecastDate`), não a data da compra.
+- **Parcelamentos**: parcelas com o mesmo cartão, data da compra, descrição e total de parcelas formam uma **compra parcelada** (valor total, nº de parcelas). A tela mostra "parcela 3/10" e o **saldo futuro comprometido** por cartão.
+- **Pagamento da fatura**: tipo `card_bill_payment` nas duas pontas (sai da conta corrente, reduz a dívida do cartão), ligado à fatura. Não conta como despesa: as despesas são as compras.
