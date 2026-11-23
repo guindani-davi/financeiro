@@ -117,6 +117,7 @@ updated_by  uuid        not null references public.users (id)
 - Um trigger `before update` impede mudar `id`, `created_at` e `created_by` (seção 6.3).
 - Exceções:
   - `users.created_by`/`updated_by` aceitam `NULL` para o cadastro inicial feito por script.
+  - `institutions`, `categories` e `subcategories` também aceitam `NULL`, só nas linhas da carga inicial por migration (14.6).
   - Os jobs (sync do Open Finance, lembretes) gravam com o usuário dono do dado (ex.: o dono da conexão), nunca com `NULL`.
   - `audit_logs` não tem colunas de auditoria (ele **é** a auditoria).
 
@@ -333,7 +334,7 @@ grant  execute on function public.create_transaction_with_items to service_role;
 | Usuários, contas e transações de teste | `supabase/seed.sql` | Só local. Senha de teste com o pepper de desenvolvimento. Nunca vai para produção (`db push` não roda o seed) |
 | Instituições (Nubank, Itaú, Santander, Mercado Pago, Caju, Caixa) | migration com `insert` | Dado de referência, igual em todos os ambientes |
 | Os dois usuários reais | script do back-end (`npm run user:create -w backend`), rodado uma vez | A senha não pode ficar em arquivo versionado |
-| Categorias iniciais | tela do app (ou um script de carga opcional) | São do casal e totalmente editáveis (P4) |
+| Categorias iniciais | migration com `insert` (14.2) | São do casal, iguais para os dois e editáveis depois pela tela (P4) |
 
 ## 10. Testes do banco (pgTAP)
 
@@ -351,7 +352,7 @@ As consultas de segurança usam o catálogo (`pg_tables`, `has_table_privilege`,
 ## 11. Storage
 
 - Um bucket **privado**, `attachments`, declarado no `config.toml` (local) e criado por migration (`20261117170000_create_attachments_bucket.sql`), testado no `003_storage.test.sql`.
-- Limite de tamanho (10 MB) e tipos permitidos (PDF, JPG, PNG, HEIC) configurados no bucket **e** validados no back-end.
+- Limite de tamanho e tipos permitidos (PDF, JPG, PNG, HEIC) configurados no bucket **e** validados no back-end. O limite cai de 10 MB para **4 MB** na fase 1: o envio passa pela API, e uma função da Vercel aceita no máximo 4,5 MB de corpo (14.2).
 - Caminho: `<entidade>/<aaaa>/<mm>/<uuid>.<ext>`. O nome original do arquivo fica só em `attachments.file_name`, nunca no caminho.
 - Download só por URL assinada de curta duração (5 min), gerada pelo back-end depois de checar a permissão (inclusive P2).
 - Arquivo de anexo arquivado continua no bucket (histórico).
@@ -434,6 +435,81 @@ O backup diário também acessa o banco todo dia, o que evita a **pausa por inat
 5. Projeto novo: atualizar `SUPABASE_URL` e `SUPABASE_SECRET_KEY` na Vercel e `SUPABASE_PROJECT_REF`/`SUPABASE_DB_PASSWORD` no GitHub, e reimplantar.
 6. Conferir os saldos de cada conta no app contra os bancos. O que aconteceu entre o backup e o incidente volta pela reimportação do Open Finance e pelos ajustes manuais refeitos.
 
-## 14. Pendências deste documento
+## 14. Fase 1: contas, categorias e transações
+
+> Escrito no início da fase 1 (2026-11-22). Casos de uso e regras em [casos de uso, fase 1](diagramas/casos-de-uso.md#fase-1--especificação-dos-casos-de-uso).
+
+### 14.1 Princípio: cada fase cria só o que usa
+
+As tabelas nascem com as colunas que a fase usa. As colunas das fases seguintes entram nas migrations delas. Exemplos: `accounts.source`/`connection_id`/`external_id` e `transactions.source`/`external_id`/`bank_status`/`review_status` na fase 2; `card_bill_id` e parcelas na fase 2; rateio na fase 4. O [ER](diagramas/modelo-de-dados.md) continua mostrando o modelo completo.
+
+### 14.2 Migrations (uma por PR da fase)
+
+| PR | Migration | Conteúdo |
+|---|---|---|
+| 2 | `create_institutions_and_accounts` | `institutions` (+ carga das seis instituições), `account_type`, `accounts`, `get_account_balances()` |
+| 3 | `create_categories` | `category_kind`, `categories`, `subcategories` (+ carga inicial das duas árvores), `reclassify_subcategory_items()` |
+| 4 | `create_transactions` | `transaction_type`, `transactions`, `transaction_items`, triggers de integridade, `create_transaction_with_items()`, `update_transaction_with_items()`, `archive_transaction()`, `list_transactions()` |
+| 5 | `create_transfer_functions` | `create_transfer()`, `update_transfer()`, `archive_transfer()` |
+| 6 | `create_attachments` | `attachments`; limite do bucket passa de 10 MB para 4 MB |
+| 7 | `create_dashboard_functions` | `get_month_totals()` |
+
+### 14.3 Tabelas
+
+Todas com as colunas de auditoria (4.3), RLS, grants mínimos e `private.enable_auditing` (seção 5).
+
+| Tabela | Colunas | Restrições |
+|---|---|---|
+| `institutions` | `name`, `archived_at` | nome 1–60; único `lower(name)` entre ativas |
+| `accounts` | `owner_id` (null = casal), `institution_id`, `type`, `nickname`, `opening_balance_cents`, `opening_balance_date`, `archived_at` | apelido 1–60; único `(owner_id, lower(nickname)) nulls not distinct` entre ativas |
+| `categories` | `kind` (`expense`/`income`), `name`, `sort_order`, `archived_at` | nome 1–40; único `(kind, lower(name))` entre ativas |
+| `subcategories` | `category_id`, `name`, `is_private`, `is_essential`, `sort_order`, `archived_at` | nome 1–40; único `(category_id, lower(name))` entre ativas |
+| `transactions` | `account_id`, `transaction_date`, `reference_month`, `amount_cents`, `type`, `original_description`, `description`, `transfer_id`, `archived_at` | `amount_cents <> 0`; sinal por tipo (despesa < 0, receita > 0); `transfer_id` preenchido **se e só se** `type = 'transfer'`; `reference_month` no dia 1; descrições até 200 |
+| `transaction_items` | `transaction_id`, `subcategory_id`, `amount_cents`, `notes` | `amount_cents > 0`; notas até 500. Sem `archived_at`: apagável (6.4) |
+| `attachments` | `transaction_id`, `storage_path`, `file_name`, `mime_type`, `size_bytes`, `archived_at` | `storage_path` único; `mime_type` na lista permitida; `size_bytes` entre 1 e 4 MB; nome até 200 |
+
+Índices além das FKs: `transactions (account_id, transaction_date desc)`, `transactions (reference_month)`, `transactions (transfer_id) where transfer_id is not null`.
+
+### 14.4 Integridade que o banco garante (triggers de restrição)
+
+Regras que envolvem mais de uma linha não cabem em `CHECK`. Elas ficam num **trigger de restrição adiado** (`constraint trigger ... deferrable initially deferred`), que roda no fim da transação do banco, depois de todos os inserts da função. Assim valem também para uma escrita que fuja das funções RPC:
+
+| Chave do erro (`P0001`) | Regra |
+|---|---|
+| `TRANSACTION_ITEMS_SUM_MISMATCH` | despesa/receita: soma dos itens = `abs(amount_cents)`, com pelo menos um item |
+| `TRANSACTION_ITEMS_NOT_ALLOWED` | transferência/ajuste: nenhum item |
+| `SUBCATEGORY_KIND_MISMATCH` | o tipo da categoria do item combina com o da transação |
+| `PRIVATE_ITEM_ON_SHARED_ACCOUNT` | item em subcategoria privada só em conta com dono |
+| `TRANSFER_LEGS_INVALID` | um `transfer_id` ativo tem exatamente duas pontas, em contas diferentes, com valores opostos, mesma data e competência |
+
+As regras de **negócio** (quem pode alterar, conta arquivada, data antes do saldo inicial, subcategoria arquivada) ficam no service, como manda o princípio 4. O banco cuida só do que deixaria os dados incoerentes.
+
+### 14.5 Funções SQL
+
+Todas `security invoker`, `set search_path = ''`, `execute` só para `service_role`, com teste pgTAP de caminho feliz e de atomicidade (seção 10).
+
+| Função | Faz |
+|---|---|
+| `get_account_balances()` | saldo inicial + soma das transações ativas, por conta |
+| `reclassify_subcategory_items(p_from, p_to, p_owner_id, p_audit)` | move os itens de uma subcategoria para outra (só de contas do `p_owner_id`, quando informado) e devolve quantos moveu |
+| `create_transaction_with_items(p_transaction, p_items)` | insere transação e itens |
+| `update_transaction_with_items(p_transaction, p_items, p_expected_updated_at)` | atualiza só se `updated_at` bater, troca os itens; devolve `false` em conflito |
+| `archive_transaction(p_id, p_expected_updated_at, p_audit)` | arquiva (não usada para transferências) |
+| `list_transactions(p_viewer_id, p_filters, p_page, p_limit)` | página + total, já sem as transações do outro que só têm itens privados (UC-17) |
+| `create_transfer` / `update_transfer` / `archive_transfer` | as duas pontas juntas |
+| `get_month_totals(p_reference_month)` | totais por tipo, categoria, subcategoria, privacidade e dono da conta |
+
+### 14.6 Exceção às colunas de auditoria: dados de referência
+
+As cargas iniciais por migration (instituições e categorias) rodam antes de existir qualquer usuário (no banco local, o `seed.sql` roda depois das migrations). Por isso `created_by`/`updated_by` aceitam `NULL` em `institutions`, `categories` e `subcategories`, como já acontece em `users`. O back-end continua preenchendo sempre; `NULL` só aparece nas linhas da carga.
+
+### 14.7 Testes pgTAP novos
+
+- `001_security` e `002_audit` cobrem as tabelas novas sozinhos (leem o catálogo).
+- `004_constraints_core`: sinais por tipo, `transfer_id` só em transferência, unicidade parcial dos nomes.
+- `101_transactions`: cada regra da 14.4 com a chave de erro esperada; atomicidade (item inválido não deixa a transação gravada).
+- `102_transfers`, `103_reclassify`, `104_list_transactions` (privacidade: o outro não vê transação só de mesada; vê a mista; filtro por subcategoria privada), `105_month_totals`.
+
+## 15. Pendências deste documento
 
 - [x] Validado na fase 0: o bucket `attachments` foi criado pela migration em produção (privado, 10 MB, PDF/JPEG/PNG/HEIC); o projeto roda Postgres 17; o `db dump` funciona no backup diário.

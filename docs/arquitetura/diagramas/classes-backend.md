@@ -336,3 +336,80 @@ classDiagram
         +equals(other) boolean
     }
 ```
+
+## 5. Transações (fase 1)
+
+Os demais módulos da fase 1 (`institutions`, `accounts`, `categories`, `transfers`, `attachments`, `dashboard`) seguem o padrão da seção 1. Aqui está o núcleo: transações, itens e as duas policies.
+
+```mermaid
+classDiagram
+    direction LR
+
+    class TransactionsController {
+        +list(query, ctx) PaginatedResponse~TransactionSummary~
+        +findById(id, ctx) TransactionDetail
+        +create(body, ctx) TransactionDetail
+        +update(id, body, ctx) TransactionDetail
+        +archive(id, updatedAt, ctx) void
+    }
+    class ITransactionsService {
+        <<abstract>>
+        +list(query, ctx)*
+        +findVisible(id, ctx)*
+        +create(body, ctx)*
+        +update(id, body, ctx)*
+        +archive(id, updatedAt, ctx)*
+        +assertCanEdit(id, ctx)*
+    }
+    class TransactionsService
+    class ITransactionsRepository {
+        <<abstract>>
+        +list(filters, viewerId, page, limit)* Page~Transaction~
+        +findById(id)* Promise~Transaction | null~
+        +createWithItems(transaction, items)* Transaction
+        +updateWithItems(transaction, items, expectedUpdatedAt)* Transaction
+        +archive(id, expectedUpdatedAt, audit)* void
+    }
+    class TransactionsRepository
+    class AllowancePrivacyPolicy {
+        +isVisible(transaction, viewerId) boolean
+        +redact(transaction, viewerId) Transaction
+        +summarize(monthTotals, viewerId) MonthTotals
+    }
+    class TransactionWritePolicy {
+        +assertCanWrite(account, type, viewerId) void
+    }
+    class Transaction {
+        <<shared model>>
+        +id
+        +accountId
+        +type
+        +transactionDate
+        +referenceMonth
+        +amount Money
+        +description
+        +transferId
+        +items TransactionItem[]
+        +updatedAt
+    }
+    class TransactionItem {
+        <<shared model>>
+        +id
+        +subcategoryId
+        +amount Money
+        +notes
+    }
+
+    TransactionsController ..> ITransactionsService
+    ITransactionsService <|-- TransactionsService
+    TransactionsService ..> ITransactionsRepository
+    TransactionsService ..> IAccountsService
+    TransactionsService ..> ICategoriesService
+    TransactionsService ..> AllowancePrivacyPolicy
+    TransactionsService ..> TransactionWritePolicy
+    ITransactionsRepository <|-- TransactionsRepository
+    TransactionsRepository ..> IDatabaseClient : rpc
+    Transaction "1" *-- "0..*" TransactionItem
+```
+
+Exceções de domínio novas: `TransactionItemsSumMismatchException`, `TransactionItemsNotAllowedException`, `SubcategoryKindMismatchException`, `PrivateItemOnSharedAccountException`, `TransferLegsInvalidException` (mapeadas das chaves `P0001`), `AccountArchivedException`, `SubcategoryArchivedException`, `TransactionBeforeOpeningBalanceException`, `TransactionWriteForbiddenException` (403) e `UnsupportedAttachmentTypeException`.

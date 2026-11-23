@@ -11,3 +11,8 @@ Um diagrama por funcionalidade (caso de uso com fluxo não trivial). Os IDs vêm
 | [Sair](auth-logout.md) | UC-03 | 0 |
 | [Redefinição de senha](auth-password-reset.md) | UC-04, UC-05 | 0 |
 | [Backup e teste de restauração](job-backup.md) | — (GitHub Actions) | 0 |
+| [Lançar transação manual com itens](tx-lancar-com-itens.md) | UC-12, UC-13 | 1 |
+| [Registrar transferência](tx-transferencia.md) | UC-14 | 1 |
+| [Anexar e baixar comprovante](tx-anexo.md) | UC-15 | 1 |
+| [Consultar transações com privacidade](tx-listar-com-privacidade.md) | UC-16, UC-17 | 1 |
+| [Painel do mês (simples)](painel-do-mes.md) | UC-60 | 1 |
