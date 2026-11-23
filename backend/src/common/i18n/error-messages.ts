@@ -53,6 +53,10 @@ export const ERROR_MESSAGES: Readonly<Record<DomainExceptionCode, MessageBuilder
     'Escolha contas diferentes para a origem e o destino.',
   [DomainExceptionCode.TRANSFER_LEGS_INVALID]: () =>
     'As duas pontas da transferência ficaram inconsistentes. Recarregue e tente de novo.',
+  [DomainExceptionCode.ATTACHMENT_TYPE_NOT_ALLOWED]: () =>
+    'Envie um PDF ou uma imagem (JPG, PNG ou HEIC).',
+  [DomainExceptionCode.ATTACHMENT_TOO_LARGE]: () =>
+    'O arquivo passa de 4 MB. Reduza a foto ou envie um PDF menor.',
   [DomainExceptionCode.DATABASE_ERROR]: () =>
     'Não foi possível concluir a operação. Tente de novo.',
   [DomainExceptionCode.INTERNAL_ERROR]: () => 'Ocorreu um erro inesperado. Tente de novo.',

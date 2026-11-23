@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { APP_FILTER, APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core';
 import { AccountsModule } from './accounts/accounts.module.js';
+import { AttachmentsModule } from './attachments/attachments.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { CategoriesModule } from './categories/categories.module.js';
 import { ClockModule } from './clock/clock.module.js';
@@ -16,6 +17,7 @@ import { EmailModule } from './email/email.module.js';
 import { HealthModule } from './health/health.module.js';
 import { IdsModule } from './ids/ids.module.js';
 import { InstitutionsModule } from './institutions/institutions.module.js';
+import { StorageModule } from './storage/storage.module.js';
 import { TransactionsModule } from './transactions/transactions.module.js';
 import { TransfersModule } from './transfers/transfers.module.js';
 import { UsersModule } from './users/users.module.js';
@@ -35,6 +37,7 @@ import { UsersModule } from './users/users.module.js';
     DatabaseModule,
     CryptoModule,
     EmailModule,
+    StorageModule,
     HealthModule,
     UsersModule,
     AuthModule,
@@ -43,6 +46,7 @@ import { UsersModule } from './users/users.module.js';
     CategoriesModule,
     TransactionsModule,
     TransfersModule,
+    AttachmentsModule,
   ],
   providers: [
     { provide: APP_PIPE, useFactory: createValidationPipe },

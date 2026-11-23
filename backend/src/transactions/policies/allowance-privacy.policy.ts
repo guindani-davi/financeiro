@@ -48,6 +48,17 @@ export class AllowancePrivacyPolicy {
     );
   }
 
+  /**
+   * Comprovantes mostram a compra inteira: quem não é o dono da conta só os vê se a transação
+   * não tiver nenhum item privado (UC-15).
+   */
+  public canSeeAttachments(record: TransactionRecord, viewerId: string): boolean {
+    return (
+      this.isOwnerOrShared(record, viewerId) ||
+      record.transaction.items.every((item) => !item.isPrivate)
+    );
+  }
+
   private isOwnerOrShared(record: TransactionRecord, viewerId: string): boolean {
     return record.accountOwnerId === null || record.accountOwnerId === viewerId;
   }

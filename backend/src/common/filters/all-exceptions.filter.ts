@@ -52,6 +52,8 @@ export class AllExceptionsFilter implements ExceptionFilter {
       [DomainExceptionCode.TRANSACTION_WRITE_FORBIDDEN]: HttpStatus.FORBIDDEN,
       [DomainExceptionCode.TRANSFER_SAME_ACCOUNT]: HttpStatus.UNPROCESSABLE_ENTITY,
       [DomainExceptionCode.TRANSFER_LEGS_INVALID]: HttpStatus.UNPROCESSABLE_ENTITY,
+      [DomainExceptionCode.ATTACHMENT_TYPE_NOT_ALLOWED]: HttpStatus.UNPROCESSABLE_ENTITY,
+      [DomainExceptionCode.ATTACHMENT_TOO_LARGE]: HttpStatus.PAYLOAD_TOO_LARGE,
       [DomainExceptionCode.DATABASE_ERROR]: HttpStatus.INTERNAL_SERVER_ERROR,
       [DomainExceptionCode.INTERNAL_ERROR]: HttpStatus.INTERNAL_SERVER_ERROR,
     };
@@ -64,6 +66,8 @@ export class AllExceptionsFilter implements ExceptionFilter {
     [HttpStatus.FORBIDDEN]: DomainExceptionCode.FORBIDDEN,
     [HttpStatus.NOT_FOUND]: DomainExceptionCode.ROUTE_NOT_FOUND,
     [HttpStatus.TOO_MANY_REQUESTS]: DomainExceptionCode.TOO_MANY_LOGIN_ATTEMPTS,
+    // O multer recusa arquivos acima do limite antes de chegar ao controller.
+    [HttpStatus.PAYLOAD_TOO_LARGE]: DomainExceptionCode.ATTACHMENT_TOO_LARGE,
   };
 
   private readonly logger = new Logger(AllExceptionsFilter.name);

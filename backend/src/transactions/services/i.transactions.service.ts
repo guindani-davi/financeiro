@@ -7,7 +7,19 @@ import type {
 } from '@financeiro/shared';
 import type { RequestContext } from '../../auth/models/request-context.js';
 
+/** O que quem pede pode fazer com os comprovantes de uma transação. */
+export interface AttachmentAccess {
+  readonly canSee: boolean;
+  readonly canWrite: boolean;
+}
+
 export abstract class ITransactionsService {
+  /** 404 se a transação não é visível para quem pede. */
+  public abstract getAttachmentAccess(
+    id: Transaction['id'],
+    context: RequestContext,
+  ): Promise<AttachmentAccess>;
+
   /** Lista já com a privacidade da mesada aplicada (UC-16, UC-17). */
   public abstract list(
     query: ListTransactionsQuery,

@@ -16,7 +16,7 @@ select is(
     cross join (values ('anon'), ('authenticated')) as r(role_name)
     cross join (values ('select'), ('insert'), ('update'), ('delete'), ('truncate'), ('references'), ('trigger')) as p(privilege)
     where t.schemaname = 'public'
-      and has_table_privilege(r.role_name, format('public.%I', t.tablename), p.privilege)
+      and has_table_privilege(r.role_name, format('%I.%I', t.schemaname, t.tablename), p.privilege)
   ),
   0,
   'anon e authenticated não têm nenhum privilégio nas tabelas'
@@ -27,7 +27,7 @@ select is(
     select count(*)::int
     from pg_tables t
     where t.schemaname = 'public'
-      and has_table_privilege('service_role', format('public.%I', t.tablename), 'delete')
+      and has_table_privilege('service_role', format('%I.%I', t.schemaname, t.tablename), 'delete')
       and exists (
         select 1 from information_schema.columns c
         where c.table_schema = 'public' and c.table_name = t.tablename and c.column_name = 'archived_at'
