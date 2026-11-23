@@ -1,5 +1,6 @@
 import type {
   Account,
+  CardSummary,
   CreateAccountBody,
   CreateInstitutionBody,
   Institution,
@@ -27,6 +28,9 @@ export abstract class IAccountsApi {
     id: Institution['id'],
     body: UpdateInstitutionBody,
   ): Observable<Institution>;
+
+  /** Faturas e parcelamentos de um cartão (UC-18). */
+  public abstract getCardSummary(id: Account['id']): Observable<CardSummary>;
 
   /** Usuários ativos: as opções de dono de uma conta. */
   public abstract listOwners(): Observable<SafeUser[]>;

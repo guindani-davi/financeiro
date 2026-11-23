@@ -6,7 +6,12 @@ import {
   ReviewStatus,
   TransactionType,
 } from '@financeiro/shared';
-import type { PluggyAccount, PluggyItem, PluggyTransaction } from '../../pluggy/i.pluggy.client.js';
+import type {
+  PluggyAccount,
+  PluggyBill,
+  PluggyItem,
+  PluggyTransaction,
+} from '../../pluggy/i.pluggy.client.js';
 
 /** Status do item do Pluggy que indicam conexão quebrada (pede ação do usuário). */
 const ERROR_STATUSES = new Set(['LOGIN_ERROR', 'OUTDATED', 'WAITING_USER_INPUT']);
@@ -40,6 +45,23 @@ export function connectionStatusOf(item: PluggyItem, now: Date): ConnectionStatu
   return ERROR_STATUSES.has(item.status) ? ConnectionStatus.ERROR : ConnectionStatus.ACTIVE;
 }
 
+/** Parcela de uma compra no cartão, quando o banco informa `n` de `total` (com total > 1). */
+function installmentOf(
+  transaction: PluggyTransaction,
+  isCredit: boolean,
+): Pick<ImportedTransactionRow, 'installment_number' | 'installment_count' | 'purchase_date'> {
+  const number = transaction.installmentNumber;
+  const count = transaction.totalInstallments;
+  if (!isCredit || !number || !count || count < 2 || number < 1 || number > count) {
+    return { installment_number: null, installment_count: null, purchase_date: null };
+  }
+  return {
+    installment_number: number,
+    installment_count: count,
+    purchase_date: pluggyDay(transaction.purchaseDate),
+  };
+}
+
 /** Linha para `upsert_open_finance_transactions` (colunas do banco). */
 export interface ImportedTransactionRow {
   readonly id: string;
@@ -61,6 +83,51 @@ export interface ImportedTransactionRow {
   /** O que as regras decidiram (UC-22); sem regra, `pending` e nenhum item. */
   readonly review_status: ReviewStatus;
   readonly items: readonly { id: string; subcategory_id: string; amount_cents: number }[];
+  readonly bill_external_id: string | null;
+  readonly installment_number: number | null;
+  readonly installment_count: number | null;
+  readonly purchase_date: string | null;
+}
+
+/** Linha para `upsert_card_bills`. */
+export interface CardBillRow {
+  readonly id: string;
+  readonly external_id: string;
+  readonly reference_month: string;
+  readonly closing_date: string | null;
+  readonly due_date: string;
+  readonly total_cents: number;
+  readonly minimum_payment_cents: number | null;
+  readonly paid_cents: number;
+}
+
+function cents(amount: number): number {
+  return Money.parse(amount.toFixed(2))?.toCents() ?? 0;
+}
+
+/** Dia de São Paulo de uma data do Pluggy (ISO com hora ou só `AAAA-MM-DD`); `null` se inválida. */
+function pluggyDay(value: string | null): string | null {
+  if (!value) return null;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+  const instant = new Date(value);
+  return Number.isNaN(instant.getTime()) ? null : dateInSaoPaulo(instant);
+}
+
+/** Fatura do Pluggy → linha do app. Competência = mês do vencimento (UC-18). */
+export function toCardBillRow(bill: PluggyBill, id: string): CardBillRow | null {
+  const dueDate = pluggyDay(bill.dueDate);
+  if (!dueDate) return null;
+  return {
+    id,
+    external_id: bill.id,
+    reference_month: `${dueDate.slice(0, 7)}-01`,
+    closing_date: pluggyDay(bill.closingDate),
+    due_date: dueDate,
+    total_cents: cents(bill.totalAmount),
+    minimum_payment_cents:
+      bill.minimumPaymentAmount === null ? null : cents(bill.minimumPaymentAmount),
+    paid_cents: cents(bill.paidAmount),
+  };
 }
 
 const DESCRIPTION_MAX_LENGTH = 200;
@@ -146,5 +213,7 @@ export function toImportedTransaction(
     operation_type: transaction.operationType,
     review_status: ReviewStatus.PENDING,
     items: [],
+    bill_external_id: isCredit ? transaction.billId : null,
+    ...installmentOf(transaction, isCredit),
   };
 }

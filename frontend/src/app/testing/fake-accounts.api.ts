@@ -1,5 +1,6 @@
 import {
   Account,
+  type CardSummary,
   type CreateAccountBody,
   type CreateInstitutionBody,
   DomainExceptionCode,
@@ -118,6 +119,14 @@ export class FakeAccountsApi extends IAccountsApi {
     );
     this.institutions[index] = updated;
     return of(updated);
+  }
+
+  public cardSummary: CardSummary | null = null;
+
+  public getCardSummary(id: string): Observable<CardSummary> {
+    return of(
+      this.cardSummary ?? { accountId: id, bills: [], installments: [], committedFutureCents: 0 },
+    );
   }
 
   public listOwners(): Observable<SafeUser[]> {

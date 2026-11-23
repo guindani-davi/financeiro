@@ -39,6 +39,8 @@ export const TransactionsMapper = {
       json.reviewStatus,
       json.providerCategory,
       json.counterparty,
+      json.installmentNumber,
+      json.installmentCount,
     );
   },
 

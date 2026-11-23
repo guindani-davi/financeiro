@@ -8,6 +8,7 @@ import {
   dateInSaoPaulo,
   numberSuffix,
   suggestedAccountType,
+  toCardBillRow,
   toImportedTransaction,
 } from './pluggy.mapper.js';
 
@@ -154,5 +155,60 @@ describe('datas', () => {
     expect(addDays('2026-11-30', 1)).toBe('2026-12-01');
     expect(addDays('2026-03-01', -1)).toBe('2026-02-28');
     expect(dateInSaoPaulo(new Date('2026-11-23T02:59:00.000Z'))).toBe('2026-11-22');
+  });
+});
+
+describe('faturas e parcelas do cartão', () => {
+  it('converte a fatura: competência do vencimento, valores em centavos', () => {
+    expect(
+      toCardBillRow(
+        {
+          id: 'bill-1',
+          dueDate: '2026-12-10T03:00:00.000Z',
+          closingDate: '2026-12-03T03:00:00.000Z',
+          totalAmount: 1234.5,
+          minimumPaymentAmount: 185.18,
+          paidAmount: 1234.5,
+        },
+        'id',
+      ),
+    ).toEqual({
+      id: 'id',
+      external_id: 'bill-1',
+      reference_month: '2026-12-01',
+      closing_date: '2026-12-03',
+      due_date: '2026-12-10',
+      total_cents: 123_450,
+      minimum_payment_cents: 18_518,
+      paid_cents: 123_450,
+    });
+  });
+
+  it('guarda fatura e parcela só no cartão', () => {
+    const tx = pluggyTransaction({
+      amount: 100,
+      billId: 'bill-1',
+      installmentNumber: 3,
+      totalInstallments: 10,
+      purchaseDate: '2026-08-10T15:00:00.000Z',
+    });
+    expect(toImportedTransaction(tx, { type: 'CREDIT' }, 'id')).toMatchObject({
+      bill_external_id: 'bill-1',
+      installment_number: 3,
+      installment_count: 10,
+      purchase_date: '2026-08-10',
+    });
+    expect(toImportedTransaction(tx, { type: 'BANK' }, 'id')).toMatchObject({
+      bill_external_id: null,
+      installment_number: null,
+    });
+    // "1 de 1" não é parcelamento.
+    expect(
+      toImportedTransaction(
+        pluggyTransaction({ amount: 50, installmentNumber: 1, totalInstallments: 1 }),
+        { type: 'CREDIT' },
+        'id',
+      )?.installment_count,
+    ).toBeNull();
   });
 });

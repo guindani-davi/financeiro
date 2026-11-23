@@ -23,7 +23,9 @@ import {
   balanceInAppSign,
   connectionStatusOf,
   dateInSaoPaulo,
+  type CardBillRow,
   type ImportedTransactionRow,
+  toCardBillRow,
   toImportedTransaction,
 } from '../../mappers/pluggy.mapper.js';
 import {
@@ -208,6 +210,18 @@ export class OpenFinanceSyncService extends IOpenFinanceSyncService {
       const start = state.oldestPendingDate ? minDate(overlap, state.oldestPendingDate) : overlap;
       windowStart = maxDate(firstDay, start);
     }
+    // Cartão: as faturas antes, para cada compra achar a sua (billId).
+    if (provider.type === 'CREDIT') {
+      const bills = await this.pluggy.listBills(apiKey, provider.id);
+      await this.repository.upsertCardBills(
+        account.id,
+        bills
+          .map((bill) => toCardBillRow(bill, this.idGenerator.generate()))
+          .filter((row): row is CardBillRow => row !== null),
+        { at: this.clock.nowIso(), by: record.userId },
+      );
+    }
+
     if (windowStart > today) {
       return { inserted: 0, updated: 0, canceled: 0 };
     }

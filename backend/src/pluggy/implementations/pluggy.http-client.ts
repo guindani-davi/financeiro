@@ -5,6 +5,7 @@ import { PluggyUnavailableException } from '../exceptions/pluggy-unavailable/plu
 import {
   IPluggyClient,
   type PluggyAccount,
+  type PluggyBill,
   type PluggyItem,
   type PluggyParty,
   type PluggyTransaction,
@@ -18,6 +19,8 @@ const MAX_PAGES = 100;
 type RawObject = Record<string, unknown>;
 
 const text = (value: unknown): string | null => (typeof value === 'string' ? value : null);
+const number = (value: unknown): number | null =>
+  typeof value === 'number' && Number.isFinite(value) ? value : null;
 const object = (value: unknown): RawObject | null =>
   value !== null && typeof value === 'object' ? (value as RawObject) : null;
 
@@ -133,11 +136,44 @@ export class PluggyHttpClient extends IPluggyClient {
           payer: party(paymentData?.['payer']),
           receiver: party(paymentData?.['receiver']),
           billForecastDate: text(card?.['billForecastDate']),
+          billId: text(card?.['billId']),
+          installmentNumber: number(card?.['installmentNumber']),
+          totalInstallments: number(card?.['totalInstallments']),
+          purchaseDate: text(card?.['purchaseDate']),
         });
       }
       path = nextPath(body?.['next']);
     }
     return transactions;
+  }
+
+  public async listBills(apiKey: string, accountId: string): Promise<PluggyBill[]> {
+    const response = await this.request(`/bills?accountId=${encodeURIComponent(accountId)}`, {
+      headers: { 'X-API-KEY': apiKey },
+    });
+    const body = object(await this.json(response, 'GET /bills'));
+    const results = Array.isArray(body?.['results']) ? (body['results'] as unknown[]) : [];
+    return results.flatMap((value): PluggyBill[] => {
+      const raw = object(value);
+      const id = text(raw?.['id']);
+      const dueDate = text(raw?.['dueDate']);
+      const totalAmount = number(raw?.['totalAmount']);
+      if (!raw || !id || !dueDate || totalAmount === null) return [];
+      const payments = Array.isArray(raw['payments']) ? (raw['payments'] as unknown[]) : [];
+      return [
+        {
+          id,
+          dueDate,
+          closingDate: text(raw['billClosingDate']),
+          totalAmount,
+          minimumPaymentAmount: number(raw['minimumPaymentAmount']),
+          paidAmount: payments.reduce<number>(
+            (sum, payment) => sum + (number(object(payment)?.['amount']) ?? 0),
+            0,
+          ),
+        },
+      ];
+    });
   }
 
   private async request(path: string, init: RequestInit): Promise<Response> {

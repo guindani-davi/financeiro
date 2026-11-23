@@ -201,6 +201,77 @@ export type Database = {
           },
         ];
       };
+      card_bills: {
+        Row: {
+          account_id: string;
+          closing_date: string | null;
+          created_at: string;
+          created_by: string;
+          due_date: string;
+          external_id: string;
+          id: string;
+          minimum_payment_cents: number | null;
+          paid_cents: number;
+          reference_month: string;
+          total_cents: number;
+          updated_at: string;
+          updated_by: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          account_id: string;
+          closing_date?: string | null;
+          created_at: string;
+          created_by: string;
+          due_date: string;
+          external_id: string;
+          id: string;
+          minimum_payment_cents?: number | null;
+          paid_cents?: number;
+          reference_month: string;
+          total_cents: number;
+          updated_at: string;
+          updated_by: string;
+        };
+        Update: {
+          account_id?: string;
+          closing_date?: string | null;
+          created_at?: string;
+          created_by?: string;
+          due_date?: string;
+          external_id?: string;
+          id?: string;
+          minimum_payment_cents?: number | null;
+          paid_cents?: number;
+          reference_month?: string;
+          total_cents?: number;
+          updated_at?: string;
+          updated_by?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'card_bills_account_id_fkey';
+            columns: ['account_id'];
+            isOneToOne: false;
+            referencedRelation: 'accounts';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'card_bills_created_by_fkey';
+            columns: ['created_by'];
+            isOneToOne: false;
+            referencedRelation: 'users';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'card_bills_updated_by_fkey';
+            columns: ['updated_by'];
+            isOneToOne: false;
+            referencedRelation: 'users';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       categories: {
         Row: {
           archived_at: string | null;
@@ -881,16 +952,20 @@ export type Database = {
           amount_cents: number;
           archived_at: string | null;
           bank_status: Database['public']['Enums']['bank_status'];
+          card_bill_id: string | null;
           counterparty: Json | null;
           created_at: string;
           created_by: string;
           description: string;
           external_id: string | null;
           id: string;
+          installment_count: number | null;
+          installment_number: number | null;
           operation_type: string | null;
           original_description: string;
           provider_category: string | null;
           provider_category_id: string | null;
+          purchase_date: string | null;
           reference_month: string;
           review_status: Database['public']['Enums']['review_status'];
           source: Database['public']['Enums']['transaction_source'];
@@ -906,16 +981,20 @@ export type Database = {
           amount_cents: number;
           archived_at?: string | null;
           bank_status?: Database['public']['Enums']['bank_status'];
+          card_bill_id?: string | null;
           counterparty?: Json | null;
           created_at: string;
           created_by: string;
           description: string;
           external_id?: string | null;
           id: string;
+          installment_count?: number | null;
+          installment_number?: number | null;
           operation_type?: string | null;
           original_description: string;
           provider_category?: string | null;
           provider_category_id?: string | null;
+          purchase_date?: string | null;
           reference_month: string;
           review_status?: Database['public']['Enums']['review_status'];
           source?: Database['public']['Enums']['transaction_source'];
@@ -930,16 +1009,20 @@ export type Database = {
           amount_cents?: number;
           archived_at?: string | null;
           bank_status?: Database['public']['Enums']['bank_status'];
+          card_bill_id?: string | null;
           counterparty?: Json | null;
           created_at?: string;
           created_by?: string;
           description?: string;
           external_id?: string | null;
           id?: string;
+          installment_count?: number | null;
+          installment_number?: number | null;
           operation_type?: string | null;
           original_description?: string;
           provider_category?: string | null;
           provider_category_id?: string | null;
+          purchase_date?: string | null;
           reference_month?: string;
           review_status?: Database['public']['Enums']['review_status'];
           source?: Database['public']['Enums']['transaction_source'];
@@ -955,6 +1038,13 @@ export type Database = {
             columns: ['account_id'];
             isOneToOne: false;
             referencedRelation: 'accounts';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'transactions_card_bill_id_fkey';
+            columns: ['card_bill_id'];
+            isOneToOne: false;
+            referencedRelation: 'card_bills';
             referencedColumns: ['id'];
           },
           {
@@ -1102,6 +1192,10 @@ export type Database = {
       update_transfer: {
         Args: { p_expected_updated_at: string; p_incoming: Json; p_outgoing: Json };
         Returns: boolean;
+      };
+      upsert_card_bills: {
+        Args: { p_account_id: string; p_audit: Json; p_rows: Json };
+        Returns: number;
       };
       upsert_open_finance_transactions: {
         Args: { p_account_id: string; p_audit: Json; p_rows: Json; p_window_start: string };

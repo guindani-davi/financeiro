@@ -127,3 +127,6 @@ export {
 } from './rules/models/rule.model.js';
 export type { Rule, RuleActions, RuleConditions } from './rules/models/rule.model.js';
 export type { ApplyRulesResponse, CreateRuleBody, UpdateRuleBody } from './rules/dtos/rule.dto.js';
+
+export { CardBillStatus } from './cards/models/card-summary.model.js';
+export type { CardBill, CardSummary, InstallmentPlan } from './cards/models/card-summary.model.js';

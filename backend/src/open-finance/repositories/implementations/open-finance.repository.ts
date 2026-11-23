@@ -5,7 +5,7 @@ import type {
   SyncStatus,
 } from '@financeiro/shared';
 import type { AuditStamp } from '../../../common/models/audit-stamp.js';
-import type { ImportedTransactionRow } from '../../mappers/pluggy.mapper.js';
+import type { CardBillRow, ImportedTransactionRow } from '../../mappers/pluggy.mapper.js';
 import { Injectable } from '@nestjs/common';
 import { IClock } from '../../../clock/i.clock.js';
 import { IDatabaseClient } from '../../../database/clients/i.database.client.js';
@@ -255,6 +255,21 @@ export class OpenFinanceRepository extends IOpenFinanceRepository {
       hasImported: (count.count ?? 0) > 0,
       oldestPendingDate: pending.data?.transaction_date ?? null,
     };
+  }
+
+  public async upsertCardBills(
+    accountId: string,
+    rows: readonly CardBillRow[],
+    audit: AuditStamp,
+  ): Promise<number> {
+    if (rows.length === 0) return 0;
+    const { data, error } = await this.database.client.rpc('upsert_card_bills', {
+      p_account_id: accountId,
+      p_rows: rows as unknown as Json,
+      p_audit: { at: audit.at, by: audit.by },
+    });
+    if (error) throw toDomainException(error, TRANSACTIONS);
+    return data;
   }
 
   public async upsertTransactions(

@@ -30,6 +30,8 @@ export interface TransactionRow {
   readonly review_status: string;
   readonly provider_category: string | null;
   readonly counterparty: unknown;
+  readonly installment_number: number | null;
+  readonly installment_count: number | null;
   readonly account_owner_id: string | null;
   readonly items: readonly TransactionItemRow[];
 }
@@ -91,6 +93,8 @@ export class TransactionMapper {
         row.review_status as ReviewStatus,
         row.provider_category,
         (row.counterparty as Counterparty | null) ?? null,
+        row.installment_number,
+        row.installment_count,
       ),
       accountOwnerId: row.account_owner_id,
       archivedAt: row.archived_at,

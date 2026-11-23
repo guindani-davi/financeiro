@@ -25,6 +25,12 @@ export const ACCOUNTS_ROUTES: Routes = [
           import('./pages/institution-list/institution-list').then((m) => m.InstitutionList),
       },
       {
+        path: ':accountId/card',
+        title: 'Faturas e parcelas · Financeiro',
+        loadComponent: () =>
+          import('./pages/card-summary/card-summary').then((m) => m.CardSummaryPage),
+      },
+      {
         path: ':accountId',
         title: 'Conta · Financeiro',
         loadComponent: () => import('./pages/account-form/account-form').then((m) => m.AccountForm),
