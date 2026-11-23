@@ -1,6 +1,6 @@
 import { Component, inject, type OnInit } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { type Transaction, TransactionType } from '@financeiro/shared';
+import { BankStatus, ReviewStatus, type Transaction, TransactionType } from '@financeiro/shared';
 import { MoneyPipe } from '../../../../core/formatting/money.pipe';
 import { errorMessageOf } from '../../../../core/http/api-error';
 import { formatDay, TRANSACTION_TYPE_LABELS } from '../../transaction-labels';
@@ -18,8 +18,14 @@ export class TransactionList implements OnInit {
     TransactionType.EXPENSE,
     TransactionType.INCOME,
     TransactionType.ADJUSTMENT,
+    TransactionType.CARD_BILL_PAYMENT,
+    TransactionType.INVESTMENT_DEPOSIT,
+    TransactionType.INVESTMENT_WITHDRAWAL,
+    TransactionType.REFUND,
   ];
   protected readonly formatDay = formatDay;
+  protected readonly BankStatus = BankStatus;
+  protected readonly ReviewStatus = ReviewStatus;
   protected readonly errorMessageOf = errorMessageOf;
   private searchTimer: ReturnType<typeof setTimeout> | undefined;
 

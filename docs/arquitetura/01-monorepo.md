@@ -171,6 +171,7 @@ Um **único projeto Vercel** (`financeiro`, plano Hobby) com dois **Services**, 
 | `JWT_SECRET`, `ACCESS_TOKEN_TTL_SECONDS` | back | Access token (padrão: 15 minutos) |
 | `REFRESH_TOKEN_TTL_DAYS`, `PASSWORD_RESET_TTL_MINUTES` | back | Validade do refresh token (30 dias) e do link de redefinição (60 minutos) |
 | `ENCRYPTION_KEY` | back | Chave AES-256 (32 bytes em base64) que cifra o Client Secret do Pluggy. Opcional: sem ela a API sobe, mas as rotas do Open Finance respondem erro |
+| `CRON_SECRET` | back | Segredo (mín. 32 caracteres) que o cron da Vercel manda em `Authorization: Bearer` para `GET /api/jobs/open-finance-sync`. Sem ele, a rota responde 401 e não há sincronização automática |
 | `EMAIL_PROVIDER`, `EMAIL_FROM` | back | E-mails: `log` em desenvolvimento; `resend`, `mailgun` ou `disabled` em produção (hoje `resend`) |
 | `MAILGUN_API_KEY`, `MAILGUN_DOMAIN`, `MAILGUN_API_URL` | back | Mailgun: chave da API, domínio de envio e região (padrão EUA) |
 | `RESEND_API_KEY` | back | Resend: chave só de envio, restrita ao domínio `financeiro.familiajd.com.br` |
@@ -185,7 +186,7 @@ Um **único projeto Vercel** (`financeiro`, plano Hobby) com dois **Services**, 
 
 | Onde | O quê |
 |---|---|
-| Vercel (projeto `financeiro`, ambiente Production) | `NODE_ENV`, `SUPABASE_URL`, `APP_URL`, `EMAIL_PROVIDER`, `EMAIL_FROM`, `BCRYPT_COST` e os segredos `SUPABASE_SECRET_KEY`, `PASSWORD_PEPPER`, `JWT_SECRET`, `RESEND_API_KEY`, `ENCRYPTION_KEY` |
+| Vercel (projeto `financeiro`, ambiente Production) | `NODE_ENV`, `SUPABASE_URL`, `APP_URL`, `EMAIL_PROVIDER`, `EMAIL_FROM`, `BCRYPT_COST` e os segredos `SUPABASE_SECRET_KEY`, `PASSWORD_PEPPER`, `JWT_SECRET`, `RESEND_API_KEY`, `ENCRYPTION_KEY`, `CRON_SECRET` |
 | GitHub (variáveis do repositório) | `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`, `SUPABASE_PROJECT_REF`, `APP_URL` |
 | GitHub (variáveis do repositório, backup) | `BACKUP_REPO`, `BACKUP_AGE_RECIPIENT` (chave pública) |
 | GitHub (segredos do ambiente `production`) | `VERCEL_TOKEN`, `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `SUPABASE_SECRET_KEY` (backup do Storage), `BACKUP_REPO_TOKEN`, `BACKUP_AGE_IDENTITY` (chave privada, só no teste de restauração) |

@@ -1,11 +1,11 @@
 # Sincronizar transações e aplicar regras (UC-21, UC-22)
 
-Disparada pelo cron diário da Vercel, pelo botão "Sincronizar agora" ou pelo webhook `item/updated`. As três entradas chamam o mesmo `SyncService.syncConnection`.
+Disparada pelo cron diário da Vercel ou pelo botão "Sincronizar agora". As duas entradas chamam o mesmo fluxo (`OpenFinanceSyncService`). O webhook `item/updated` ficou para depois (ver abaixo).
 
 ```mermaid
 sequenceDiagram
     autonumber
-    participant T as Cron da Vercel / botão / webhook
+    participant T as Cron da Vercel / botão
     participant J as JobsController (@CronJob)
     participant S as SyncService
     participant PG as PluggyClient
@@ -14,7 +14,7 @@ sequenceDiagram
     participant Rp as Repositórios
     participant DB as Postgres
 
-    T->>J: POST /api/jobs/open-finance-sync (Authorization: Bearer CRON_SECRET)
+    T->>J: GET /api/jobs/open-finance-sync (Authorization: Bearer CRON_SECRET)
     J->>S: syncAll()
     loop cada conexão ativa
         S->>Rp: sync_runs: insert (started_at)
@@ -44,7 +44,10 @@ sequenceDiagram
 
 ## Detalhes
 
-- **Janela**: desde a última sincronização menos 10 dias (os pendentes mudam nesse intervalo); na primeira, desde o `opening_balance_date` de cada conta (G10).
+- **Janela**: na primeira vez, do dia **seguinte** ao `opening_balance_date` (o saldo inicial já inclui o próprio dia; G10). Depois, a última sincronização menos 10 dias, recuando até a transação pendente mais antiga da conta: uma pendente só sai da janela quando o banco a lança ou ela some (e vira `canceled`, G12).
+- **Divergência de saldo (G10)**: depois de importar, o saldo do app é comparado com o do banco. A diferença fica no `sync_runs.counts.divergences` e aparece na tela da conexão.
+- **Item com erro ou consentimento vencido**: a conexão vira `error`/`expired`, com a mensagem em `last_error`, e nada é importado.
 - **Uma conexão com erro não para as outras**: cada uma tem o seu `sync_run`.
 - **Tempo**: no Hobby, a função tem até 300 s. Duas pessoas, cinco conexões e algumas centenas de transações cabem com folga; se não couber, o job passa a processar uma conexão por chamada.
-- **Webhook**: `POST /api/webhooks/pluggy/:token`, com um token aleatório por usuário na URL (o Pluggy não assina os webhooks). Só dispara a sincronização da conexão; nunca confia no corpo.
+- **Webhook (adiado)**: o Pluggy espera resposta rápida e a sincronização pode levar mais que isso; sem fila, a função da Vercel teria de responder antes de terminar. Como o Meu Pluggy atualiza os bancos uma vez por dia, o cron diário cobre o caso. O `webhook_token` da conexão continua reservado para quando valer a pena.
+- **Pagamento de fatura e faturas (`/bills`)**: o tipo `card_bill_payment` já é sugerido; as faturas e o casamento com o pagamento chegam no PR 6.

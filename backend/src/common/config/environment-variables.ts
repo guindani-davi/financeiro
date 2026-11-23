@@ -73,6 +73,15 @@ export class EnvironmentVariables {
   @Matches(/^[A-Za-z0-9+/]{43}=$/, { message: 'ENCRYPTION_KEY deve ter 32 bytes em base64' })
   public ENCRYPTION_KEY?: string;
 
+  /**
+   * Segredo que o cron da Vercel manda em `Authorization: Bearer`. Opcional: sem ele, a rota do
+   * cron responde 401 e nada é sincronizado sozinho.
+   */
+  @IsOptional()
+  @IsString()
+  @MinLength(32)
+  public CRON_SECRET?: string;
+
   @Type(() => Number)
   @IsInt()
   @Min(60)

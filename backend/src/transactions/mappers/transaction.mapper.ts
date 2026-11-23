@@ -1,4 +1,11 @@
-import { Transaction, TransactionItem, type TransactionType } from '@financeiro/shared';
+import {
+  type BankStatus,
+  type ReviewStatus,
+  Transaction,
+  TransactionItem,
+  type TransactionSource,
+  type TransactionType,
+} from '@financeiro/shared';
 import { Injectable } from '@nestjs/common';
 import type { AuditStamp } from '../../common/models/audit-stamp.js';
 import type { TablesInsert } from '../../database/types.js';
@@ -17,6 +24,9 @@ export interface TransactionRow {
   readonly transfer_id: string | null;
   readonly archived_at: string | null;
   readonly updated_at: string;
+  readonly source: string;
+  readonly bank_status: string;
+  readonly review_status: string;
   readonly account_owner_id: string | null;
   readonly items: readonly TransactionItemRow[];
 }
@@ -73,6 +83,9 @@ export class TransactionMapper {
             ),
         ),
         row.updated_at,
+        row.source as TransactionSource,
+        row.bank_status as BankStatus,
+        row.review_status as ReviewStatus,
       ),
       accountOwnerId: row.account_owner_id,
       archivedAt: row.archived_at,

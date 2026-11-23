@@ -79,7 +79,15 @@
               [routerLink]="link(transaction)"
             >
               <div class="min-w-0">
-                <p class="truncate font-medium">{{ transaction.description }}</p>
+                <p class="flex items-center gap-2 font-medium">
+                  <span class="truncate">{{ transaction.description }}</span>
+                  @if (transaction.reviewStatus === ReviewStatus.PENDING) {
+                    <span class="badge-review shrink-0">A revisar</span>
+                  }
+                  @if (transaction.bankStatus === BankStatus.PENDING) {
+                    <span class="badge-muted shrink-0">Pendente no banco</span>
+                  }
+                </p>
                 <p class="truncate text-sm text-slate-500">
                   {{ classification(transaction) }} · {{ accountLabel(transaction) }}
                 </p>

@@ -1,3 +1,4 @@
+import { BankStatus, ReviewStatus, TransactionSource } from '../enums/transaction-status.enum.js';
 import { TransactionType } from '../enums/transaction-type.enum.js';
 
 /** Parte de uma despesa ou receita, numa subcategoria. */
@@ -35,6 +36,10 @@ export class Transaction {
     public readonly items: readonly TransactionItem[],
     /** ISO 8601. Enviado de volta nas edições (optimistic locking). */
     public readonly updatedAt: string,
+    public readonly source: TransactionSource = TransactionSource.MANUAL,
+    public readonly bankStatus: BankStatus = BankStatus.POSTED,
+    /** `pending` = importada e ainda não revisada (só o dono vê). */
+    public readonly reviewStatus: ReviewStatus = ReviewStatus.REVIEWED,
   ) {}
 
   public hasItems(): boolean {

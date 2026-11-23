@@ -127,6 +127,21 @@
             </dd>
           </div>
         </dl>
+        @if (connection.lastRun; as lastRun) {
+          @if (lastRun.status === SyncStatus.SUCCESS) {
+            <p class="mx-4 mt-2 text-sm text-slate-600 dark:text-slate-300">
+              Última importação: {{ countsText(lastRun) }}.
+            </p>
+          }
+          @for (divergence of lastRun.divergences; track divergence.accountId) {
+            <p class="alert-warning mx-4 mt-2">
+              Saldo de {{ store.accountNickname(divergence.accountId) }}: no app
+              {{ divergence.appBalanceCents | money }}, no banco
+              {{ divergence.bankBalanceCents | money }}. Confira o saldo inicial e se há lançamentos
+              manuais repetidos.
+            </p>
+          }
+        }
         @if (connection.lastError; as lastError) {
           <p class="alert-error mx-4 mt-2">{{ lastError }}</p>
         }
@@ -137,6 +152,14 @@
         }
 
         <div class="flex flex-wrap gap-2 px-4 py-3">
+          <button
+            class="btn-primary w-auto"
+            type="button"
+            [disabled]="busy()"
+            (click)="sync(connection)"
+          >
+            {{ syncingId() === connection.id ? 'Sincronizando…' : 'Sincronizar agora' }}
+          </button>
           <button
             class="btn-secondary"
             type="button"

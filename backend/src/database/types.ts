@@ -664,6 +664,45 @@ export type Database = {
           },
         ];
       };
+      sync_runs: {
+        Row: {
+          connection_id: string;
+          counts: NonNullable<Json>;
+          error: string | null;
+          finished_at: string | null;
+          id: string;
+          started_at: string;
+          status: Database['public']['Enums']['sync_status'];
+        };
+        ComputedFields: never;
+        Insert: {
+          connection_id: string;
+          counts?: NonNullable<Json>;
+          error?: string | null;
+          finished_at?: string | null;
+          id: string;
+          started_at: string;
+          status?: Database['public']['Enums']['sync_status'];
+        };
+        Update: {
+          connection_id?: string;
+          counts?: NonNullable<Json>;
+          error?: string | null;
+          finished_at?: string | null;
+          id?: string;
+          started_at?: string;
+          status?: Database['public']['Enums']['sync_status'];
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'sync_runs_connection_id_fkey';
+            columns: ['connection_id'];
+            isOneToOne: false;
+            referencedRelation: 'open_finance_connections';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       transaction_items: {
         Row: {
           amount_cents: number;
@@ -735,12 +774,20 @@ export type Database = {
           account_id: string;
           amount_cents: number;
           archived_at: string | null;
+          bank_status: Database['public']['Enums']['bank_status'];
+          counterparty: Json | null;
           created_at: string;
           created_by: string;
           description: string;
+          external_id: string | null;
           id: string;
+          operation_type: string | null;
           original_description: string;
+          provider_category: string | null;
+          provider_category_id: string | null;
           reference_month: string;
+          review_status: Database['public']['Enums']['review_status'];
+          source: Database['public']['Enums']['transaction_source'];
           transaction_date: string;
           transfer_id: string | null;
           type: Database['public']['Enums']['transaction_type'];
@@ -752,12 +799,20 @@ export type Database = {
           account_id: string;
           amount_cents: number;
           archived_at?: string | null;
+          bank_status?: Database['public']['Enums']['bank_status'];
+          counterparty?: Json | null;
           created_at: string;
           created_by: string;
           description: string;
+          external_id?: string | null;
           id: string;
+          operation_type?: string | null;
           original_description: string;
+          provider_category?: string | null;
+          provider_category_id?: string | null;
           reference_month: string;
+          review_status?: Database['public']['Enums']['review_status'];
+          source?: Database['public']['Enums']['transaction_source'];
           transaction_date: string;
           transfer_id?: string | null;
           type: Database['public']['Enums']['transaction_type'];
@@ -768,12 +823,20 @@ export type Database = {
           account_id?: string;
           amount_cents?: number;
           archived_at?: string | null;
+          bank_status?: Database['public']['Enums']['bank_status'];
+          counterparty?: Json | null;
           created_at?: string;
           created_by?: string;
           description?: string;
+          external_id?: string | null;
           id?: string;
+          operation_type?: string | null;
           original_description?: string;
+          provider_category?: string | null;
+          provider_category_id?: string | null;
           reference_month?: string;
+          review_status?: Database['public']['Enums']['review_status'];
+          source?: Database['public']['Enums']['transaction_source'];
           transaction_date?: string;
           transfer_id?: string | null;
           type?: Database['public']['Enums']['transaction_type'];
@@ -914,13 +977,29 @@ export type Database = {
         Args: { p_expected_updated_at: string; p_incoming: Json; p_outgoing: Json };
         Returns: boolean;
       };
+      upsert_open_finance_transactions: {
+        Args: { p_account_id: string; p_audit: Json; p_rows: Json; p_window_start: string };
+        Returns: Json;
+      };
     };
     Enums: {
       account_source: 'manual' | 'open_finance';
       account_type: 'checking' | 'credit_card' | 'investment' | 'benefit' | 'financing';
+      bank_status: 'posted' | 'pending' | 'canceled';
       category_kind: 'expense' | 'income';
       connection_status: 'active' | 'error' | 'expired';
-      transaction_type: 'expense' | 'income' | 'transfer' | 'adjustment';
+      review_status: 'reviewed' | 'pending';
+      sync_status: 'running' | 'success' | 'error';
+      transaction_source: 'manual' | 'open_finance';
+      transaction_type:
+        | 'expense'
+        | 'income'
+        | 'transfer'
+        | 'adjustment'
+        | 'card_bill_payment'
+        | 'investment_deposit'
+        | 'investment_withdrawal'
+        | 'refund';
     };
     CompositeTypes: {
       [_ in never]: never;
@@ -1034,9 +1113,22 @@ export const Constants = {
     Enums: {
       account_source: ['manual', 'open_finance'],
       account_type: ['checking', 'credit_card', 'investment', 'benefit', 'financing'],
+      bank_status: ['posted', 'pending', 'canceled'],
       category_kind: ['expense', 'income'],
       connection_status: ['active', 'error', 'expired'],
-      transaction_type: ['expense', 'income', 'transfer', 'adjustment'],
+      review_status: ['reviewed', 'pending'],
+      sync_status: ['running', 'success', 'error'],
+      transaction_source: ['manual', 'open_finance'],
+      transaction_type: [
+        'expense',
+        'income',
+        'transfer',
+        'adjustment',
+        'card_bill_payment',
+        'investment_deposit',
+        'investment_withdrawal',
+        'refund',
+      ],
     },
   },
 } as const;

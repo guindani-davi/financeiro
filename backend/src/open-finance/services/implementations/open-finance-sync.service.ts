@@ -1,0 +1,246 @@
+import {
+  type Account,
+  type BalanceDivergence,
+  ConnectionStatus,
+  DomainExceptionCode,
+  type SyncRunSummary,
+  SyncStatus,
+} from '@financeiro/shared';
+import { Injectable, Logger } from '@nestjs/common';
+import { IAccountsService } from '../../../accounts/services/i.accounts.service.js';
+import type { RequestContext } from '../../../auth/models/request-context.js';
+import { IClock } from '../../../clock/i.clock.js';
+import { DomainException } from '../../../common/exceptions/domain/domain.exception.js';
+import { EntityNotFoundException } from '../../../common/exceptions/domain/implementations/entity-not-found/entity-not-found.exception.js';
+import { ERROR_MESSAGES } from '../../../common/i18n/error-messages.js';
+import { IIdGenerator } from '../../../ids/i.id-generator.js';
+import { IPluggyClient, type PluggyAccount } from '../../../pluggy/i.pluggy.client.js';
+import {
+  addDays,
+  balanceInAppSign,
+  connectionStatusOf,
+  dateInSaoPaulo,
+  type ImportedTransactionRow,
+  toImportedTransaction,
+} from '../../mappers/pluggy.mapper.js';
+import {
+  type ConnectionRecord,
+  IOpenFinanceRepository,
+  type UpsertCounts,
+} from '../../repositories/i.open-finance.repository.js';
+import { IOpenFinanceSyncService, type SyncAllResult } from '../i.open-finance-sync.service.js';
+import { PluggyApiKeys } from '../pluggy-api-keys.js';
+
+/** Pendentes mudam por alguns dias: cada sincronização relê esse trecho para trás. */
+const OVERLAP_DAYS = 10;
+
+const STATUS_MESSAGES: Readonly<Partial<Record<ConnectionStatus, string>>> = {
+  [ConnectionStatus.EXPIRED]:
+    'O consentimento venceu. Renove no Meu Pluggy e troque o itemId da conexão.',
+  [ConnectionStatus.ERROR]:
+    'O Pluggy não conseguiu atualizar este banco. Confira a conexão no Meu Pluggy.',
+};
+
+/** Erro que interrompe a sincronização de uma conexão, já com a mensagem para a tela. */
+class SyncStopped extends Error {
+  public constructor(
+    message: string,
+    public readonly status?: ConnectionStatus,
+  ) {
+    super(message);
+  }
+}
+
+@Injectable()
+export class OpenFinanceSyncService extends IOpenFinanceSyncService {
+  private readonly logger = new Logger('OpenFinanceSync');
+  private readonly repository: IOpenFinanceRepository;
+  private readonly pluggy: IPluggyClient;
+  private readonly apiKeys: PluggyApiKeys;
+  private readonly accountsService: IAccountsService;
+  private readonly idGenerator: IIdGenerator;
+  private readonly clock: IClock;
+
+  public constructor(
+    repository: IOpenFinanceRepository,
+    pluggy: IPluggyClient,
+    apiKeys: PluggyApiKeys,
+    accountsService: IAccountsService,
+    idGenerator: IIdGenerator,
+    clock: IClock,
+  ) {
+    super();
+    this.repository = repository;
+    this.pluggy = pluggy;
+    this.apiKeys = apiKeys;
+    this.accountsService = accountsService;
+    this.idGenerator = idGenerator;
+    this.clock = clock;
+  }
+
+  public async syncOwn(connectionId: string, context: RequestContext): Promise<SyncRunSummary> {
+    const record = await this.repository.findConnection(connectionId);
+    if (!record || record.archivedAt !== null || record.userId !== context.userId) {
+      throw new EntityNotFoundException('a conexão');
+    }
+    return this.syncConnection(record);
+  }
+
+  public async syncAll(): Promise<SyncAllResult> {
+    const connections = await this.repository.listAllActiveConnections();
+    let succeeded = 0;
+    for (const record of connections) {
+      const run = await this.syncConnection(record);
+      if (run.status === SyncStatus.SUCCESS) succeeded += 1;
+    }
+    return { connections: connections.length, succeeded, failed: connections.length - succeeded };
+  }
+
+  private async syncConnection(record: ConnectionRecord): Promise<SyncRunSummary> {
+    const runId = this.idGenerator.generate();
+    await this.repository.startSyncRun(runId, record.connection.id);
+    const totals = { inserted: 0, updated: 0, canceled: 0 };
+    const divergences: BalanceDivergence[] = [];
+    try {
+      await this.importConnection(record, totals, divergences);
+      return await this.repository.finishSyncRun(runId, {
+        ...totals,
+        status: SyncStatus.SUCCESS,
+        divergences,
+        error: null,
+      });
+    } catch (error) {
+      const stopped = this.toStopped(error);
+      await this.repository.recordSyncState(
+        record.connection.id,
+        { lastError: stopped.message, ...(stopped.status && { status: stopped.status }) },
+        record.userId,
+      );
+      return this.repository.finishSyncRun(runId, {
+        ...totals,
+        status: SyncStatus.ERROR,
+        divergences,
+        error: stopped.message,
+      });
+    }
+  }
+
+  private async importConnection(
+    record: ConnectionRecord,
+    totals: { inserted: number; updated: number; canceled: number },
+    divergences: BalanceDivergence[],
+  ): Promise<void> {
+    const { connection, userId } = record;
+    const now = this.clock.now();
+    const apiKey = await this.apiKeys.forUser(userId);
+
+    const item = await this.pluggy.getItem(apiKey, connection.externalItemId);
+    const status = connectionStatusOf(item, now);
+    if (status !== ConnectionStatus.ACTIVE) {
+      await this.repository.recordSyncState(
+        connection.id,
+        { consentExpiresAt: item.consentExpiresAt },
+        userId,
+      );
+      throw new SyncStopped(STATUS_MESSAGES[status] ?? 'Conexão indisponível.', status);
+    }
+
+    const providerAccounts = await this.pluggy.listAccounts(apiKey, connection.externalItemId);
+    const today = dateInSaoPaulo(now);
+    for (const link of await this.accountsService.listProviderLinks(connection.id)) {
+      const provider = providerAccounts.find((candidate) => candidate.id === link.externalId);
+      if (!provider) continue; // a conta sumiu do banco: nada a importar, nada a apagar (G12)
+      const before = await this.accountsService.getById(link.accountId);
+      const counts = await this.importAccount(before, provider, record, today, apiKey);
+      totals.inserted += counts.inserted;
+      totals.updated += counts.updated;
+      totals.canceled += counts.canceled;
+
+      const account = await this.accountsService.getById(link.accountId);
+      const bankBalanceCents = balanceInAppSign(provider);
+      if (account.balanceCents !== bankBalanceCents) {
+        divergences.push({
+          accountId: account.id,
+          appBalanceCents: account.balanceCents,
+          bankBalanceCents,
+        });
+      }
+    }
+
+    await this.repository.recordSyncState(
+      connection.id,
+      {
+        status: ConnectionStatus.ACTIVE,
+        consentExpiresAt: item.consentExpiresAt,
+        lastError: null,
+        lastSyncedAt: now,
+      },
+      userId,
+    );
+  }
+
+  /**
+   * Janela: na primeira vez, do dia seguinte ao saldo inicial (o saldo inicial já inclui o
+   * próprio dia, G10); depois, a última sincronização menos {@link OVERLAP_DAYS}, recuando até
+   * a pendente mais antiga, que só sai da janela quando o banco a lança ou a cancela (G12).
+   */
+  private async importAccount(
+    account: Account,
+    provider: PluggyAccount,
+    record: ConnectionRecord,
+    today: string,
+    apiKey: string,
+  ): Promise<UpsertCounts> {
+    const firstDay = addDays(account.openingBalanceDate, 1);
+    const lastSynced = record.connection.lastSyncedAt;
+    const state = await this.repository.importState(account.id);
+    let windowStart = firstDay;
+    if (lastSynced && state.hasImported) {
+      const overlap = addDays(dateInSaoPaulo(new Date(lastSynced)), -OVERLAP_DAYS);
+      const start = state.oldestPendingDate ? minDate(overlap, state.oldestPendingDate) : overlap;
+      windowStart = maxDate(firstDay, start);
+    }
+    if (windowStart > today) {
+      return { inserted: 0, updated: 0, canceled: 0 };
+    }
+
+    const transactions = await this.pluggy.listTransactions(
+      apiKey,
+      provider.id,
+      windowStart,
+      today,
+    );
+    const rows = transactions
+      .map((transaction) =>
+        toImportedTransaction(transaction, provider, this.idGenerator.generate()),
+      )
+      .filter(
+        (row): row is ImportedTransactionRow => row !== null && row.transaction_date >= windowStart,
+      );
+    return this.repository.upsertTransactions(account.id, rows, windowStart, {
+      at: this.clock.nowIso(),
+      by: record.userId,
+    });
+  }
+
+  private toStopped(error: unknown): SyncStopped {
+    if (error instanceof SyncStopped) return error;
+    if (error instanceof DomainException) {
+      const message = ERROR_MESSAGES[error.code](error.messageArgs);
+      const credentialsProblem =
+        error.code === DomainExceptionCode.PLUGGY_CREDENTIALS_INVALID ||
+        error.code === DomainExceptionCode.PLUGGY_CREDENTIALS_MISSING;
+      return new SyncStopped(message, credentialsProblem ? ConnectionStatus.ERROR : undefined);
+    }
+    this.logger.error(`Falha inesperada na sincronização: ${String(error)}`);
+    return new SyncStopped('Erro inesperado na sincronização. Tente de novo mais tarde.');
+  }
+}
+
+function maxDate(a: string, b: string): string {
+  return a > b ? a : b;
+}
+
+function minDate(a: string, b: string): string {
+  return a < b ? a : b;
+}

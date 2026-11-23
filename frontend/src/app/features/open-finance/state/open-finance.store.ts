@@ -5,6 +5,7 @@ import type {
   OpenFinanceConnection,
   ProviderAccount,
   ProviderAccountLink,
+  SyncRunSummary,
 } from '@financeiro/shared';
 import { firstValueFrom } from 'rxjs';
 import { SessionStore } from '../../../core/session/session.store';
@@ -83,6 +84,21 @@ export class OpenFinanceStore {
       }),
     );
     this.connectionsResource.reload();
+  }
+
+  /** Sincroniza agora; o resultado também fica na conexão (`lastRun`). */
+  public async sync(connection: OpenFinanceConnection): Promise<SyncRunSummary> {
+    const run = await firstValueFrom(this.api.sync(connection.id));
+    this.connectionsResource.reload();
+    this.accountsResource.reload();
+    return run;
+  }
+
+  public accountNickname(id: string): string {
+    return (
+      (this.accountsResource.value() ?? []).find((account) => account.id === id)?.nickname ??
+      'Conta'
+    );
   }
 
   public async disconnect(connection: OpenFinanceConnection): Promise<void> {

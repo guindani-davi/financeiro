@@ -2,6 +2,7 @@ import { DatePipe } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import {
   ConnectionStatus,
+  SyncStatus,
   DomainExceptionCode,
   type OpenFinanceConnection,
   type ProviderAccount,
@@ -45,6 +46,8 @@ export class OpenFinanceSettings {
   protected readonly typeLabels = ACCOUNT_TYPE_LABELS;
   protected readonly statusLabels = STATUS_LABELS;
   protected readonly Status = ConnectionStatus;
+  protected readonly SyncStatus = SyncStatus;
+  protected readonly syncingId = signal<string | null>(null);
   protected readonly SKIP = SKIP;
   protected readonly CREATE = CREATE;
 
@@ -108,6 +111,27 @@ export class OpenFinanceSettings {
       this.renewingId.set(null);
       this.notice.set('Conexão atualizada.');
     });
+  }
+
+  protected async sync(connection: OpenFinanceConnection): Promise<void> {
+    this.syncingId.set(connection.id);
+    await this.run(async () => {
+      const result = await this.store.sync(connection);
+      if (result.status === SyncStatus.SUCCESS) {
+        this.notice.set(`Sincronizado: ${this.countsText(result)}.`);
+      }
+    });
+    this.syncingId.set(null);
+  }
+
+  /** "3 novas, 1 atualizada, 0 canceladas". */
+  protected countsText(run: { inserted: number; updated: number; canceled: number }): string {
+    const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+    return [
+      plural(run.inserted, 'nova', 'novas'),
+      plural(run.updated, 'atualizada', 'atualizadas'),
+      plural(run.canceled, 'cancelada', 'canceladas'),
+    ].join(', ');
   }
 
   protected disconnect(connection: OpenFinanceConnection): Promise<void> {

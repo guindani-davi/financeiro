@@ -8,6 +8,32 @@ export enum ConnectionStatus {
   EXPIRED = 'expired',
 }
 
+export enum SyncStatus {
+  RUNNING = 'running',
+  SUCCESS = 'success',
+  ERROR = 'error',
+}
+
+/** Diferença entre o saldo do app e o do banco numa conta vinculada (G10). */
+export interface BalanceDivergence {
+  accountId: string;
+  appBalanceCents: number;
+  bankBalanceCents: number;
+}
+
+/** Resultado de uma sincronização de uma conexão. */
+export interface SyncRunSummary {
+  id: string;
+  startedAt: string;
+  finishedAt: string | null;
+  status: SyncStatus;
+  inserted: number;
+  updated: number;
+  canceled: number;
+  divergences: BalanceDivergence[];
+  error: string | null;
+}
+
 /** Situação das credenciais do usuário (o secret nunca sai da API). */
 export interface PluggyCredentialsStatus {
   configured: boolean;
@@ -26,6 +52,8 @@ export interface OpenFinanceConnection {
   consentExpiresAt: string | null;
   lastSyncedAt: string | null;
   lastError: string | null;
+  /** Última sincronização (cron ou botão), com contagens e divergências. */
+  lastRun: SyncRunSummary | null;
   updatedAt: string;
 }
 
