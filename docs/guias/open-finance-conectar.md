@@ -20,7 +20,20 @@ Em **Contas do banco**, para cada conta do Pluggy:
 - **Criar conta nova**: cria a conta no app, com o saldo de hoje como saldo inicial;
 - **uma conta existente**: liga a uma conta sua, do mesmo tipo, que ainda não esteja ligada a outro banco.
 
-Por enquanto só conta corrente e cartão de crédito. A importação dos lançamentos chega no próximo PR (sincronização).
+Por enquanto só conta corrente e cartão de crédito.
+
+## Sincronizar
+
+- **Automático**: todo dia de manhã (cron da Vercel, por volta das 6h).
+- **Na hora**: **Sincronizar agora** na conexão. Relê o Pluggy; não força o banco a atualizar (o Meu Pluggy atualiza os bancos uma vez por dia).
+
+O que acontece:
+
+- Na primeira vez, entram as transações a partir do **dia seguinte** ao saldo inicial da conta. Ao criar a conta pelo vínculo, o saldo inicial é o de hoje: o histórico começa amanhã.
+- Cada transação entra uma vez só, marcada **A revisar**, e só você a vê até revisar (a caixa de entrada chega no próximo PR).
+- As **pendentes no banco** são atualizadas até serem lançadas. Se uma some do banco, ela é cancelada: sai do saldo e da lista, mas não é apagada.
+- No cartão, o sinal é o do app (compra negativa) e a competência é a da fatura prevista.
+- Se o saldo do app não bater com o do banco, a conexão mostra a diferença. Em geral é saldo inicial errado ou um lançamento manual repetido.
 
 ## Renovar e desconectar
 
@@ -28,5 +41,7 @@ Por enquanto só conta corrente e cartão de crédito. A importação dos lança
 - **Desconectar** volta as contas vinculadas a manuais. Os lançamentos já importados continuam.
 
 ## Implantação
+
+A sincronização automática precisa da variável `CRON_SECRET` na Vercel (pelo menos 32 caracteres aleatórios): a Vercel manda o valor ao chamar o cron. Sem ela, só o botão funciona.
 
 A API precisa da variável `ENCRYPTION_KEY` na Vercel (32 bytes aleatórios em base64). Sem ela, as rotas do Open Finance respondem erro e o resto do app funciona normalmente. Se a chave for trocada ou perdida, as credenciais salvas deixam de abrir e cada um cadastra o secret de novo (nenhum outro dado depende dela).

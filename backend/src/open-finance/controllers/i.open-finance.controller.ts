@@ -2,6 +2,7 @@ import type {
   OpenFinanceConnection,
   PluggyCredentialsStatus,
   ProviderAccount,
+  SyncRunSummary,
 } from '@financeiro/shared';
 import type { RequestContext } from '../../auth/models/request-context.js';
 import type {
@@ -36,6 +37,8 @@ export abstract class IOpenFinanceController {
     id: string,
     context: RequestContext,
   ): Promise<ProviderAccount[]>;
+
+  public abstract sync(id: string, context: RequestContext): Promise<SyncRunSummary>;
 
   public abstract saveLinks(
     id: string,

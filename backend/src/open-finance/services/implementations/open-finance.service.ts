@@ -17,12 +17,12 @@ import { ICipher } from '../../../crypto/i.cipher.js';
 import { ITokenHasher } from '../../../crypto/i.token-hasher.js';
 import { IIdGenerator } from '../../../ids/i.id-generator.js';
 import { IInstitutionsService } from '../../../institutions/services/i.institutions.service.js';
-import { PluggyCredentialsMissingException } from '../../../pluggy/exceptions/pluggy-credentials-missing/pluggy-credentials-missing.exception.js';
 import { IPluggyClient, type PluggyAccount } from '../../../pluggy/i.pluggy.client.js';
 import { AccountLinkInvalidException } from '../../exceptions/account-link-invalid/account-link-invalid.exception.js';
 import {
   balanceInAppSign,
   connectionStatusOf,
+  dateInSaoPaulo,
   numberSuffix,
   suggestedAccountType,
 } from '../../mappers/pluggy.mapper.js';
@@ -32,22 +32,15 @@ import {
   IOpenFinanceRepository,
 } from '../../repositories/i.open-finance.repository.js';
 import { IOpenFinanceService } from '../i.open-finance.service.js';
-
-/** A apiKey do Pluggy vale 2 h; reusamos por menos tempo, com folga. */
-const API_KEY_TTL_MS = 90 * 60 * 1000;
-
-/** Data de hoje em São Paulo, `AAAA-MM-DD`. */
-function todayInSaoPaulo(now: Date): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(now);
-}
+import { PluggyApiKeys } from '../pluggy-api-keys.js';
 
 @Injectable()
 export class OpenFinanceService extends IOpenFinanceService {
-  private readonly apiKeys = new Map<string, { key: string; expiresAt: number }>();
   private readonly repository: IOpenFinanceRepository;
   private readonly pluggy: IPluggyClient;
   private readonly cipher: ICipher;
   private readonly tokens: ITokenHasher;
+  private readonly apiKeys: PluggyApiKeys;
   private readonly accountsService: IAccountsService;
   private readonly institutionsService: IInstitutionsService;
   private readonly idGenerator: IIdGenerator;
@@ -58,6 +51,7 @@ export class OpenFinanceService extends IOpenFinanceService {
     pluggy: IPluggyClient,
     cipher: ICipher,
     tokens: ITokenHasher,
+    apiKeys: PluggyApiKeys,
     accountsService: IAccountsService,
     institutionsService: IInstitutionsService,
     idGenerator: IIdGenerator,
@@ -68,6 +62,7 @@ export class OpenFinanceService extends IOpenFinanceService {
     this.pluggy = pluggy;
     this.cipher = cipher;
     this.tokens = tokens;
+    this.apiKeys = apiKeys;
     this.accountsService = accountsService;
     this.institutionsService = institutionsService;
     this.idGenerator = idGenerator;
@@ -97,7 +92,7 @@ export class OpenFinanceService extends IOpenFinanceService {
       this.cipher.encrypt(clientSecret),
       this.idGenerator.generate(),
     );
-    this.rememberApiKey(context.userId, apiKey);
+    this.apiKeys.remember(context.userId, apiKey);
     return { configured: true, clientId: saved.clientId, updatedAt: saved.updatedAt };
   }
 
@@ -112,7 +107,7 @@ export class OpenFinanceService extends IOpenFinanceService {
   ): Promise<OpenFinanceConnection> {
     await this.institutionsService.getActiveById(body.institutionId);
     const item = await this.pluggy.getItem(
-      await this.apiKeyFor(context.userId),
+      await this.apiKeys.forUser(context.userId),
       body.externalItemId.trim(),
     );
     const record = await this.repository.createConnection(
@@ -151,7 +146,7 @@ export class OpenFinanceService extends IOpenFinanceService {
     const newItemId = body.externalItemId?.trim();
     if (newItemId !== undefined && newItemId !== current.connection.externalItemId) {
       // O itemId muda ao renovar o consentimento: confere o novo no Pluggy.
-      const item = await this.pluggy.getItem(await this.apiKeyFor(context.userId), newItemId);
+      const item = await this.pluggy.getItem(await this.apiKeys.forUser(context.userId), newItemId);
       changes = {
         ...changes,
         externalItemId: item.id,
@@ -186,7 +181,7 @@ export class OpenFinanceService extends IOpenFinanceService {
   ): Promise<ProviderAccount[]> {
     const record = await this.ownConnection(id, context);
     const providerAccounts = await this.pluggy.listAccounts(
-      await this.apiKeyFor(context.userId),
+      await this.apiKeys.forUser(context.userId),
       record.connection.externalItemId,
     );
     return this.withLinks(providerAccounts, await this.currentLinks(id));
@@ -199,7 +194,7 @@ export class OpenFinanceService extends IOpenFinanceService {
   ): Promise<ProviderAccount[]> {
     const record = await this.ownConnection(id, context);
     const providerAccounts = await this.pluggy.listAccounts(
-      await this.apiKeyFor(context.userId),
+      await this.apiKeys.forUser(context.userId),
       record.connection.externalItemId,
     );
     const accounts = await this.accountsService.list();
@@ -262,7 +257,7 @@ export class OpenFinanceService extends IOpenFinanceService {
           type: suggestedAccountType(provider)!,
           nickname,
           openingBalanceCents: balanceInAppSign(provider),
-          openingBalanceDate: todayInSaoPaulo(this.clock.now()),
+          openingBalanceDate: dateInSaoPaulo(this.clock.now()),
           providerLink: { connectionId: id, externalId: provider.id },
         },
         context,
@@ -279,27 +274,6 @@ export class OpenFinanceService extends IOpenFinanceService {
       throw new EntityNotFoundException('a conexão');
     }
     return record;
-  }
-
-  private async apiKeyFor(userId: string): Promise<string> {
-    const cached = this.apiKeys.get(userId);
-    if (cached && cached.expiresAt > this.clock.now().getTime()) {
-      return cached.key;
-    }
-    const credentials = await this.repository.findCredentials(userId);
-    if (!credentials) {
-      throw new PluggyCredentialsMissingException();
-    }
-    const key = await this.pluggy.authenticate(
-      credentials.clientId,
-      this.cipher.decrypt(credentials.encryptedClientSecret),
-    );
-    this.rememberApiKey(userId, key);
-    return key;
-  }
-
-  private rememberApiKey(userId: string, key: string): void {
-    this.apiKeys.set(userId, { key, expiresAt: this.clock.now().getTime() + API_KEY_TTL_MS });
   }
 
   /** Conta do app → conta do banco, para esta conexão. */

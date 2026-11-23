@@ -1,4 +1,12 @@
-import type { ConnectionStatus, OpenFinanceConnection } from '@financeiro/shared';
+import type {
+  BalanceDivergence,
+  ConnectionStatus,
+  OpenFinanceConnection,
+  SyncRunSummary,
+  SyncStatus,
+} from '@financeiro/shared';
+import type { AuditStamp } from '../../common/models/audit-stamp.js';
+import type { ImportedTransactionRow } from '../mappers/pluggy.mapper.js';
 
 export interface StoredCredentials {
   readonly id: string;
@@ -31,6 +39,19 @@ export interface ConnectionChanges {
   readonly consentExpiresAt?: string | null;
   readonly lastError?: string | null;
   readonly archivedAt?: Date | null;
+  readonly lastSyncedAt?: Date;
+}
+
+export interface UpsertCounts {
+  readonly inserted: number;
+  readonly updated: number;
+  readonly canceled: number;
+}
+
+export interface FinishedSyncRun extends UpsertCounts {
+  readonly status: SyncStatus;
+  readonly divergences: readonly BalanceDivergence[];
+  readonly error: string | null;
 }
 
 export abstract class IOpenFinanceRepository {
@@ -44,7 +65,10 @@ export abstract class IOpenFinanceRepository {
     newId: string,
   ): Promise<StoredCredentials>;
 
-  /** Conexões ativas do usuário. */
+  /** Conexões ativas de todos os usuários (para o cron). */
+  public abstract listAllActiveConnections(): Promise<ConnectionRecord[]>;
+
+  /** Conexões ativas do usuário, com a última sincronização. */
   public abstract listConnections(userId: string): Promise<ConnectionRecord[]>;
 
   public abstract findConnection(id: string): Promise<ConnectionRecord | null>;
@@ -61,4 +85,31 @@ export abstract class IOpenFinanceRepository {
     expectedUpdatedAt: string,
     actorId: string,
   ): Promise<ConnectionRecord | null>;
+
+  /** Estado gravado pela sincronização (sem optimistic locking: é o sistema que escreve). */
+  public abstract recordSyncState(
+    id: string,
+    changes: ConnectionChanges,
+    actorId: string,
+  ): Promise<void>;
+
+  public abstract startSyncRun(id: string, connectionId: string): Promise<void>;
+
+  public abstract finishSyncRun(id: string, result: FinishedSyncRun): Promise<SyncRunSummary>;
+
+  /**
+   * O que a conta já recebeu do banco: se recebeu algo e a data da pendente mais antiga (que
+   * precisa ser relida até sair do estado pendente).
+   */
+  public abstract importState(
+    accountId: string,
+  ): Promise<{ hasImported: boolean; oldestPendingDate: string | null }>;
+
+  /** `upsert_open_finance_transactions` (G11, G12). */
+  public abstract upsertTransactions(
+    accountId: string,
+    rows: readonly ImportedTransactionRow[],
+    windowStart: string,
+    audit: AuditStamp,
+  ): Promise<UpsertCounts>;
 }

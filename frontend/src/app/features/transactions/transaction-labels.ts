@@ -5,7 +5,18 @@ export const TRANSACTION_TYPE_LABELS: Readonly<Record<TransactionType, string>> 
   [TransactionType.INCOME]: 'Receita',
   [TransactionType.TRANSFER]: 'Transferência',
   [TransactionType.ADJUSTMENT]: 'Ajuste',
+  [TransactionType.CARD_BILL_PAYMENT]: 'Pagamento de fatura',
+  [TransactionType.INVESTMENT_DEPOSIT]: 'Aplicação',
+  [TransactionType.INVESTMENT_WITHDRAWAL]: 'Resgate',
+  [TransactionType.REFUND]: 'Estorno',
 };
+
+/** Tipos que o formulário de transação edita; os outros chegam do banco. */
+export const EDITABLE_TRANSACTION_TYPES: ReadonlySet<TransactionType> = new Set([
+  TransactionType.EXPENSE,
+  TransactionType.INCOME,
+  TransactionType.ADJUSTMENT,
+]);
 
 const DATE_FORMATTER = new Intl.DateTimeFormat('pt-BR', {
   weekday: 'short',

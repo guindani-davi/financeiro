@@ -11,6 +11,8 @@ import {
   type ProviderAccount,
   type SaveConnectionLinksBody,
   type SavePluggyCredentialsBody,
+  type SyncRunSummary,
+  SyncStatus,
   type UpdateConnectionBody,
 } from '@financeiro/shared';
 import { type Observable, of } from 'rxjs';
@@ -30,6 +32,7 @@ const CONNECTION: OpenFinanceConnection = {
   consentExpiresAt: '2027-11-01T00:00:00.000Z',
   lastSyncedAt: null,
   lastError: null,
+  lastRun: null,
   updatedAt: '2026-11-23T12:00:00.000Z',
 };
 
@@ -61,6 +64,7 @@ class FakeOpenFinanceApi extends IOpenFinanceApi {
   public connections: OpenFinanceConnection[] = [];
   public readonly savedCredentials: SavePluggyCredentialsBody[] = [];
   public readonly savedLinks: SaveConnectionLinksBody[] = [];
+  public readonly synced: string[] = [];
 
   public getCredentials(): Observable<PluggyCredentialsStatus> {
     return of(this.credentials);
@@ -95,6 +99,23 @@ class FakeOpenFinanceApi extends IOpenFinanceApi {
 
   public listProviderAccounts(): Observable<ProviderAccount[]> {
     return of(PROVIDERS);
+  }
+
+  public sync(id: string): Observable<SyncRunSummary> {
+    this.synced.push(id);
+    const run: SyncRunSummary = {
+      id: 'run-1',
+      startedAt: '2026-11-23T12:00:00.000Z',
+      finishedAt: '2026-11-23T12:00:05.000Z',
+      status: SyncStatus.SUCCESS,
+      inserted: 3,
+      updated: 1,
+      canceled: 0,
+      divergences: [{ accountId: 'acc-mine', appBalanceCents: 10_000, bankBalanceCents: 12_000 }],
+      error: null,
+    };
+    this.connections = this.connections.map((connection) => ({ ...connection, lastRun: run }));
+    return of(run);
   }
 
   public saveLinks(_id: string, body: SaveConnectionLinksBody): Observable<ProviderAccount[]> {
@@ -251,5 +272,23 @@ describe('OpenFinanceSettings', () => {
         ],
       },
     ]);
+  });
+
+  it('sincroniza agora e mostra o resultado e a divergência de saldo', async () => {
+    api.credentials = {
+      configured: true,
+      clientId: 'client-davi',
+      updatedAt: CONNECTION.updatedAt,
+    };
+    api.connections = [CONNECTION];
+    const root = await render();
+
+    button(root, 'Sincronizar agora').click();
+    await settle();
+
+    expect(api.synced).toEqual(['conn-1']);
+    expect(root.textContent).toContain('Sincronizado: 3 novas, 1 atualizada, 0 canceladas.');
+    expect(root.textContent).toContain('Última importação: 3 novas, 1 atualizada, 0 canceladas.');
+    expect(root.textContent).toMatch(/Saldo de Itaú do Davi: no app\s*R\$\s*100,00/);
   });
 });

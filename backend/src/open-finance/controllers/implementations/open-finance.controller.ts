@@ -2,8 +2,19 @@ import type {
   OpenFinanceConnection,
   PluggyCredentialsStatus,
   ProviderAccount,
+  SyncRunSummary,
 } from '@financeiro/shared';
-import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Put } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Put,
+} from '@nestjs/common';
 import { CurrentUser } from '../../../auth/decorators/current-user/current-user.decorator.js';
 import { RequestContext } from '../../../auth/models/request-context.js';
 import {
@@ -12,16 +23,22 @@ import {
   SavePluggyCredentialsBodyDTO,
   UpdateConnectionBodyDTO,
 } from '../../dtos/open-finance.dtos.js';
+import { IOpenFinanceSyncService } from '../../services/i.open-finance-sync.service.js';
 import { IOpenFinanceService } from '../../services/i.open-finance.service.js';
 import { IOpenFinanceController } from '../i.open-finance.controller.js';
 
 @Controller('open-finance')
 export class OpenFinanceController extends IOpenFinanceController {
   private readonly openFinanceService: IOpenFinanceService;
+  private readonly syncService: IOpenFinanceSyncService;
 
-  public constructor(openFinanceService: IOpenFinanceService) {
+  public constructor(
+    openFinanceService: IOpenFinanceService,
+    syncService: IOpenFinanceSyncService,
+  ) {
     super();
     this.openFinanceService = openFinanceService;
+    this.syncService = syncService;
   }
 
   @Get('credentials')
@@ -65,6 +82,16 @@ export class OpenFinanceController extends IOpenFinanceController {
     @CurrentUser() context: RequestContext,
   ): Promise<ProviderAccount[]> {
     return this.openFinanceService.listProviderAccounts(id, context);
+  }
+
+  /** "Sincronizar agora": roda na hora e devolve o resultado. */
+  @Post('connections/:id/sync')
+  @HttpCode(200)
+  public sync(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() context: RequestContext,
+  ): Promise<SyncRunSummary> {
+    return this.syncService.syncOwn(id, context);
   }
 
   @Put('connections/:id/links')

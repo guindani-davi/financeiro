@@ -34,6 +34,9 @@ export const TransactionsMapper = {
           ),
       ),
       json.updatedAt,
+      json.source,
+      json.bankStatus,
+      json.reviewStatus,
     );
   },
 

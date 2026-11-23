@@ -5,6 +5,7 @@ import type {
   ProviderAccount,
   SaveConnectionLinksBody,
   SavePluggyCredentialsBody,
+  SyncRunSummary,
   UpdateConnectionBody,
 } from '@financeiro/shared';
 import type { Observable } from 'rxjs';
@@ -29,6 +30,8 @@ export abstract class IOpenFinanceApi {
   public abstract listProviderAccounts(
     id: OpenFinanceConnection['id'],
   ): Observable<ProviderAccount[]>;
+
+  public abstract sync(id: OpenFinanceConnection['id']): Observable<SyncRunSummary>;
 
   public abstract saveLinks(
     id: OpenFinanceConnection['id'],

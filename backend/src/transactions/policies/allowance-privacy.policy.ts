@@ -1,4 +1,4 @@
-import { type CategoryTotal, Transaction } from '@financeiro/shared';
+import { BankStatus, type CategoryTotal, ReviewStatus, Transaction } from '@financeiro/shared';
 import { Injectable } from '@nestjs/common';
 import type { TransactionRecord } from '../models/transaction-record.js';
 
@@ -23,9 +23,16 @@ export interface MonthTotalRow {
  */
 @Injectable()
 export class AllowancePrivacyPolicy {
-  /** Visível = conta do casal, conta de quem vê, sem itens ou com algum item não privado. */
+  /**
+   * Visível = conta do casal, conta de quem vê, sem itens ou com algum item não privado. A
+   * cancelada pelo banco some para todos; a importada não revisada, para quem não é o dono (G13).
+   */
   public isVisible(record: TransactionRecord, viewerId: string): boolean {
-    const { items } = record.transaction;
+    const { items, bankStatus, reviewStatus } = record.transaction;
+    if (bankStatus === BankStatus.CANCELED) return false;
+    if (reviewStatus === ReviewStatus.PENDING && !this.isOwnerOrShared(record, viewerId)) {
+      return false;
+    }
     return (
       this.isOwnerOrShared(record, viewerId) ||
       items.length === 0 ||
@@ -59,6 +66,9 @@ export class AllowancePrivacyPolicy {
       transaction.transferId,
       visibleItems,
       transaction.updatedAt,
+      transaction.source,
+      transaction.bankStatus,
+      transaction.reviewStatus,
     );
   }
 

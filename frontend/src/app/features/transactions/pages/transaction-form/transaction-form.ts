@@ -23,7 +23,7 @@ import {
   type TransactionFormModel,
   transactionToForm,
 } from '../../forms/transaction.form';
-import { TRANSACTION_TYPE_LABELS } from '../../transaction-labels';
+import { EDITABLE_TRANSACTION_TYPES, TRANSACTION_TYPE_LABELS } from '../../transaction-labels';
 import { TransactionsStore } from '../../state/transactions.store';
 import { TransactionAttachments } from './transaction-attachments';
 
@@ -80,6 +80,9 @@ export class TransactionForm {
     if (!original) return null;
     if (original.type === TransactionType.TRANSFER) {
       return 'Esta é uma ponta de transferência: edite pela tela da transferência.';
+    }
+    if (!EDITABLE_TRANSACTION_TYPES.has(original.type)) {
+      return `Este lançamento veio do banco como "${TRANSACTION_TYPE_LABELS[original.type]}". A revisão dele chega com a caixa de entrada.`;
     }
     const owner = this.store.account(original.accountId)?.ownerId;
     if (owner && owner !== this.session.currentUser()?.id) {

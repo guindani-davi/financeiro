@@ -393,7 +393,7 @@ Falta conferir os bancos da Josy (Itaú, Santander, Mercado Pago). Se algum vier
 
 ### UC-21 Sincronizar transações
 
-- **Quando**: cron diário da Vercel (de manhã, depois da atualização automática do Meu Pluggy), botão "Sincronizar agora" por conexão (relê o Pluggy; não força o banco a atualizar) e, se funcionar no plano gratuito, o webhook `item/updated`.
+- **Quando**: cron diário da Vercel (de manhã, depois da atualização automática do Meu Pluggy), botão "Sincronizar agora" por conexão (relê o Pluggy; não força o banco a atualizar) (o webhook `item/updated` ficou para depois: ver o diagrama de sequência da sincronização).
 - **O quê**: para cada conexão ativa de cada usuário, lê o item, as contas vinculadas, as transações desde a última sincronização menos 10 dias (ou desde o saldo inicial, na primeira) e as faturas dos cartões.
 - **Gravação**: upsert por `external_id`. Transação nova entra `review_status = pending`, já com o tipo sugerido (UC-22) e sem itens. Transação já revisada nunca é reclassificada pela sincronização; só o status do banco (`pending` → `posted`) e o valor de um pendente podem mudar.
 - **Pendentes que sumiram** da janela consultada viram `canceled`.

@@ -569,7 +569,7 @@ As cargas iniciais por migration (instituições e categorias) rodam antes de ex
 
 | Função | Faz |
 |---|---|
-| `upsert_open_finance_transactions(p_account_id, p_rows, p_window_start, p_audit)` | Numa transação: insere as novas, atualiza status/valor/data das pendentes que mudaram (sem tocar nas revisadas), marca `canceled` as pendentes da conta, dentro da janela, que não vieram. Devolve as contagens |
+| `upsert_open_finance_transactions(p_account_id, p_rows, p_window_start, p_audit)` | Numa transação: atualiza status/valor/data das pendentes que mudaram no banco (se o valor mudou, os itens saem e ela volta para a revisão, porque a soma não fecharia mais); insere as novas como não revisadas; marca `canceled` as pendentes da conta, dentro da janela, que não vieram. Devolve as contagens |
 | `upsert_card_bills(p_account_id, p_rows, p_audit)` | Faturas por `(account_id, external_id)` |
 | `get_month_totals` | passa a ignorar `canceled` e a devolver o total "a classificar" por dono |
 
