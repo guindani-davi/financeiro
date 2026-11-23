@@ -10,7 +10,7 @@ import { IUsersService } from '../../../users/services/i.users.service.js';
 import { TransactionBeforeOpeningBalanceException } from '../../../transactions/exceptions/transaction-before-opening-balance/transaction-before-opening-balance.exception.js';
 import { AccountHasTransactionsException } from '../../exceptions/account-has-transactions/account-has-transactions.exception.js';
 import { AccountOwnerInvalidException } from '../../exceptions/account-owner-invalid/account-owner-invalid.exception.js';
-import type { AccountChanges } from '../../mappers/account.mapper.js';
+import type { AccountChanges, NewAccountData, ProviderLink } from '../../mappers/account.mapper.js';
 import { IAccountsRepository } from '../../repositories/i.accounts.repository.js';
 import { IAccountsService } from '../i.accounts.service.js';
 
@@ -65,6 +65,24 @@ export class AccountsService extends IAccountsService {
       },
       context.userId,
     );
+  }
+
+  public createLinked(data: Omit<NewAccountData, 'id'>, context: RequestContext): Promise<Account> {
+    return this.repository.create({ ...data, id: this.idGenerator.generate() }, context.userId);
+  }
+
+  public listProviderLinks(
+    connectionId: string,
+  ): Promise<{ accountId: string; externalId: string }[]> {
+    return this.repository.listProviderLinks(connectionId);
+  }
+
+  public setProviderLink(
+    id: Account['id'],
+    link: ProviderLink | null,
+    context: RequestContext,
+  ): Promise<Account> {
+    return this.repository.setProviderLink(id, link, context.userId);
   }
 
   public async update(

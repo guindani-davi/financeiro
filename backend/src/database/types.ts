@@ -6,14 +6,17 @@ export type Database = {
       accounts: {
         Row: {
           archived_at: string | null;
+          connection_id: string | null;
           created_at: string;
           created_by: string;
+          external_id: string | null;
           id: string;
           institution_id: string;
           nickname: string;
           opening_balance_cents: number;
           opening_balance_date: string;
           owner_id: string | null;
+          source: Database['public']['Enums']['account_source'];
           type: Database['public']['Enums']['account_type'];
           updated_at: string;
           updated_by: string;
@@ -21,33 +24,46 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           archived_at?: string | null;
+          connection_id?: string | null;
           created_at: string;
           created_by: string;
+          external_id?: string | null;
           id: string;
           institution_id: string;
           nickname: string;
           opening_balance_cents?: number;
           opening_balance_date: string;
           owner_id?: string | null;
+          source?: Database['public']['Enums']['account_source'];
           type: Database['public']['Enums']['account_type'];
           updated_at: string;
           updated_by: string;
         };
         Update: {
           archived_at?: string | null;
+          connection_id?: string | null;
           created_at?: string;
           created_by?: string;
+          external_id?: string | null;
           id?: string;
           institution_id?: string;
           nickname?: string;
           opening_balance_cents?: number;
           opening_balance_date?: string;
           owner_id?: string | null;
+          source?: Database['public']['Enums']['account_source'];
           type?: Database['public']['Enums']['account_type'];
           updated_at?: string;
           updated_by?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: 'accounts_connection_id_fkey';
+            columns: ['connection_id'];
+            isOneToOne: false;
+            referencedRelation: 'open_finance_connections';
+            referencedColumns: ['id'];
+          },
           {
             foreignKeyName: 'accounts_created_by_fkey';
             columns: ['created_by'];
@@ -319,6 +335,90 @@ export type Database = {
           },
         ];
       };
+      open_finance_connections: {
+        Row: {
+          archived_at: string | null;
+          consent_expires_at: string | null;
+          created_at: string;
+          created_by: string;
+          external_item_id: string;
+          id: string;
+          institution_id: string;
+          last_error: string | null;
+          last_synced_at: string | null;
+          provider: string;
+          status: Database['public']['Enums']['connection_status'];
+          updated_at: string;
+          updated_by: string;
+          user_id: string;
+          webhook_token: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          archived_at?: string | null;
+          consent_expires_at?: string | null;
+          created_at: string;
+          created_by: string;
+          external_item_id: string;
+          id: string;
+          institution_id: string;
+          last_error?: string | null;
+          last_synced_at?: string | null;
+          provider: string;
+          status?: Database['public']['Enums']['connection_status'];
+          updated_at: string;
+          updated_by: string;
+          user_id: string;
+          webhook_token: string;
+        };
+        Update: {
+          archived_at?: string | null;
+          consent_expires_at?: string | null;
+          created_at?: string;
+          created_by?: string;
+          external_item_id?: string;
+          id?: string;
+          institution_id?: string;
+          last_error?: string | null;
+          last_synced_at?: string | null;
+          provider?: string;
+          status?: Database['public']['Enums']['connection_status'];
+          updated_at?: string;
+          updated_by?: string;
+          user_id?: string;
+          webhook_token?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'open_finance_connections_created_by_fkey';
+            columns: ['created_by'];
+            isOneToOne: false;
+            referencedRelation: 'users';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'open_finance_connections_institution_id_fkey';
+            columns: ['institution_id'];
+            isOneToOne: false;
+            referencedRelation: 'institutions';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'open_finance_connections_updated_by_fkey';
+            columns: ['updated_by'];
+            isOneToOne: false;
+            referencedRelation: 'users';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'open_finance_connections_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'users';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       password_reset_tokens: {
         Row: {
           created_at: string;
@@ -371,6 +471,68 @@ export type Database = {
           },
           {
             foreignKeyName: 'password_reset_tokens_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'users';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      provider_credentials: {
+        Row: {
+          archived_at: string | null;
+          client_id: string;
+          created_at: string;
+          created_by: string;
+          encrypted_client_secret: string;
+          id: string;
+          provider: string;
+          updated_at: string;
+          updated_by: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          archived_at?: string | null;
+          client_id: string;
+          created_at: string;
+          created_by: string;
+          encrypted_client_secret: string;
+          id: string;
+          provider: string;
+          updated_at: string;
+          updated_by: string;
+          user_id: string;
+        };
+        Update: {
+          archived_at?: string | null;
+          client_id?: string;
+          created_at?: string;
+          created_by?: string;
+          encrypted_client_secret?: string;
+          id?: string;
+          provider?: string;
+          updated_at?: string;
+          updated_by?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'provider_credentials_created_by_fkey';
+            columns: ['created_by'];
+            isOneToOne: false;
+            referencedRelation: 'users';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'provider_credentials_updated_by_fkey';
+            columns: ['updated_by'];
+            isOneToOne: false;
+            referencedRelation: 'users';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'provider_credentials_user_id_fkey';
             columns: ['user_id'];
             isOneToOne: false;
             referencedRelation: 'users';
@@ -754,8 +916,10 @@ export type Database = {
       };
     };
     Enums: {
+      account_source: 'manual' | 'open_finance';
       account_type: 'checking' | 'credit_card' | 'investment' | 'benefit' | 'financing';
       category_kind: 'expense' | 'income';
+      connection_status: 'active' | 'error' | 'expired';
       transaction_type: 'expense' | 'income' | 'transfer' | 'adjustment';
     };
     CompositeTypes: {
@@ -868,8 +1032,10 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      account_source: ['manual', 'open_finance'],
       account_type: ['checking', 'credit_card', 'investment', 'benefit', 'financing'],
       category_kind: ['expense', 'income'],
+      connection_status: ['active', 'error', 'expired'],
       transaction_type: ['expense', 'income', 'transfer', 'adjustment'],
     },
   },

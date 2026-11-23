@@ -14,6 +14,8 @@ export const AccountsMapper = {
       json.balanceCents,
       json.archivedAt,
       json.updatedAt,
+      json.source,
+      json.connectionId,
     );
   },
 

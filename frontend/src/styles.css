@@ -64,3 +64,13 @@ body {
     @apply font-medium text-brand-700 underline-offset-2 hover:underline dark:text-brand-500;
   }
 }
+
+@layer components {
+  .status-ok {
+    @apply bg-brand-50 text-brand-700 dark:bg-slate-800 dark:text-brand-500;
+  }
+
+  .status-bad {
+    @apply bg-amber-50 text-amber-800 dark:bg-amber-950 dark:text-amber-300;
+  }
+}

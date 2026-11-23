@@ -3,8 +3,10 @@ import {
   IsEnum,
   IsInt,
   IsNotEmpty,
+  IsOptional,
   IsString,
   IsUrl,
+  Matches,
   Max,
   Min,
   MinLength,
@@ -62,6 +64,14 @@ export class EnvironmentVariables {
   @IsString()
   @MinLength(32)
   public JWT_SECRET!: string;
+
+  /**
+   * Chave de 32 bytes (base64) que cifra os segredos de terceiros (Client Secret do Pluggy).
+   * Opcional: sem ela, só as rotas do Open Finance falham (ENCRYPTION_NOT_CONFIGURED).
+   */
+  @IsOptional()
+  @Matches(/^[A-Za-z0-9+/]{43}=$/, { message: 'ENCRYPTION_KEY deve ter 32 bytes em base64' })
+  public ENCRYPTION_KEY?: string;
 
   @Type(() => Number)
   @IsInt()
