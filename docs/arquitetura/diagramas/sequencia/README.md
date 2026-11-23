@@ -16,3 +16,5 @@ Um diagrama por funcionalidade (caso de uso com fluxo não trivial). Os IDs vêm
 | [Anexar e baixar comprovante](tx-anexo.md) | UC-15 | 1 |
 | [Consultar transações com privacidade](tx-listar-com-privacidade.md) | UC-16, UC-17 | 1 |
 | [Painel do mês (simples)](painel-do-mes.md) | UC-60 | 1 |
+| [Conectar conta via Open Finance](of-conectar.md) | UC-20 | 2 |
+| [Sincronizar transações e aplicar regras](of-sincronizar.md) | UC-21, UC-22 | 2 |

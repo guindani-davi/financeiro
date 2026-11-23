@@ -515,3 +515,77 @@ As cargas iniciais por migration (instituições e categorias) rodam antes de ex
 ## 15. Pendências deste documento
 
 - [x] Validado na fase 0: o bucket `attachments` foi criado pela migration em produção (privado, 10 MB, PDF/JPEG/PNG/HEIC); o projeto roda Postgres 17; o `db dump` funciona no backup diário.
+
+## 16. Fase 2: Open Finance
+
+> Escrito no início da fase 2 (2026-11-23), depois da inspeção dos dados reais. Casos de uso em [casos de uso, fase 2](diagramas/casos-de-uso.md#fase-2--especificação-dos-casos-de-uso).
+
+### 16.1 Migrations (uma por PR da fase)
+
+| PR | Migration | Conteúdo |
+|---|---|---|
+| 2 | `create_open_finance_connections` | `provider_credentials`, `connection_status`, `open_finance_connections`; em `accounts`: `source`, `connection_id`, `external_id` |
+| 3 | `create_open_finance_sync` | em `transactions`: `source`, `external_id`, `bank_status`, `review_status`, `counterparty`, `provider_category`, `provider_category_id`, `operation_type`; novos `transaction_type`; `sync_runs`; `upsert_open_finance_transactions()`; integridade e privacidade ajustadas (16.4) |
+| 4 | — | caixa de entrada: só back-end e front |
+| 5 | `create_rules` | `rules` |
+| 6 | `create_card_bills` | `card_bills`, `installment_purchases`; em `transactions`: `card_bill_id`, `installment_purchase_id`, `installment_number` |
+
+### 16.2 Tabelas e colunas
+
+| Tabela / coluna | Detalhe |
+|---|---|
+| `provider_credentials` | `user_id` (único entre as ativas), `provider` (`pluggy`), `client_id`, `encrypted_client_secret`, `archived_at`. O secret cifrado fica **fora do `audit_logs`** (como `hashed_password`) |
+| `open_finance_connections` | `user_id`, `provider`, `external_item_id` (único entre as ativas), `institution_id`, `status` (`active`, `error`, `expired`), `consent_expires_at`, `last_synced_at`, `last_error`, `webhook_token` (aleatório, para a URL do webhook), `archived_at` |
+| `accounts.source` | `manual` (padrão) ou `open_finance` |
+| `accounts.connection_id`, `accounts.external_id` | Vínculo com a conta do Pluggy. Único `(connection_id, external_id)` entre as ativas. Só contas do mesmo dono da conexão |
+| `transactions.source` | `manual` (padrão) ou `open_finance` |
+| `transactions.external_id` | Id da transação no Pluggy. Único `(source, external_id)` (G11) |
+| `transactions.bank_status` | `posted` (padrão; manuais) · `pending` · `canceled`. **`canceled` sai de saldos, listas e painel**, como `archived_at` |
+| `transactions.review_status` | `reviewed` (padrão; manuais) · `pending` (importada sem revisão) |
+| `transactions.counterparty` | `jsonb` `{ name, documentType, document }` do Pix/TED, quando vier |
+| `transactions.provider_category`, `provider_category_id`, `operation_type` | Classificação do Pluggy, imutável (G12) |
+| `transaction_type` | ganha `card_bill_payment`, `investment_deposit`, `investment_withdrawal`, `refund` |
+| `sync_runs` | `connection_id`, `started_at`, `finished_at`, `status` (`running`, `success`, `error`), `counts` (`jsonb`: novas, atualizadas, canceladas), `error`. Sem `audit_logs` (registro de sistema, 6.1) |
+| `rules` | `name`, `priority`, `conditions` (`jsonb`), `actions` (`jsonb`), `is_active`, `owner_id` (para ações com subcategoria privada), `archived_at` |
+| `card_bills` | `account_id`, `external_id`, `reference_month` (mês do vencimento), `closing_date`, `due_date`, `total_cents`, `minimum_payment_cents`. Único `(account_id, external_id)` |
+| `installment_purchases` | `account_id`, `description`, `purchase_date`, `installment_count`, `total_cents` |
+
+### 16.3 Credenciais cifradas
+
+- `ICipher` com **AES-256-GCM** (`node:crypto`), chave de 32 bytes em `ENCRYPTION_KEY` (base64), cadastrada só na Vercel.
+- Formato gravado: `v1:<iv>:<authTag>:<ciphertext>` (base64). O prefixo de versão permite trocar a chave no futuro (decifra com a antiga, cifra com a nova).
+- O secret decifrado só existe em memória, durante a chamada ao Pluggy. A `apiKey` do Pluggy (vale 2 h) fica em cache em memória por conexão, durante a execução.
+- Perder a `ENCRYPTION_KEY` não perde dados: basta cada um cadastrar o secret de novo. Por isso ela não entra no backup.
+
+### 16.4 Integridade e privacidade (ajustes)
+
+- **Itens obrigatórios só depois da revisão**: despesa/receita com `review_status = pending` pode ficar sem itens (chegou do banco e ninguém classificou). Revisada, a regra da soma (14.4) volta a valer. Se tiver itens, a soma vale sempre.
+- **Tipos novos sem itens**: `card_bill_payment`, `investment_*` e `refund` seguem a regra da transferência/ajuste (nenhum item). Na fase 4, `refund` ganha os vínculos com o que reembolsa.
+- **Caixa de entrada só para o dono (G13)**: em `list_transactions`, uma transação `review_status = pending` de conta com dono só é visível para o dono. O `AllowancePrivacyPolicy.isVisible` ganha a mesma regra.
+- **`canceled` conta como excluída**: `get_account_balances`, `list_transactions` e `get_month_totals` filtram `bank_status <> 'canceled'` junto com `archived_at is null`.
+- **Painel**: transações importadas ainda sem itens não entram nas categorias; o painel mostra "R$ X a classificar" por pessoa (as do outro, só o total).
+
+### 16.5 Funções SQL
+
+| Função | Faz |
+|---|---|
+| `upsert_open_finance_transactions(p_account_id, p_rows, p_window_start, p_audit)` | Numa transação: insere as novas, atualiza status/valor/data das pendentes que mudaram (sem tocar nas revisadas), marca `canceled` as pendentes da conta, dentro da janela, que não vieram. Devolve as contagens |
+| `upsert_card_bills(p_account_id, p_rows, p_audit)` | Faturas por `(account_id, external_id)` |
+| `get_month_totals` | passa a ignorar `canceled` e a devolver o total "a classificar" por dono |
+
+### 16.6 Mapeamento Pluggy → app (da inspeção)
+
+| Pluggy | App |
+|---|---|
+| `amount` em conta `BANK` | igual |
+| `amount` em conta `CREDIT` | **invertido** (G14) |
+| `status` `PENDING` / `POSTED` | `bank_status` `pending` / `posted` |
+| `date` | `transaction_date` (dia, em São Paulo) |
+| cartão: `creditCardMetadata.billId` / `billForecastDate` | `reference_month` = competência da fatura; senão, mês da data |
+| `description` | `original_description` e `description` |
+| `category`, `categoryId`, `operationType` | `provider_category`, `provider_category_id`, `operation_type` |
+| `paymentData.payer`/`receiver` (o lado que não é a conta) | `counterparty` |
+| `operationType` `PAGAMENTO_FATURA` | tipo sugerido `card_bill_payment` |
+| `RESGATE_APLIC_FINANCEIRA` / aplicações | `investment_withdrawal` / `investment_deposit` |
+| `ESTORNO` | `refund` |
+| resto | `expense` se o valor (já no sinal do app) for negativo, `income` se positivo |

@@ -324,7 +324,10 @@ Exemplos de receita: salários (estimado), venda de VA (fixo), aulas (fixo, mas 
 6. Casamento automático: transferências internas, pagamentos de fatura, ocorrências de compromissos, lançamentos manuais equivalentes e reembolsos de terceiros (sempre como **sugestão**, exceto se a regra marcar como automática).
 7. Cada execução é registrada (**log de sincronização**: início, fim, contagens, erros) e visível no app.
 
-### 6.3 Campos esperados (a validar com dados reais)
+### 6.3 Campos (confirmados na inspeção de 2026-11-23)
+
+> Resultado completo e mapeamento em [casos de uso, fase 2](arquitetura/diagramas/casos-de-uso.md#fase-2--especificação-dos-casos-de-uso) e [04, 16.6](arquitetura/04-banco-de-dados.md#166-mapeamento-pluggy--app-da-inspeção). Destaques: transações pela `GET /v2/transactions` (a antiga responde 410); **no cartão, o sinal vem invertido**; pendentes, parcelas, faturas, categoria do provedor e contraparte do Pix vêm preenchidos.
+
 - Data, valor, tipo (crédito/débito), descrição bruta, categoria sugerida pelo provedor, saldo;
 - Pix: dados da contraparte (nome/documento), quando disponíveis;
 - Cartão: dados da parcela (ex.: 3/10) e da fatura;
@@ -336,7 +339,8 @@ Exemplos de receita: salários (estimado), venda de VA (fixo), aulas (fixo, mas 
 - Caixinhas do Nubank e investimentos podem não vir pela API. **Plano B**: snapshots de saldo manuais + aportes/resgates lidos do extrato da conta corrente.
 - Caju e financiamento da Caixa podem não estar disponíveis. **Plano B**: entrada manual.
 - Conexões expiram e precisam de reautorização periódica no banco: o app avisa quando uma conexão estiver com erro.
-- **Primeira tarefa técnica da fase 2**: conectar as contas reais e inspecionar os dados recebidos antes de finalizar o mapeamento.
+- **Primeira tarefa técnica da fase 2**: conectar as contas reais e inspecionar os dados recebidos antes de finalizar o mapeamento. Feita com `npm run pluggy:inspect` ([guia](guias/pluggy-inspecao.md)), que gera só um relatório anonimizado.
+- **Itens do uso pessoal**: a API não lista os itens (`GET /items` bloqueado) e o conector aparece como "MeuPluggy", sem o banco. Cada pessoa cadastra os `itemId`s e escolhe a instituição. Ao renovar o consentimento (1 ano), o `itemId` pode mudar.
 
 ---
 
@@ -554,10 +558,10 @@ Convenções:
 
 | # | Pendência | Proposta atual |
 |---|---|---|
-| 1 | Caixinhas Nubank / reserva Itaú vêm pela API do Meu Pluggy? | Testar no início da fase 2; plano B: snapshots manuais |
+| 1 | Caixinhas Nubank / reserva Itaú vêm pela API do Meu Pluggy? | **Resolvido (2026-11-23):** as caixinhas do Nubank vêm em `/investments` como CDB; aplicações e resgates aparecem no extrato. Reserva Itaú: conferir na inspeção da Josy |
 | 2 | Caju está disponível via Open Finance? | Provavelmente não; lançamento manual ou importação de extrato |
 | 3 | Financiamento da Caixa via Open Finance? | Testar; plano B: entrada manual por contrato |
-| 4 | Webhooks Pluggy no plano gratuito | Verificar; senão, cron diário |
+| 4 | Webhooks Pluggy no plano gratuito | Os docs dizem que os itens do Meu Pluggy recebem webhooks; o cron diário fica como garantia e o webhook entra se funcionar no teste |
 
 ### 13.2 Decididas (2026-11-16)
 

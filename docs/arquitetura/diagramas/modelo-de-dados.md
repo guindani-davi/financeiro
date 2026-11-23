@@ -70,9 +70,13 @@ erDiagram
         uuid user_id FK
         text provider "pluggy"
         text external_item_id UK
-        connection_status status
+        uuid institution_id FK "o conector é sempre MeuPluggy"
+        connection_status status "active, error, expired"
+        timestamptz consent_expires_at "1 ano"
         timestamptz last_synced_at
-        text error
+        text last_error
+        text webhook_token
+        timestamptz archived_at
     }
     provider_credentials {
         uuid id PK
@@ -137,11 +141,14 @@ erDiagram
         transaction_type type
         text original_description
         text description
-        jsonb counterparty
+        jsonb counterparty "Pix/TED: nome e documento"
+        text provider_category "do Pluggy, imutável"
+        text provider_category_id
+        text operation_type "PIX, PAGAMENTO_FATURA..."
         transaction_source source
         text external_id "UK(source, external_id)"
         bank_status bank_status "pending, posted, canceled"
-        review_status review_status
+        review_status review_status "pending = caixa de entrada"
         uuid transfer_id "par da transferência interna"
         uuid card_bill_id FK
         uuid installment_purchase_id FK

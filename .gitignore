@@ -30,3 +30,6 @@ Thumbs.db
 .idea/
 .vscode/*
 !.vscode/extensions.json
+
+# Relatórios locais da inspeção do Pluggy (fase 2)
+inspection/
