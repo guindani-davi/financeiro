@@ -2,6 +2,7 @@ import {
   Account,
   AccountType,
   Attachment,
+  BankStatus,
   type AttachmentDownload,
   Category,
   CategoryKind,
@@ -12,10 +13,12 @@ import {
   type ReviewBatchBody,
   type ReviewBatchResponse,
   type ReviewTransactionBody,
+  ReviewStatus,
   SafeUser,
   Subcategory,
   Transaction,
   TransactionItem,
+  TransactionSource,
   TransactionType,
   Transfer,
   type UpdateTransactionBody,
@@ -79,6 +82,26 @@ export const ALLOWANCE = new Category('cat-allow', CategoryKind.EXPENSE, 'Mesada
 export const SALARY = new Category('cat-salary', CategoryKind.INCOME, 'Salário', 1, null, AT, [
   sub('sub-salary', 'cat-salary', 'Salário Davi'),
 ]);
+
+/** Transação importada do banco, ainda não revisada, na conta de ME. */
+export function imported(id: string, type: TransactionType, amountCents: number): Transaction {
+  return new Transaction(
+    id,
+    MY_ACCOUNT.id,
+    type,
+    '2026-11-20',
+    '2026-11-01',
+    amountCents,
+    `BANCO ${id}`,
+    `BANCO ${id}`,
+    null,
+    [],
+    `v-${id}`,
+    TransactionSource.OPEN_FINANCE,
+    BankStatus.POSTED,
+    ReviewStatus.PENDING,
+  );
+}
 
 /** ITransactionsApi em memória: guarda o que foi enviado. */
 export class FakeTransactionsApi extends ITransactionsApi {

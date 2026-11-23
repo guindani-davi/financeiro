@@ -1,37 +1,12 @@
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import {
-  BankStatus,
-  ReviewStatus,
-  Transaction,
-  TransactionSource,
-  TransactionType,
-} from '@financeiro/shared';
+import { TransactionType } from '@financeiro/shared';
 import { Session } from '../../../../core/session/session';
 import { SessionStore } from '../../../../core/session/session.store';
-import { FakeTransactionsApi, ME, MY_ACCOUNT } from '../../../../testing/fake-transactions.api';
+import { FakeTransactionsApi, imported, ME } from '../../../../testing/fake-transactions.api';
 import { ITransactionsApi } from '../../data/i.transactions.api';
 import { TransactionsStore } from '../../state/transactions.store';
 import { Inbox } from './inbox';
-
-export function imported(id: string, type: TransactionType, amountCents: number): Transaction {
-  return new Transaction(
-    id,
-    MY_ACCOUNT.id,
-    type,
-    '2026-11-20',
-    '2026-11-01',
-    amountCents,
-    `BANCO ${id}`,
-    `BANCO ${id}`,
-    null,
-    [],
-    `v-${id}`,
-    TransactionSource.OPEN_FINANCE,
-    BankStatus.POSTED,
-    ReviewStatus.PENDING,
-  );
-}
 
 describe('Inbox', () => {
   let api: FakeTransactionsApi;

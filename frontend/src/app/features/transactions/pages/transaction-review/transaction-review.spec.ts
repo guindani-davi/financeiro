@@ -3,10 +3,14 @@ import { provideRouter, Router } from '@angular/router';
 import { TransactionType } from '@financeiro/shared';
 import { Session } from '../../../../core/session/session';
 import { SessionStore } from '../../../../core/session/session.store';
-import { FakeTransactionsApi, ME, PARTNER } from '../../../../testing/fake-transactions.api';
+import {
+  FakeTransactionsApi,
+  imported,
+  ME,
+  PARTNER,
+} from '../../../../testing/fake-transactions.api';
 import { ITransactionsApi } from '../../data/i.transactions.api';
 import { TransactionsStore } from '../../state/transactions.store';
-import { imported } from '../inbox/inbox.spec';
 import { TransactionReview } from './transaction-review';
 
 describe('TransactionReview', () => {
