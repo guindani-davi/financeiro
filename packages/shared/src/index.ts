@@ -81,3 +81,10 @@ export type {
   AttachmentDownload,
   AttachmentMimeType,
 } from './attachments/models/attachment.model.js';
+
+export type {
+  AccountBalance,
+  CategoryTotal,
+  MonthDashboard,
+  SubcategoryTotal,
+} from './dashboard/models/month-dashboard.model.js';

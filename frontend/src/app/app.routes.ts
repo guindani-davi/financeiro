@@ -11,8 +11,9 @@ export const routes: Routes = [
     children: [
       {
         path: '',
-        title: 'Início · Financeiro',
-        loadComponent: () => import('./features/home/pages/home/home').then((m) => m.Home),
+        pathMatch: 'full',
+        loadChildren: () =>
+          import('./features/dashboard/dashboard.routes').then((m) => m.DASHBOARD_ROUTES),
       },
       {
         path: 'accounts',

@@ -715,6 +715,21 @@ export type Database = {
           balance_cents: number;
         }[];
       };
+      get_month_totals: {
+        Args: { p_reference_month: string };
+        Returns: {
+          category_id: string;
+          category_name: string;
+          category_order: number;
+          is_private: boolean;
+          kind: Database['public']['Enums']['category_kind'];
+          owner_id: string;
+          subcategory_id: string;
+          subcategory_name: string;
+          subcategory_order: number;
+          total_cents: number;
+        }[];
+      };
       list_transactions: {
         Args: { p_filters: Json; p_limit: number; p_page: number; p_viewer_id: string };
         Returns: Json;
