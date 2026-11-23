@@ -356,7 +356,7 @@ Exemplos de receita: salários (estimado), venda de VA (fixo), aulas (fixo, mas 
 | Testes | **Vitest** (back e front) |
 | Segredos | **Secretlint** (detecta chaves, tokens e senhas expostos no código) |
 | Git hooks | **Husky** (verificações antes de commit e de push) |
-| Hospedagem | **Vercel** (front e back), no domínio `*.vercel.app` (sem domínio próprio) |
+| Hospedagem | **Vercel** (front e back), em `financeiro.familiajd.com.br` |
 | Código | **GitHub** (repositório privado) |
 | CI/CD | **GitHub Actions** → Vercel e Supabase |
 | Idioma do código | **Inglês** em código, banco, rotas e enums. Interface e documentação em português |
@@ -567,13 +567,13 @@ Convenções:
 | Privacidade da mesada | O outro vê **apenas o total gasto no mês** (seção 5.9) |
 | Canal externo de notificações | **E-mail** (Resend) |
 | Ambientes | **Local + produção** |
-| Domínio | Domínio da Vercel (`*.vercel.app`) |
+| Domínio | **`familiajd.com.br`** (Registro.br, DNS do próprio Registro.br). O app usa o subdomínio `financeiro.`; o domínio raiz fica livre para outros usos (ex.: e-mails da família) |
 | Subcategorias de Alimentação | Mercado, Restaurante e Delivery (sem "Alimentação menos Caju") |
 | Idioma do código e do banco | **Inglês** |
 | Autenticação | Como no `base-saas`: e-mail + senha, JWT + refresh token rotativo. **2FA fica para depois** (fase 7) |
 | Senhas | **bcrypt + pepper** |
 | Backups | Releases de um repositório privado `financeiro-backups`, criptografadas com `age`; diários por 30 dias + mensais para sempre; teste de restauração automático mensal |
-| E-mail em produção | **Mailgun**, domínio sandbox (grátis, sem domínio próprio, só para destinatários autorizados). Com domínio próprio: Proton SMTP (plano Duo) ou Resend |
+| E-mail em produção | **Resend**, com o domínio verificado `financeiro.familiajd.com.br` (remetente `nao-responda@financeiro.familiajd.com.br`). O Mailgun (sandbox) segue no código como alternativa |
 | Transporte dos tokens | Access token só na memória do front; refresh token em cookie `HttpOnly` + `SameSite=Strict` |
 | Lint | **Sem ESLint**; só Prettier |
 | Verificações antes de commit e push | **Husky** com Prettier (*check*), Secretlint e Vitest (back e front) |

@@ -313,11 +313,11 @@ O front só exibe o que a API devolve. Para o outro usuário, a API manda apenas
 
 - `tsconfig`: `strict` completo, `noImplicitOverride`, `noPropertyAccessFromIndexSignature`, `noFallthroughCasesInSwitch`.
 - `angularCompilerOptions`: `strictTemplates`, `strictInjectionParameters`, `strictInputAccessModifiers`.
-- Orçamento de bundle no `angular.json` (*budgets*): o build falha se o bundle inicial passar do limite (a definir na fase 0).
+- Orçamento de bundle no `angular.json` (*budgets*): o bundle inicial gera aviso acima de 500 kB e derruba o build acima de 1 MB.
 - Todas as features carregadas sob demanda (`loadChildren`).
 
 ## 11. Pendências deste documento
 
 - [ ] Biblioteca de gráficos (fase 6).
 - [x] Pacote `@financeiro/shared` (ESM) funcionando no build e nos testes do Angular e do Nest (fase 0).
-- [ ] Validar o proxy do `ng serve` com a API local rodando junto.
+- [x] Proxy do `ng serve` (`proxy.conf.json`, `/api` → `localhost:3000`) validado com a API local (fase 0).

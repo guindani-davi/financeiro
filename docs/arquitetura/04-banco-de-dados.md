@@ -436,4 +436,4 @@ O backup diário também acessa o banco todo dia, o que evita a **pausa por inat
 
 ## 14. Pendências deste documento
 
-- [ ] Validar na fase 0: criação do bucket por migration em produção, versão do Postgres do projeto e conexão do `db dump` pelo pooler.
+- [x] Validado na fase 0: o bucket `attachments` foi criado pela migration em produção (privado, 10 MB, PDF/JPEG/PNG/HEIC); o projeto roda Postgres 17; o `db dump` funciona no backup diário.
