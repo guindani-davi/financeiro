@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { AccountsModule } from '../accounts/accounts.module.js';
 import { InstitutionsModule } from '../institutions/institutions.module.js';
+import { RulesModule } from '../rules/rules.module.js';
 import { OpenFinanceJobsController } from './controllers/implementations/open-finance-jobs.controller.js';
 import { OpenFinanceController } from './controllers/implementations/open-finance.controller.js';
 import { CronSecretGuard } from './guards/cron-secret.guard.js';
@@ -13,7 +14,7 @@ import { OpenFinanceService } from './services/implementations/open-finance.serv
 import { PluggyApiKeys } from './services/pluggy-api-keys.js';
 
 @Module({
-  imports: [AccountsModule, InstitutionsModule],
+  imports: [AccountsModule, InstitutionsModule, RulesModule],
   controllers: [OpenFinanceController, OpenFinanceJobsController],
   providers: [
     { provide: IOpenFinanceRepository, useClass: OpenFinanceRepository },

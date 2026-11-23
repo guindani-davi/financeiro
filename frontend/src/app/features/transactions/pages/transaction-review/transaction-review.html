@@ -22,6 +22,20 @@
         · já revisado
       }
     </p>
+    @if (transaction.providerCategory || transaction.counterparty) {
+      <p class="mt-1 text-sm text-slate-500">
+        @if (transaction.providerCategory) {
+          Categoria do banco: {{ transaction.providerCategory }}
+        }
+        @if (transaction.counterparty; as party) {
+          · {{ transaction.amountCents < 0 ? 'Para' : 'De' }}:
+          {{ party.name || 'sem nome' }}
+          @if (party.document) {
+            ({{ party.documentType }} {{ party.document }})
+          }
+        }
+      </p>
+    }
     <p class="mt-2 text-xs text-slate-500">Conta, data e valor vêm do banco e não mudam aqui.</p>
   </section>
 
@@ -139,6 +153,11 @@
           {{ transaction.reviewStatus === ReviewStatus.PENDING ? 'Revisar' : 'Salvar' }}
         </button>
         <a class="btn-ghost" routerLink="/transactions/inbox">Cancelar</a>
+        @if (canEdit()) {
+          <a class="btn-ghost ml-auto" routerLink="/settings/rules/new" [queryParams]="ruleParams()"
+            >Criar regra a partir desta</a
+          >
+        }
       </div>
     </fieldset>
   </form>

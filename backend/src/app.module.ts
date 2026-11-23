@@ -20,6 +20,7 @@ import { IdsModule } from './ids/ids.module.js';
 import { InstitutionsModule } from './institutions/institutions.module.js';
 import { OpenFinanceModule } from './open-finance/open-finance.module.js';
 import { PluggyModule } from './pluggy/pluggy.module.js';
+import { RulesModule } from './rules/rules.module.js';
 import { StorageModule } from './storage/storage.module.js';
 import { TransactionsModule } from './transactions/transactions.module.js';
 import { TransfersModule } from './transfers/transfers.module.js';
@@ -52,6 +53,7 @@ import { UsersModule } from './users/users.module.js';
     TransfersModule,
     AttachmentsModule,
     DashboardModule,
+    RulesModule,
     OpenFinanceModule,
   ],
   providers: [

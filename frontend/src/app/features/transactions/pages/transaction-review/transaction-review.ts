@@ -110,6 +110,24 @@ export class TransactionReview {
     return original ? this.store.account(original.accountId) : undefined;
   });
 
+  /** Parâmetros de "Criar regra a partir desta": o que o banco mandou e o que está escolhido. */
+  protected readonly ruleParams = computed(() => {
+    const original = this.original();
+    if (!original) return {};
+    const subcategories = this.items()
+      .map((item) => item.subcategoryId)
+      .filter(Boolean);
+    return {
+      description: original.originalDescription,
+      accountId: original.accountId,
+      direction: original.amountCents < 0 ? 'out' : 'in',
+      type: this.type(),
+      ...(original.providerCategory && { providerCategory: original.providerCategory }),
+      ...(original.counterparty?.document && { document: original.counterparty.document }),
+      ...(subcategories.length === 1 && { subcategoryId: subcategories[0] }),
+    };
+  });
+
   /** Só o dono da conta revisa e edita (G1); para os outros, a tela é só leitura. */
   protected readonly canEdit = computed(() => {
     const owner = this.account()?.ownerId;

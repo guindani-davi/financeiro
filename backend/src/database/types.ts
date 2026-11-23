@@ -599,6 +599,112 @@ export type Database = {
           },
         ];
       };
+      rules: {
+        Row: {
+          account_id: string | null;
+          action_subcategory_id: string | null;
+          action_type: Database['public']['Enums']['transaction_type'] | null;
+          archived_at: string | null;
+          counterparty_document: string | null;
+          created_at: string;
+          created_by: string;
+          description_contains: string | null;
+          direction: Database['public']['Enums']['rule_direction'] | null;
+          id: string;
+          is_active: boolean;
+          mark_reviewed: boolean;
+          max_amount_cents: number | null;
+          min_amount_cents: number | null;
+          name: string;
+          owner_id: string;
+          priority: number;
+          provider_category: string | null;
+          updated_at: string;
+          updated_by: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          account_id?: string | null;
+          action_subcategory_id?: string | null;
+          action_type?: Database['public']['Enums']['transaction_type'] | null;
+          archived_at?: string | null;
+          counterparty_document?: string | null;
+          created_at: string;
+          created_by: string;
+          description_contains?: string | null;
+          direction?: Database['public']['Enums']['rule_direction'] | null;
+          id: string;
+          is_active?: boolean;
+          mark_reviewed?: boolean;
+          max_amount_cents?: number | null;
+          min_amount_cents?: number | null;
+          name: string;
+          owner_id: string;
+          priority?: number;
+          provider_category?: string | null;
+          updated_at: string;
+          updated_by: string;
+        };
+        Update: {
+          account_id?: string | null;
+          action_subcategory_id?: string | null;
+          action_type?: Database['public']['Enums']['transaction_type'] | null;
+          archived_at?: string | null;
+          counterparty_document?: string | null;
+          created_at?: string;
+          created_by?: string;
+          description_contains?: string | null;
+          direction?: Database['public']['Enums']['rule_direction'] | null;
+          id?: string;
+          is_active?: boolean;
+          mark_reviewed?: boolean;
+          max_amount_cents?: number | null;
+          min_amount_cents?: number | null;
+          name?: string;
+          owner_id?: string;
+          priority?: number;
+          provider_category?: string | null;
+          updated_at?: string;
+          updated_by?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'rules_account_id_fkey';
+            columns: ['account_id'];
+            isOneToOne: false;
+            referencedRelation: 'accounts';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'rules_action_subcategory_id_fkey';
+            columns: ['action_subcategory_id'];
+            isOneToOne: false;
+            referencedRelation: 'subcategories';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'rules_created_by_fkey';
+            columns: ['created_by'];
+            isOneToOne: false;
+            referencedRelation: 'users';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'rules_owner_id_fkey';
+            columns: ['owner_id'];
+            isOneToOne: false;
+            referencedRelation: 'users';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'rules_updated_by_fkey';
+            columns: ['updated_by'];
+            isOneToOne: false;
+            referencedRelation: 'users';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       subcategories: {
         Row: {
           archived_at: string | null;
@@ -924,6 +1030,17 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      classify_imported_transaction: {
+        Args: {
+          p_audit: Json;
+          p_expected_updated_at: string;
+          p_id: string;
+          p_items: Json;
+          p_review_status: Database['public']['Enums']['review_status'];
+          p_type: Database['public']['Enums']['transaction_type'];
+        };
+        Returns: boolean;
+      };
       complete_password_reset: {
         Args: { p_hashed_password: string; p_now: string; p_token_id: string; p_user_id: string };
         Returns: undefined;
@@ -998,6 +1115,7 @@ export type Database = {
       category_kind: 'expense' | 'income';
       connection_status: 'active' | 'error' | 'expired';
       review_status: 'reviewed' | 'pending';
+      rule_direction: 'in' | 'out';
       sync_status: 'running' | 'success' | 'error';
       transaction_source: 'manual' | 'open_finance';
       transaction_type:
@@ -1126,6 +1244,7 @@ export const Constants = {
       category_kind: ['expense', 'income'],
       connection_status: ['active', 'error', 'expired'],
       review_status: ['reviewed', 'pending'],
+      rule_direction: ['in', 'out'],
       sync_status: ['running', 'success', 'error'],
       transaction_source: ['manual', 'open_finance'],
       transaction_type: [

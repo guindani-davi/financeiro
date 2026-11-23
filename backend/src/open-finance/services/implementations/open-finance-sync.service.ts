@@ -3,6 +3,7 @@ import {
   type BalanceDivergence,
   ConnectionStatus,
   DomainExceptionCode,
+  ReviewStatus,
   type SyncRunSummary,
   SyncStatus,
 } from '@financeiro/shared';
@@ -15,6 +16,8 @@ import { EntityNotFoundException } from '../../../common/exceptions/domain/imple
 import { ERROR_MESSAGES } from '../../../common/i18n/error-messages.js';
 import { IIdGenerator } from '../../../ids/i.id-generator.js';
 import { IPluggyClient, type PluggyAccount } from '../../../pluggy/i.pluggy.client.js';
+import { type EngineRule, firstOutcome } from '../../../rules/engine/rules.engine.js';
+import { IRulesService } from '../../../rules/services/i.rules.service.js';
 import {
   addDays,
   balanceInAppSign,
@@ -58,6 +61,7 @@ export class OpenFinanceSyncService extends IOpenFinanceSyncService {
   private readonly pluggy: IPluggyClient;
   private readonly apiKeys: PluggyApiKeys;
   private readonly accountsService: IAccountsService;
+  private readonly rulesService: IRulesService;
   private readonly idGenerator: IIdGenerator;
   private readonly clock: IClock;
 
@@ -66,6 +70,7 @@ export class OpenFinanceSyncService extends IOpenFinanceSyncService {
     pluggy: IPluggyClient,
     apiKeys: PluggyApiKeys,
     accountsService: IAccountsService,
+    rulesService: IRulesService,
     idGenerator: IIdGenerator,
     clock: IClock,
   ) {
@@ -74,6 +79,7 @@ export class OpenFinanceSyncService extends IOpenFinanceSyncService {
     this.pluggy = pluggy;
     this.apiKeys = apiKeys;
     this.accountsService = accountsService;
+    this.rulesService = rulesService;
     this.idGenerator = idGenerator;
     this.clock = clock;
   }
@@ -146,12 +152,13 @@ export class OpenFinanceSyncService extends IOpenFinanceSyncService {
     }
 
     const providerAccounts = await this.pluggy.listAccounts(apiKey, connection.externalItemId);
+    const rules = await this.rulesService.engineRules();
     const today = dateInSaoPaulo(now);
     for (const link of await this.accountsService.listProviderLinks(connection.id)) {
       const provider = providerAccounts.find((candidate) => candidate.id === link.externalId);
       if (!provider) continue; // a conta sumiu do banco: nada a importar, nada a apagar (G12)
       const before = await this.accountsService.getById(link.accountId);
-      const counts = await this.importAccount(before, provider, record, today, apiKey);
+      const counts = await this.importAccount(before, provider, record, today, apiKey, rules);
       totals.inserted += counts.inserted;
       totals.updated += counts.updated;
       totals.canceled += counts.canceled;
@@ -190,6 +197,7 @@ export class OpenFinanceSyncService extends IOpenFinanceSyncService {
     record: ConnectionRecord,
     today: string,
     apiKey: string,
+    rules: readonly EngineRule[],
   ): Promise<UpsertCounts> {
     const firstDay = addDays(account.openingBalanceDate, 1);
     const lastSynced = record.connection.lastSyncedAt;
@@ -216,11 +224,44 @@ export class OpenFinanceSyncService extends IOpenFinanceSyncService {
       )
       .filter(
         (row): row is ImportedTransactionRow => row !== null && row.transaction_date >= windowStart,
-      );
+      )
+      .map((row) => this.withRules(row, account, rules));
     return this.repository.upsertTransactions(account.id, rows, windowStart, {
       at: this.clock.nowIso(),
       by: record.userId,
     });
+  }
+
+  /** UC-22: a primeira regra que casa define tipo, subcategoria e se já sai revisada. */
+  private withRules(
+    row: ImportedTransactionRow,
+    account: Account,
+    rules: readonly EngineRule[],
+  ): ImportedTransactionRow {
+    const outcome = firstOutcome(rules, {
+      accountId: account.id,
+      accountOwnerId: account.ownerId,
+      amountCents: row.amount_cents,
+      description: row.description,
+      providerCategory: row.provider_category,
+      counterpartyDocument: row.counterparty?.document ?? null,
+      type: row.type,
+    });
+    if (!outcome) return row;
+    return {
+      ...row,
+      type: outcome.type,
+      review_status: outcome.reviewed ? ReviewStatus.REVIEWED : ReviewStatus.PENDING,
+      items: outcome.subcategoryId
+        ? [
+            {
+              id: this.idGenerator.generate(),
+              subcategory_id: outcome.subcategoryId,
+              amount_cents: Math.abs(row.amount_cents),
+            },
+          ]
+        : [],
+    };
   }
 
   private toStopped(error: unknown): SyncStopped {

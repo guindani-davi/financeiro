@@ -2,6 +2,7 @@ import { HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import type {
   Account,
+  ApplyRulesResponse,
   Attachment,
   AttachmentDownload,
   Category,
@@ -61,6 +62,10 @@ export class TransactionsHttpApi extends ITransactionsApi {
     return this.api
       .post<Transaction>(`/transactions/${id}/review`, body)
       .pipe(map(TransactionsMapper.toTransaction));
+  }
+
+  public applyRules(): Observable<ApplyRulesResponse> {
+    return this.api.post<ApplyRulesResponse>('/rules/apply');
   }
 
   public reviewBatch(body: ReviewBatchBody): Observable<ReviewBatchResponse> {

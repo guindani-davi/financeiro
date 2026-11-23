@@ -44,6 +44,15 @@ Em **Lançamentos › A revisar** (ou pelo aviso no Início):
 - Depois de revisado, o lançamento aparece para a outra pessoa como qualquer outro (a mesada continua privada).
 - Enquanto não revisa, o painel mostra o valor como **A classificar**.
 
+## Regras
+
+Em **Configurações › Regras** (ou, na revisão, **Criar regra a partir desta**):
+
+- **Quando**: texto na descrição do banco, conta, entrada/saída, categoria do banco, documento da outra ponta do Pix e faixa de valor. Todas as preenchidas precisam casar.
+- **Então**: tipo, subcategoria e, se quiser, já marcar como revisada.
+- A primeira regra que casar, pela prioridade (menor primeiro), decide. Elas valem para o que chega a partir de agora; para o que já está em **A revisar**, use **Aplicar regras**.
+- As regras são do casal, menos as que levam à mesada (subcategoria privada): essas só você vê e só valem nas suas contas.
+
 ## Renovar e desconectar
 
 - O consentimento vale 1 ano. Ao renovar no Meu Pluggy o itemId pode mudar: use **Trocar itemId**.

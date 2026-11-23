@@ -58,6 +58,7 @@ export type {
   ReviewTransactionType,
 } from './transactions/enums/transaction-type.enum.js';
 export { Transaction, TransactionItem } from './transactions/models/transaction.model.js';
+export type { Counterparty } from './transactions/models/transaction.model.js';
 export {
   BankStatus,
   ReviewStatus,
@@ -118,3 +119,11 @@ export type {
   SavePluggyCredentialsBody,
   UpdateConnectionBody,
 } from './open-finance/dtos/open-finance.dto.js';
+
+export {
+  RULE_NAME_MAX_LENGTH,
+  RULE_TEXT_MAX_LENGTH,
+  RuleDirection,
+} from './rules/models/rule.model.js';
+export type { Rule, RuleActions, RuleConditions } from './rules/models/rule.model.js';
+export type { ApplyRulesResponse, CreateRuleBody, UpdateRuleBody } from './rules/dtos/rule.dto.js';

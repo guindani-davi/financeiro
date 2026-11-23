@@ -1,5 +1,6 @@
 import type {
   Account,
+  ApplyRulesResponse,
   Attachment,
   AttachmentDownload,
   Category,
@@ -37,6 +38,9 @@ export abstract class ITransactionsApi {
   ): Observable<Transaction>;
 
   public abstract reviewBatch(body: ReviewBatchBody): Observable<ReviewBatchResponse>;
+
+  /** Aplica as regras automáticas à caixa de entrada (POST /rules/apply). */
+  public abstract applyRules(): Observable<ApplyRulesResponse>;
 
   public abstract archive(
     id: Transaction['id'],

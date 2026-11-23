@@ -96,6 +96,25 @@ export class Inbox implements OnInit {
     return this.store.account(transaction.accountId)?.nickname ?? '';
   }
 
+  protected async applyRules(): Promise<void> {
+    this.busy.set(true);
+    this.error.set(null);
+    this.notice.set(null);
+    try {
+      const { classified, reviewed } = await this.store.applyRules();
+      this.notice.set(
+        classified === 0
+          ? 'Nenhum lançamento casou com as regras.'
+          : `${classified} classificado(s) pelas regras; ${reviewed} já saíram daqui.`,
+      );
+      await this.load();
+    } catch (error) {
+      this.error.set(errorMessageOf(error));
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
   protected async applyBatch(): Promise<void> {
     const mode = this.batchMode();
     const subcategoryId = mode.kind === 'subcategory' ? this.batchSubcategory() : null;
