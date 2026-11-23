@@ -1,0 +1,44 @@
+/** Total de uma subcategoria no mês, em centavos (sempre positivo). */
+export interface SubcategoryTotal {
+  subcategoryId: string;
+  name: string;
+  totalCents: number;
+}
+
+/**
+ * Total de uma categoria no mês. A mesada (itens privados) de outro usuário vem como uma linha
+ * só, "Mesada — {nome}", sem `categoryId` e sem subcategorias (P2).
+ */
+export interface CategoryTotal {
+  categoryId: string | null;
+  name: string;
+  totalCents: number;
+  subcategories: SubcategoryTotal[];
+  /** Linha que junta os itens privados de outro usuário. */
+  isPrivateSummary: boolean;
+}
+
+export interface AccountBalance {
+  accountId: string;
+  nickname: string;
+  /** `null` = conta do casal. */
+  ownerId: string | null;
+  ownerName: string;
+  balanceCents: number;
+}
+
+/** Painel do mês, versão simples (UC-60), por competência. */
+export interface MonthDashboard {
+  /** `AAAA-MM-01`. */
+  referenceMonth: string;
+  incomeCents: number;
+  expenseCents: number;
+  /** Receitas − despesas. */
+  balanceCents: number;
+  /** Do maior para o menor. A soma é `expenseCents`. */
+  expenseCategories: CategoryTotal[];
+  /** Do maior para o menor. A soma é `incomeCents`. */
+  incomeCategories: CategoryTotal[];
+  /** Contas ativas com o saldo atual. */
+  accounts: AccountBalance[];
+}

@@ -1,6 +1,20 @@
-import { Transaction } from '@financeiro/shared';
+import { type CategoryTotal, Transaction } from '@financeiro/shared';
 import { Injectable } from '@nestjs/common';
 import type { TransactionRecord } from '../models/transaction-record.js';
+
+/** Uma linha de `get_month_totals`: total de uma subcategoria para um dono de conta. */
+export interface MonthTotalRow {
+  readonly categoryId: string;
+  readonly categoryName: string;
+  readonly categoryOrder: number;
+  readonly subcategoryId: string;
+  readonly subcategoryName: string;
+  readonly subcategoryOrder: number;
+  readonly isPrivate: boolean;
+  /** `null` = conta do casal. */
+  readonly ownerId: string | null;
+  readonly totalCents: number;
+}
 
 /**
  * Privacidade da mesada (P2, UC-17): quem não é o dono da conta não vê os itens privados.
@@ -57,6 +71,67 @@ export class AllowancePrivacyPolicy {
       this.isOwnerOrShared(record, viewerId) ||
       record.transaction.items.every((item) => !item.isPrivate)
     );
+  }
+
+  /**
+   * Agrupa os totais do mês por categoria para quem vê. Os itens privados de outro dono viram
+   * uma linha só por dono ("Mesada — Josy"), sem subcategoria (UC-60). A soma das linhas é
+   * sempre o total real, para o saldo do mês do casal bater.
+   */
+  public groupMonthTotals(
+    rows: readonly MonthTotalRow[],
+    viewerId: string,
+    privateLabel: (ownerId: string) => string,
+  ): CategoryTotal[] {
+    const categories = new Map<string, CategoryTotal & { order: number }>();
+    const summaries = new Map<string, CategoryTotal>();
+
+    for (const row of rows) {
+      if (row.isPrivate && row.ownerId !== null && row.ownerId !== viewerId) {
+        const summary = summaries.get(row.ownerId) ?? {
+          categoryId: null,
+          name: privateLabel(row.ownerId),
+          totalCents: 0,
+          subcategories: [],
+          isPrivateSummary: true,
+        };
+        summary.totalCents += row.totalCents;
+        summaries.set(row.ownerId, summary);
+        continue;
+      }
+
+      const category = categories.get(row.categoryId) ?? {
+        categoryId: row.categoryId,
+        name: row.categoryName,
+        totalCents: 0,
+        subcategories: [],
+        isPrivateSummary: false,
+        order: row.categoryOrder,
+      };
+      category.totalCents += row.totalCents;
+      const subcategory = category.subcategories.find(
+        (candidate) => candidate.subcategoryId === row.subcategoryId,
+      );
+      if (subcategory) {
+        subcategory.totalCents += row.totalCents;
+      } else {
+        category.subcategories.push({
+          subcategoryId: row.subcategoryId,
+          name: row.subcategoryName,
+          totalCents: row.totalCents,
+        });
+      }
+      categories.set(row.categoryId, category);
+    }
+
+    const byTotal = (a: CategoryTotal, b: CategoryTotal) => b.totalCents - a.totalCents;
+    return [
+      ...[...categories.values()].map(({ order: _order, ...category }) => ({
+        ...category,
+        subcategories: [...category.subcategories].sort((a, b) => b.totalCents - a.totalCents),
+      })),
+      ...summaries.values(),
+    ].sort(byTotal);
   }
 
   private isOwnerOrShared(record: TransactionRecord, viewerId: string): boolean {

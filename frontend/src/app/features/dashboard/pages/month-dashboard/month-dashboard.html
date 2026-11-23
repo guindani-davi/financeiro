@@ -1,0 +1,155 @@
+<div class="flex flex-wrap items-center justify-between gap-3">
+  <h1 class="text-xl font-semibold">Olá, {{ user()?.name }}</h1>
+  <a class="btn-primary w-auto" routerLink="/transactions/new">Novo lançamento</a>
+</div>
+
+<div class="mt-4 flex items-center justify-between gap-2">
+  <button class="btn-ghost" type="button" aria-label="Mês anterior" (click)="store.changeMonth(-1)">
+    ←
+  </button>
+  <span class="font-medium first-letter:uppercase">{{ store.month().format() }}</span>
+  <button class="btn-ghost" type="button" aria-label="Próximo mês" (click)="store.changeMonth(1)">
+    →
+  </button>
+</div>
+
+@if (store.error(); as error) {
+  <p class="alert-error mt-6" role="alert">{{ errorMessageOf(error) }}</p>
+} @else if (store.dashboard(); as data) {
+  <section class="mt-4 grid grid-cols-3 gap-2 sm:gap-4" aria-label="Resumo do mês">
+    <div class="card p-3 sm:p-4">
+      <p class="text-xs text-slate-500 sm:text-sm">Receitas</p>
+      <p class="mt-1 font-semibold tabular-nums sm:text-lg">{{ data.incomeCents | money }}</p>
+    </div>
+    <div class="card p-3 sm:p-4">
+      <p class="text-xs text-slate-500 sm:text-sm">Despesas</p>
+      <p class="mt-1 font-semibold tabular-nums sm:text-lg">{{ data.expenseCents | money }}</p>
+    </div>
+    <div class="card p-3 sm:p-4">
+      <p class="text-xs text-slate-500 sm:text-sm">Saldo do mês</p>
+      <p
+        class="mt-1 font-semibold tabular-nums sm:text-lg"
+        [class.amount-negative]="data.balanceCents < 0"
+      >
+        {{ data.balanceCents | money }}
+      </p>
+    </div>
+  </section>
+
+  @if (!store.hasMovement()) {
+    <div
+      class="mt-4 rounded-xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500 dark:border-slate-700"
+    >
+      Nenhuma receita ou despesa neste mês.
+      <a class="link" routerLink="/transactions/new">Lançar agora</a>
+    </div>
+  } @else {
+    <div class="mt-6 grid gap-6 lg:grid-cols-2">
+      <section aria-labelledby="expenses-title">
+        <h2 id="expenses-title" class="mb-2 text-sm font-semibold text-slate-500">
+          Despesas por categoria
+        </h2>
+        <ul class="card divide-y divide-slate-200 dark:divide-slate-800">
+          @for (category of data.expenseCategories; track category.name) {
+            <li class="px-4 py-3">
+              @if (category.subcategories.length > 0) {
+                <details class="group">
+                  <summary
+                    class="flex cursor-pointer list-none items-baseline justify-between gap-3"
+                  >
+                    <span class="min-w-0 truncate">
+                      <span
+                        class="inline-block text-slate-400 transition-transform group-open:rotate-90"
+                        aria-hidden="true"
+                        >›</span
+                      >
+                      {{ category.name }}
+                    </span>
+                    <span class="shrink-0 tabular-nums">{{ category.totalCents | money }}</span>
+                  </summary>
+                  <ul class="mt-2 space-y-1 pl-4 text-sm text-slate-600 dark:text-slate-300">
+                    @for (subcategory of category.subcategories; track subcategory.subcategoryId) {
+                      <li class="flex justify-between gap-3">
+                        <span class="truncate">{{ subcategory.name }}</span>
+                        <span class="tabular-nums">{{ subcategory.totalCents | money }}</span>
+                      </li>
+                    }
+                  </ul>
+                </details>
+              } @else {
+                <div class="flex items-baseline justify-between gap-3">
+                  <span class="min-w-0 truncate">{{ category.name }}</span>
+                  <span class="shrink-0 tabular-nums">{{ category.totalCents | money }}</span>
+                </div>
+              }
+              <div
+                class="mt-2 h-1.5 rounded-full bg-slate-100 dark:bg-slate-800"
+                aria-hidden="true"
+              >
+                <div
+                  class="h-1.5 rounded-full"
+                  [class.bg-brand-500]="!category.isPrivateSummary"
+                  [class.bg-slate-400]="category.isPrivateSummary"
+                  [style.width]="barWidth(category.totalCents)"
+                ></div>
+              </div>
+            </li>
+          } @empty {
+            <li class="px-4 py-3 text-sm text-slate-500">Nenhuma despesa.</li>
+          }
+        </ul>
+      </section>
+
+      <section aria-labelledby="incomes-title">
+        <h2 id="incomes-title" class="mb-2 text-sm font-semibold text-slate-500">
+          Receitas por categoria
+        </h2>
+        <ul class="card divide-y divide-slate-200 dark:divide-slate-800">
+          @for (category of data.incomeCategories; track category.name) {
+            <li class="flex items-baseline justify-between gap-3 px-4 py-3">
+              <span class="min-w-0 truncate">{{ category.name }}</span>
+              <span class="shrink-0 tabular-nums">{{ category.totalCents | money }}</span>
+            </li>
+          } @empty {
+            <li class="px-4 py-3 text-sm text-slate-500">Nenhuma receita.</li>
+          }
+        </ul>
+      </section>
+    </div>
+  }
+
+  <section class="mt-6" aria-labelledby="accounts-title">
+    <div class="mb-2 flex items-baseline justify-between">
+      <h2 id="accounts-title" class="text-sm font-semibold text-slate-500">Saldo das contas</h2>
+      <a class="link text-sm" routerLink="/accounts">Ver contas</a>
+    </div>
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      @for (group of accountGroups(); track group.owner) {
+        <div class="card p-4">
+          <div class="flex items-baseline justify-between gap-2">
+            <h3 class="font-medium">{{ group.owner }}</h3>
+            <span class="text-sm tabular-nums" [class.amount-negative]="group.totalCents < 0">
+              {{ group.totalCents | money }}
+            </span>
+          </div>
+          <ul class="mt-2 space-y-1 text-sm text-slate-600 dark:text-slate-300">
+            @for (account of group.accounts; track account.accountId) {
+              <li class="flex justify-between gap-3">
+                <span class="truncate">{{ account.nickname }}</span>
+                <span class="tabular-nums" [class.amount-negative]="account.balanceCents < 0">
+                  {{ account.balanceCents | money }}
+                </span>
+              </li>
+            }
+          </ul>
+        </div>
+      } @empty {
+        <p class="text-sm text-slate-500">
+          Nenhuma conta ativa. <a class="link" routerLink="/accounts/new">Cadastrar conta</a>
+        </p>
+      }
+    </div>
+  </section>
+} @else {
+  <p class="mt-6 text-sm text-slate-500">Carregando…</p>
+}

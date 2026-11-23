@@ -320,7 +320,7 @@ flowchart LR
 - Mês escolhido (padrão: o atual), por **competência**:
   - **receitas**, **despesas** e **saldo do mês**, só com `expense` e `income` (transferências e ajustes ficam fora);
   - despesas **por categoria**, com as subcategorias ao abrir;
-  - **mesada** de cada usuário como uma linha só ("Mesada — Josy: R$ 420"). O dono vê o detalhe da própria mesada;
+  - **mesada** do outro usuário como uma linha só na lista de despesas ("Mesada — Josy: R$ 420"); a própria mesada aparece na categoria Mesada, com o detalhe. As linhas sempre somam o total de despesas. Uma receita marcada como privada segue a mesma regra ("Privado — {nome}");
   - **saldo atual de cada conta** ativa.
 - Sem orçamento, compromissos, reservas e valores a receber, que chegam nas fases 3 a 5.
 

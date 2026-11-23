@@ -12,6 +12,7 @@ import { LoggingInterceptor } from './common/interceptors/logging/logging.interc
 import { ResponseInterceptor } from './common/interceptors/response/response.interceptor.js';
 import { createValidationPipe } from './common/pipes/validation.pipe.factory.js';
 import { CryptoModule } from './crypto/crypto.module.js';
+import { DashboardModule } from './dashboard/dashboard.module.js';
 import { DatabaseModule } from './database/database.module.js';
 import { EmailModule } from './email/email.module.js';
 import { HealthModule } from './health/health.module.js';
@@ -47,6 +48,7 @@ import { UsersModule } from './users/users.module.js';
     TransactionsModule,
     TransfersModule,
     AttachmentsModule,
+    DashboardModule,
   ],
   providers: [
     { provide: APP_PIPE, useFactory: createValidationPipe },
