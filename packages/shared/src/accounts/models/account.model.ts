@@ -1,3 +1,4 @@
+import { AccountSource } from '../enums/account-source.enum.js';
 import type { AccountType } from '../enums/account-type.enum.js';
 
 /** Conta, cartão, investimento, benefício ou financiamento, com o saldo atual. */
@@ -19,6 +20,9 @@ export class Account {
     public readonly archivedAt: string | null,
     /** ISO 8601. Enviado de volta nas edições (optimistic locking). */
     public readonly updatedAt: string,
+    public readonly source: AccountSource = AccountSource.MANUAL,
+    /** Conexão do Open Finance que alimenta a conta, quando vinculada. */
+    public readonly connectionId: string | null = null,
   ) {}
 
   public isActive(): boolean {

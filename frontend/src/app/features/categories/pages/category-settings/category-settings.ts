@@ -6,6 +6,7 @@ import {
   type Subcategory,
 } from '@financeiro/shared';
 import { ApiError, errorMessageOf } from '../../../../core/http/api-error';
+import { SettingsNav } from '../../../../layout/settings-nav/settings-nav';
 import { CategoriesStore } from '../../state/categories.store';
 
 type Editing = { readonly kind: 'category' | 'subcategory'; readonly id: string } | null;
@@ -13,6 +14,7 @@ type Editing = { readonly kind: 'category' | 'subcategory'; readonly id: string 
 /** Configurações › Categorias: as duas árvores, com criação, edição, ordem e arquivamento. */
 @Component({
   selector: 'app-category-settings',
+  imports: [SettingsNav],
   templateUrl: './category-settings.html',
 })
 export class CategorySettings {

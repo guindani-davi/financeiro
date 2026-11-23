@@ -1,4 +1,4 @@
-import { Account, AccountType } from '@financeiro/shared';
+import { Account, AccountSource, AccountType } from '@financeiro/shared';
 import { Injectable } from '@nestjs/common';
 import type { AuditStamp } from '../../common/models/audit-stamp.js';
 import type { Tables, TablesInsert, TablesUpdate } from '../../database/types.js';
@@ -11,6 +11,14 @@ export interface NewAccountData {
   readonly nickname: string;
   readonly openingBalanceCents: number;
   readonly openingBalanceDate: string;
+  /** Vínculo com uma conta do Pluggy (conta criada a partir do Open Finance). */
+  readonly providerLink?: ProviderLink;
+}
+
+/** Conta do Pluggy ligada a uma conta do app. */
+export interface ProviderLink {
+  readonly connectionId: string;
+  readonly externalId: string;
 }
 
 export interface AccountChanges {
@@ -38,6 +46,8 @@ export class AccountMapper {
       balanceCents,
       row.archived_at,
       row.updated_at,
+      row.source as AccountSource,
+      row.connection_id,
     );
   }
 
@@ -50,6 +60,11 @@ export class AccountMapper {
       nickname: data.nickname,
       opening_balance_cents: data.openingBalanceCents,
       opening_balance_date: data.openingBalanceDate,
+      ...(data.providerLink && {
+        source: AccountSource.OPEN_FINANCE,
+        connection_id: data.providerLink.connectionId,
+        external_id: data.providerLink.externalId,
+      }),
       created_at: audit.at,
       created_by: audit.by,
       updated_at: audit.at,

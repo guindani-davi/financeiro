@@ -292,6 +292,14 @@ export class FakeAccountsRepository extends IAccountsRepository {
     return Promise.resolve(dates[0] ?? null);
   }
 
+  public listProviderLinks(): Promise<{ accountId: string; externalId: string }[]> {
+    return Promise.resolve([]);
+  }
+
+  public setProviderLink(): Promise<Account> {
+    return Promise.reject(new Error('não usado nos testes'));
+  }
+
   public update(
     id: string,
     changes: AccountChanges,

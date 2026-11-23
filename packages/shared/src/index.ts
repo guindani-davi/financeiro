@@ -88,3 +88,18 @@ export type {
   MonthDashboard,
   SubcategoryTotal,
 } from './dashboard/models/month-dashboard.model.js';
+
+export { AccountSource } from './accounts/enums/account-source.enum.js';
+export { ConnectionStatus } from './open-finance/models/open-finance.model.js';
+export type {
+  OpenFinanceConnection,
+  PluggyCredentialsStatus,
+  ProviderAccount,
+} from './open-finance/models/open-finance.model.js';
+export type {
+  CreateConnectionBody,
+  ProviderAccountLink,
+  SaveConnectionLinksBody,
+  SavePluggyCredentialsBody,
+  UpdateConnectionBody,
+} from './open-finance/dtos/open-finance.dto.js';

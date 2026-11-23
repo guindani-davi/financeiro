@@ -31,6 +31,11 @@ export const routes: Routes = [
         loadChildren: () =>
           import('./features/categories/categories.routes').then((m) => m.CATEGORIES_ROUTES),
       },
+      {
+        path: 'settings/open-finance',
+        loadChildren: () =>
+          import('./features/open-finance/open-finance.routes').then((m) => m.OPEN_FINANCE_ROUTES),
+      },
     ],
   },
   { path: '**', redirectTo: '' },
