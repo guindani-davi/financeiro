@@ -9,6 +9,9 @@ export abstract class IAccountsRepository {
 
   public abstract create(data: NewAccountData, actorId: string): Promise<Account>;
 
+  /** Data (`AAAA-MM-DD`) do lançamento ativo mais antigo da conta; `null` se não houver. */
+  public abstract earliestTransactionDate(id: Account['id']): Promise<string | null>;
+
   /**
    * Aplica as mudanças só se a conta ainda tiver `expectedUpdatedAt`.
    * `null` = não existe ou foi alterada por outra pessoa (o service decide qual).

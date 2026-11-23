@@ -60,6 +60,19 @@ export class AccountsRepository extends IAccountsRepository {
     return this.toModel(created, await this.balances());
   }
 
+  public async earliestTransactionDate(id: Account['id']): Promise<string | null> {
+    const { data, error } = await this.database.client
+      .from('transactions')
+      .select('transaction_date')
+      .eq('account_id', id)
+      .is('archived_at', null)
+      .order('transaction_date')
+      .limit(1)
+      .maybeSingle();
+    if (error) throw toDomainException(error, LABELS);
+    return data?.transaction_date ?? null;
+  }
+
   public async update(
     id: Account['id'],
     changes: AccountChanges,

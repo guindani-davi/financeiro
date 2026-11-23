@@ -1,0 +1,254 @@
+import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { FormField, FormRoot } from '@angular/forms/signals';
+import { Router, RouterLink } from '@angular/router';
+import {
+  AdjustmentDirection,
+  CategoryKind,
+  DomainExceptionCode,
+  type ManualTransactionType,
+  Money,
+  type Transaction,
+  TransactionType,
+} from '@financeiro/shared';
+import { ApiError, errorMessageOf } from '../../../../core/http/api-error';
+import { SessionStore } from '../../../../core/session/session.store';
+import { FieldError } from '../../../../ui/field-error/field-error';
+import { MoneyInput } from '../../../../ui/money-input/money-input';
+import {
+  createTransactionForm,
+  emptyTransactionForm,
+  formToBody,
+  type ItemRow,
+  itemsProblem,
+  type TransactionFormModel,
+  transactionToForm,
+} from '../../forms/transaction.form';
+import { TRANSACTION_TYPE_LABELS } from '../../transaction-labels';
+import { TransactionsStore } from '../../state/transactions.store';
+
+function todayInSaoPaulo(): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
+}
+
+/** Lançamento manual (rota `new`) e edição (rota `:transactionId`), com divisão em itens. */
+@Component({
+  selector: 'app-transaction-form',
+  imports: [FormField, FormRoot, RouterLink, FieldError, MoneyInput],
+  templateUrl: './transaction-form.html',
+})
+export class TransactionForm {
+  private readonly router = inject(Router);
+  private readonly session = inject(SessionStore);
+  protected readonly store = inject(TransactionsStore);
+
+  /** Parâmetro da rota; ausente no lançamento novo. */
+  public readonly transactionId = input<string>();
+
+  protected readonly types: { value: ManualTransactionType; label: string }[] = [
+    { value: TransactionType.EXPENSE, label: TRANSACTION_TYPE_LABELS[TransactionType.EXPENSE] },
+    { value: TransactionType.INCOME, label: TRANSACTION_TYPE_LABELS[TransactionType.INCOME] },
+    {
+      value: TransactionType.ADJUSTMENT,
+      label: TRANSACTION_TYPE_LABELS[TransactionType.ADJUSTMENT],
+    },
+  ];
+  protected readonly directions = AdjustmentDirection;
+
+  protected readonly original = signal<Transaction | null>(null);
+  protected readonly loadError = signal<string | null>(null);
+  protected readonly serverError = signal<string | null>(null);
+  protected readonly busy = signal(false);
+  protected readonly showItemsProblem = signal(false);
+
+  private nextKey = 1;
+  /** Mês que o formulário preencheu sozinho; se a pessoa trocar, deixa de acompanhar a data. */
+  private autoMonth: string | null;
+
+  protected readonly model = signal<TransactionFormModel>(emptyTransactionForm(todayInSaoPaulo()));
+  protected readonly items = signal<ItemRow[]>([this.newItem()]);
+  protected readonly transactionForm = createTransactionForm(this.model, () => this.save());
+
+  protected readonly isEdit = computed(() => this.transactionId() !== undefined);
+  protected readonly isAdjustment = computed(
+    () => this.model().type === TransactionType.ADJUSTMENT,
+  );
+
+  /** Transferências e lançamentos de contas de outro dono abrem só para leitura. */
+  protected readonly readOnlyReason = computed(() => {
+    const original = this.original();
+    if (!original) return null;
+    if (original.type === TransactionType.TRANSFER) {
+      return 'Transferências ganham tela própria no próximo passo; por enquanto, só para leitura.';
+    }
+    const owner = this.store.account(original.accountId)?.ownerId;
+    if (owner && owner !== this.session.currentUser()?.id) {
+      return 'Só o dono da conta pode editar ou excluir este lançamento.';
+    }
+    return null;
+  });
+
+  /** Contas ativas em que quem está logado pode lançar (G1) e, na edição, a atual. */
+  protected readonly accountOptions = computed(() => {
+    const me = this.session.currentUser()?.id;
+    const currentId = this.original()?.accountId;
+    return this.store
+      .accounts()
+      .filter(
+        (account) =>
+          account.id === currentId ||
+          (account.isActive() && (account.ownerId === null || account.ownerId === me)),
+      );
+  });
+
+  protected readonly subcategoryOptions = computed(() => {
+    const type = this.model().type;
+    if (type === TransactionType.ADJUSTMENT) return [];
+    const account = this.store.account(this.model().accountId);
+    const keep = this.original()?.items.map((item) => item.subcategoryId) ?? [];
+    return this.store.subcategoryOptions(
+      type === TransactionType.EXPENSE ? CategoryKind.EXPENSE : CategoryKind.INCOME,
+      account ? !account.isShared() : true,
+      keep,
+    );
+  });
+
+  protected readonly itemsTotal = computed(() =>
+    this.items().reduce((sum, item) => sum + (item.amountCents ?? 0), 0),
+  );
+  protected readonly remainder = computed(
+    () => (this.model().amountCents ?? 0) - this.itemsTotal(),
+  );
+  protected readonly remainderLabel = computed(() =>
+    Money.fromCents(Math.abs(this.remainder())).format(),
+  );
+  protected readonly itemsMessage = computed(() => itemsProblem(this.model(), this.items()));
+
+  public constructor() {
+    this.autoMonth = this.model().referenceMonth;
+
+    // A competência acompanha a data, até a pessoa escolher outra.
+    effect(() => {
+      const date = this.model().transactionDate;
+      untracked(() => {
+        const month = date.slice(0, 7);
+        if (
+          date.length === 10 &&
+          this.autoMonth !== null &&
+          this.model().referenceMonth === this.autoMonth &&
+          month !== this.autoMonth
+        ) {
+          this.autoMonth = month;
+          this.model.update((model) => ({ ...model, referenceMonth: month }));
+        }
+      });
+    });
+
+    // Edição: carrega o lançamento uma vez.
+    effect(() => {
+      const id = this.transactionId();
+      if (id) untracked(() => void this.load(id));
+    });
+
+    // Com um item só, ele acompanha o valor total.
+    effect(() => {
+      const total = this.model().amountCents;
+      untracked(() => {
+        const items = this.items();
+        if (items.length === 1 && items[0]!.amountCents !== total) {
+          this.items.set([{ ...items[0]!, amountCents: total }]);
+        }
+      });
+    });
+  }
+
+  protected setType(type: ManualTransactionType): void {
+    this.model.update((model) => ({ ...model, type }));
+    // Subcategorias de despesa não servem para receita (e vice-versa).
+    this.items.update((items) => items.map((item) => ({ ...item, subcategoryId: '' })));
+  }
+
+  protected addItem(): void {
+    const remainder = this.remainder();
+    this.items.update((items) => [
+      ...items,
+      { ...this.newItem(), amountCents: remainder > 0 ? remainder : null },
+    ]);
+  }
+
+  protected removeItem(key: number): void {
+    this.items.update((items) => items.filter((item) => item.key !== key));
+  }
+
+  protected updateItem(key: number, changes: Partial<ItemRow>): void {
+    this.items.update((items) =>
+      items.map((item) => (item.key === key ? { ...item, ...changes } : item)),
+    );
+  }
+
+  protected async archive(): Promise<void> {
+    const original = this.original();
+    if (!original || !window.confirm('Excluir este lançamento?')) return;
+    this.busy.set(true);
+    this.serverError.set(null);
+    try {
+      await this.store.archive(original);
+      await this.router.navigateByUrl('/transactions');
+    } catch (error) {
+      this.handleError(error);
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  private async load(id: string): Promise<void> {
+    try {
+      const transaction = await this.store.get(id);
+      this.original.set(transaction);
+      this.autoMonth = null;
+      this.model.set(transactionToForm(transaction));
+      this.items.set(
+        transaction.items.map((item) => ({
+          key: this.nextKey++,
+          subcategoryId: item.subcategoryId,
+          amountCents: item.amountCents,
+          notes: item.notes ?? '',
+        })),
+      );
+    } catch (error) {
+      this.loadError.set(errorMessageOf(error));
+    }
+  }
+
+  private async save(): Promise<undefined> {
+    this.serverError.set(null);
+    if (this.itemsMessage()) {
+      this.showItemsProblem.set(true);
+      return undefined;
+    }
+    const body = formToBody(this.model(), this.items());
+    try {
+      const original = this.original();
+      if (original) {
+        await this.store.update(original.id, { ...body, updatedAt: original.updatedAt });
+      } else {
+        await this.store.create(body);
+      }
+      await this.router.navigateByUrl('/transactions');
+    } catch (error) {
+      this.handleError(error);
+    }
+    return undefined;
+  }
+
+  private handleError(error: unknown): void {
+    this.serverError.set(errorMessageOf(error));
+    const id = this.transactionId();
+    if (id && error instanceof ApiError && error.is(DomainExceptionCode.CONCURRENT_MODIFICATION)) {
+      void this.load(id); // traz a versão do outro usuário
+    }
+  }
+
+  private newItem(): ItemRow {
+    return { key: this.nextKey++, subcategoryId: '', amountCents: null, notes: '' };
+  }
+}

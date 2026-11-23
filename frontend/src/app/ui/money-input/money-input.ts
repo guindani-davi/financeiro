@@ -19,6 +19,7 @@ import { Money } from '@financeiro/shared';
         inputmode="decimal"
         autocomplete="off"
         [id]="inputId()"
+        [attr.aria-label]="ariaLabel()"
         [value]="text()"
         [disabled]="disabled()"
         [attr.aria-invalid]="invalid() && touched() ? 'true' : null"
@@ -35,6 +36,8 @@ export class MoneyInput implements FormValueControl<number | null> {
   public readonly touched = input(false);
   public readonly touch = output<void>();
   public readonly inputId = input<string | null>(null);
+  /** Para campos sem `<label>` visível (ex.: valor de cada item). */
+  public readonly ariaLabel = input<string | null>(null);
 
   protected readonly text = signal('');
 

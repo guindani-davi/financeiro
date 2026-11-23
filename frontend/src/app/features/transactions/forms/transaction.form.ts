@@ -1,0 +1,128 @@
+import type { WritableSignal } from '@angular/core';
+import { form, maxLength, required, validate } from '@angular/forms/signals';
+import {
+  AdjustmentDirection,
+  type CreateTransactionBody,
+  type ManualTransactionType,
+  type Transaction,
+  TRANSACTION_DESCRIPTION_MAX_LENGTH,
+  TransactionType,
+} from '@financeiro/shared';
+
+export interface TransactionFormModel {
+  type: ManualTransactionType;
+  accountId: string;
+  /** `AAAA-MM-DD`. */
+  transactionDate: string;
+  /** `AAAA-MM` (campo `type="month"`). */
+  referenceMonth: string;
+  /** Sem sinal, em centavos. */
+  amountCents: number | null;
+  description: string;
+  adjustmentDirection: AdjustmentDirection;
+}
+
+/** Linha do editor de itens (fora do Signal Forms: a lista muda de tamanho). */
+export interface ItemRow {
+  /** Só para o `track` do template. */
+  readonly key: number;
+  subcategoryId: string;
+  amountCents: number | null;
+  notes: string;
+}
+
+export function emptyTransactionForm(today: string): TransactionFormModel {
+  return {
+    type: TransactionType.EXPENSE,
+    accountId: '',
+    transactionDate: today,
+    referenceMonth: today.slice(0, 7),
+    amountCents: null,
+    description: '',
+    adjustmentDirection: AdjustmentDirection.INCREASE,
+  };
+}
+
+export function transactionToForm(transaction: Transaction): TransactionFormModel {
+  return {
+    type: transaction.type as ManualTransactionType,
+    accountId: transaction.accountId,
+    transactionDate: transaction.transactionDate,
+    referenceMonth: transaction.referenceMonth.slice(0, 7),
+    amountCents: Math.abs(transaction.amountCents),
+    description: transaction.description,
+    adjustmentDirection:
+      transaction.amountCents < 0 ? AdjustmentDirection.DECREASE : AdjustmentDirection.INCREASE,
+  };
+}
+
+/** Problema nos itens, para mostrar abaixo deles; `null` = tudo certo. */
+export function itemsProblem(
+  model: TransactionFormModel,
+  items: readonly ItemRow[],
+): string | null {
+  if (model.type === TransactionType.ADJUSTMENT) return null;
+  if (items.length === 0) return 'Adicione pelo menos um item.';
+  if (items.some((item) => !item.subcategoryId)) return 'Escolha a subcategoria de cada item.';
+  if (items.some((item) => item.amountCents === null || item.amountCents <= 0)) {
+    return 'Cada item precisa de um valor maior que zero.';
+  }
+  const sum = items.reduce((total, item) => total + (item.amountCents ?? 0), 0);
+  if (model.amountCents !== null && sum !== model.amountCents) {
+    return 'A soma dos itens precisa ser igual ao valor da transação.';
+  }
+  return null;
+}
+
+/** Só chamar com o formulário e os itens válidos. */
+export function formToBody(
+  model: TransactionFormModel,
+  items: readonly ItemRow[],
+): CreateTransactionBody {
+  const isAdjustment = model.type === TransactionType.ADJUSTMENT;
+  return {
+    accountId: model.accountId,
+    type: model.type,
+    transactionDate: model.transactionDate,
+    referenceMonth: `${model.referenceMonth}-01`,
+    amountCents: model.amountCents ?? 0,
+    description: model.description.trim(),
+    ...(isAdjustment && { adjustmentDirection: model.adjustmentDirection }),
+    items: isAdjustment
+      ? []
+      : items.map((item) => ({
+          subcategoryId: item.subcategoryId,
+          amountCents: item.amountCents ?? 0,
+          notes: item.notes.trim() || null,
+        })),
+  };
+}
+
+export function createTransactionForm(
+  model: WritableSignal<TransactionFormModel>,
+  action: () => Promise<undefined>,
+) {
+  return form(
+    model,
+    (path) => {
+      required(path.accountId, { message: 'Escolha a conta.' });
+      required(path.transactionDate, { message: 'Informe a data.' });
+      required(path.referenceMonth, { message: 'Informe o mês de competência.' });
+      required(path.description, { message: 'Informe uma descrição.' });
+      maxLength(path.description, TRANSACTION_DESCRIPTION_MAX_LENGTH, {
+        message: `Use no máximo ${TRANSACTION_DESCRIPTION_MAX_LENGTH} caracteres.`,
+      });
+      validate(path.description, ({ value }) =>
+        value().length > 0 && value().trim().length === 0
+          ? { kind: 'blank', message: 'Informe uma descrição.' }
+          : undefined,
+      );
+      validate(path.amountCents, ({ value }) =>
+        value() === null || (value() ?? 0) <= 0
+          ? { kind: 'money', message: 'Informe um valor maior que zero, ex.: 1.234,56.' }
+          : undefined,
+      );
+    },
+    { submission: { action } },
+  );
+}

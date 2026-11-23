@@ -1,0 +1,174 @@
+import { computed, inject, Injectable, signal } from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
+import {
+  type Account,
+  type CategoryKind,
+  type CreateTransactionBody,
+  ReferenceMonth,
+  type Subcategory,
+  type Transaction,
+  type TransactionType,
+  type UpdateTransactionBody,
+} from '@financeiro/shared';
+import { firstValueFrom } from 'rxjs';
+import { ITransactionsApi } from '../data/i.transactions.api';
+
+const PAGE_SIZE = 50;
+
+export interface TransactionFilters {
+  readonly referenceMonth: ReferenceMonth;
+  readonly accountId: string;
+  readonly type: TransactionType | '';
+  readonly search: string;
+}
+
+export interface SubcategoryOption {
+  readonly subcategory: Subcategory;
+  readonly categoryName: string;
+}
+
+/** Lista de lançamentos (com filtros e "carregar mais") e os dados de apoio do formulário. */
+@Injectable()
+export class TransactionsStore {
+  private readonly api = inject(ITransactionsApi);
+
+  private readonly accountsResource = rxResource({ stream: () => this.api.listAccounts() });
+  private readonly categoriesResource = rxResource({ stream: () => this.api.listCategories() });
+  private readonly usersResource = rxResource({ stream: () => this.api.listUsers() });
+
+  public readonly accounts = computed(() => this.accountsResource.value() ?? []);
+  public readonly categories = computed(() => this.categoriesResource.value() ?? []);
+  public readonly users = computed(() => this.usersResource.value() ?? []);
+
+  private readonly filterState = signal<TransactionFilters>({
+    referenceMonth: ReferenceMonth.fromInstant(new Date()),
+    accountId: '',
+    type: '',
+    search: '',
+  });
+  private readonly loaded = signal<Transaction[]>([]);
+  private readonly totalCount = signal(0);
+  private readonly loading = signal(false);
+  private readonly failure = signal<unknown>(null);
+  private request = 0;
+
+  public readonly filters = this.filterState.asReadonly();
+  public readonly transactions = this.loaded.asReadonly();
+  public readonly total = this.totalCount.asReadonly();
+  public readonly isLoading = this.loading.asReadonly();
+  public readonly error = this.failure.asReadonly();
+  public readonly hasMore = computed(() => this.loaded().length < this.totalCount());
+
+  /** Lançamentos agrupados por data, na ordem da lista. */
+  public readonly byDate = computed(() => {
+    const groups: { date: string; transactions: Transaction[] }[] = [];
+    for (const transaction of this.loaded()) {
+      const last = groups.at(-1);
+      if (last?.date === transaction.transactionDate) {
+        last.transactions.push(transaction);
+      } else {
+        groups.push({ date: transaction.transactionDate, transactions: [transaction] });
+      }
+    }
+    return groups;
+  });
+
+  public setFilters(changes: Partial<TransactionFilters>): Promise<void> {
+    this.filterState.update((current) => ({ ...current, ...changes }));
+    return this.reload();
+  }
+
+  /** Recarrega a primeira página com os filtros atuais. */
+  public async reload(): Promise<void> {
+    await this.fetch(1, false);
+  }
+
+  public async loadMore(): Promise<void> {
+    await this.fetch(Math.floor(this.loaded().length / PAGE_SIZE) + 1, true);
+  }
+
+  public get(id: Transaction['id']): Promise<Transaction> {
+    return firstValueFrom(this.api.get(id));
+  }
+
+  public create(body: CreateTransactionBody): Promise<Transaction> {
+    return firstValueFrom(this.api.create(body));
+  }
+
+  public update(id: Transaction['id'], body: UpdateTransactionBody): Promise<Transaction> {
+    return firstValueFrom(this.api.update(id, body));
+  }
+
+  public archive(transaction: Transaction): Promise<void> {
+    return firstValueFrom(this.api.archive(transaction.id, transaction.updatedAt));
+  }
+
+  public account(id: Account['id']): Account | undefined {
+    return this.accounts().find((account) => account.id === id);
+  }
+
+  public ownerName(account: Account | undefined): string {
+    if (!account) return '';
+    if (account.ownerId === null) return 'Casal';
+    return this.users().find((user) => user.id === account.ownerId)?.name ?? '';
+  }
+
+  /** "Alimentação › Mercado". */
+  public subcategoryLabel(id: Subcategory['id']): string {
+    for (const category of this.categories()) {
+      const subcategory = category.subcategories.find((candidate) => candidate.id === id);
+      if (subcategory) return `${category.name} › ${subcategory.name}`;
+    }
+    return 'Subcategoria';
+  }
+
+  /**
+   * Opções de subcategoria para um item: ativas, do tipo certo e, em conta do casal, sem as
+   * privadas. `keepId` mantém a atual na edição, mesmo que arquivada.
+   */
+  public subcategoryOptions(
+    kind: CategoryKind,
+    allowPrivate: boolean,
+    keepIds: readonly string[] = [],
+  ): SubcategoryOption[] {
+    return this.categories()
+      .filter((category) => category.kind === kind)
+      .flatMap((category) =>
+        category.subcategories
+          .filter(
+            (subcategory) =>
+              keepIds.includes(subcategory.id) ||
+              (category.isActive() &&
+                subcategory.archivedAt === null &&
+                (allowPrivate || !subcategory.isPrivate)),
+          )
+          .map((subcategory) => ({ subcategory, categoryName: category.name })),
+      );
+  }
+
+  private async fetch(page: number, append: boolean): Promise<void> {
+    const request = ++this.request;
+    const filters = this.filterState();
+    this.loading.set(true);
+    this.failure.set(null);
+    try {
+      const result = await firstValueFrom(
+        this.api.list({
+          referenceMonth: filters.referenceMonth.toIsoDate(),
+          ...(filters.accountId && { accountId: filters.accountId }),
+          ...(filters.type && { type: filters.type }),
+          ...(filters.search.trim() && { search: filters.search.trim() }),
+          page,
+          limit: PAGE_SIZE,
+        }),
+      );
+      if (request !== this.request) return; // resposta de um filtro antigo
+      this.loaded.set(append ? [...this.loaded(), ...result.items] : result.items);
+      this.totalCount.set(result.total);
+    } catch (error) {
+      if (request === this.request) this.failure.set(error);
+    } finally {
+      if (request === this.request) this.loading.set(false);
+    }
+  }
+}

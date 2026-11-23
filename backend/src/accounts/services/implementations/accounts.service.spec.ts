@@ -135,6 +135,42 @@ describe('AccountsService', () => {
     ).toBe(DomainExceptionCode.CONCURRENT_MODIFICATION);
   });
 
+  it('com lançamentos, dono e tipo não mudam e a data do saldo não passa do mais antigo', async () => {
+    const created = await service.create(body, context);
+    repository.transactionDates.set(created.id, ['2026-11-05', '2026-11-20']);
+
+    expect(
+      await codeOf(
+        service.update(created.id, { ownerId: null, updatedAt: created.updatedAt }, context),
+      ),
+    ).toBe(DomainExceptionCode.ACCOUNT_HAS_TRANSACTIONS);
+    expect(
+      await codeOf(
+        service.update(
+          created.id,
+          { type: AccountType.INVESTMENT, updatedAt: created.updatedAt },
+          context,
+        ),
+      ),
+    ).toBe(DomainExceptionCode.ACCOUNT_HAS_TRANSACTIONS);
+    expect(
+      await codeOf(
+        service.update(
+          created.id,
+          { openingBalanceDate: '2026-11-10', updatedAt: created.updatedAt },
+          context,
+        ),
+      ),
+    ).toBe(DomainExceptionCode.TRANSACTION_BEFORE_OPENING_BALANCE);
+
+    const renamed = await service.update(
+      created.id,
+      { nickname: 'Outro nome', openingBalanceDate: '2026-11-05', updatedAt: created.updatedAt },
+      context,
+    );
+    expect(renamed.nickname).toBe('Outro nome');
+  });
+
   it('responde 404 para conta inexistente', async () => {
     expect(
       await codeOf(service.update('missing', { updatedAt: '2026-11-22T12:00:00.000Z' }, context)),

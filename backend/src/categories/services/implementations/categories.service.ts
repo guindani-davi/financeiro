@@ -3,6 +3,8 @@ import type {
   CreateCategoryBody,
   CreateSubcategoryBody,
   ReorderCategoriesBody,
+  ReclassifySubcategoryBody,
+  ReclassifySubcategoryResponse,
   ReorderSubcategoriesBody,
   Subcategory,
   UpdateCategoryBody,
@@ -15,7 +17,11 @@ import { ConcurrentModificationException } from '../../../common/exceptions/doma
 import { EntityNotFoundException } from '../../../common/exceptions/domain/implementations/entity-not-found/entity-not-found.exception.js';
 import { IIdGenerator } from '../../../ids/i.id-generator.js';
 import { CategoryArchivedException } from '../../exceptions/category-archived/category-archived.exception.js';
-import { ICategoriesRepository } from '../../repositories/i.categories.repository.js';
+import { ReclassifyInvalidException } from '../../exceptions/reclassify-invalid/reclassify-invalid.exception.js';
+import {
+  ICategoriesRepository,
+  type SubcategoryInfo,
+} from '../../repositories/i.categories.repository.js';
 import { ICategoriesService } from '../i.categories.service.js';
 
 @Injectable()
@@ -29,6 +35,38 @@ export class CategoriesService extends ICategoriesService {
     this.repository = repository;
     this.idGenerator = idGenerator;
     this.clock = clock;
+  }
+
+  public findSubcategoryInfo(ids: readonly string[]): Promise<SubcategoryInfo[]> {
+    return this.repository.findSubcategoryInfo(ids);
+  }
+
+  public async reclassify(
+    fromId: Subcategory['id'],
+    body: ReclassifySubcategoryBody,
+    context: RequestContext,
+  ): Promise<ReclassifySubcategoryResponse> {
+    const infos = await this.repository.findSubcategoryInfo([fromId, body.targetSubcategoryId]);
+    const from = infos.find((info) => info.subcategory.id === fromId);
+    const to = infos.find((info) => info.subcategory.id === body.targetSubcategoryId);
+    if (!from || !to) {
+      throw new EntityNotFoundException('a subcategoria');
+    }
+    if (
+      from.subcategory.id === to.subcategory.id ||
+      !to.isActive ||
+      from.kind !== to.kind ||
+      from.subcategory.isPrivate !== to.subcategory.isPrivate
+    ) {
+      throw new ReclassifyInvalidException();
+    }
+    const moved = await this.repository.reclassifyItems(
+      from.subcategory.id,
+      to.subcategory.id,
+      from.subcategory.isPrivate ? context.userId : null,
+      context.userId,
+    );
+    return { moved };
   }
 
   public listTree(): Promise<Category[]> {

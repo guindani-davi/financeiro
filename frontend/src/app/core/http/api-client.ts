@@ -34,6 +34,11 @@ export class ApiClient {
       .pipe(map((response) => response.data));
   }
 
+  /** DELETE de rotas que respondem 204 (sem corpo). */
+  public delete(path: string): Observable<void> {
+    return this.http.delete<void>(this.url(path));
+  }
+
   /** Para rotas que respondem 204 (sem corpo). */
   public postWithoutContent(path: string, body: unknown = {}): Observable<void> {
     return this.http.post<void>(this.url(path), body);

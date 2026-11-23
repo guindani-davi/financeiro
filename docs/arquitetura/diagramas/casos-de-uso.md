@@ -281,6 +281,7 @@ flowchart LR
   - cada um com subcategoria **ativa** do mesmo tipo da transação (despesa → árvore de despesas), valor maior que zero e notas opcionais;
   - a soma dos itens é igual ao valor da transação. A tela preenche o primeiro item com o valor total e recalcula o restante ao dividir;
   - itens em subcategoria **privada** só em conta com dono: a mesada é sempre de alguém.
+- **Arquivar (excluir)** é uma atualização simples de `archived_at` com o `updatedAt` lido; não precisa de função SQL.
 - **Edição**: troca os itens inteiros numa operação atômica (o log de auditoria guarda o antes e o depois). Itens que já usavam uma subcategoria hoje arquivada podem continuar com ela.
 - `original_description` guarda a descrição do momento do lançamento e não muda (na fase 2 ela será a descrição do banco).
 - **Erros de negócio**: soma dos itens diferente do valor; subcategoria de outro tipo ou arquivada; item privado em conta do casal; conta arquivada; data anterior ao saldo inicial; sem permissão (G1).

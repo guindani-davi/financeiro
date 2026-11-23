@@ -27,6 +27,28 @@ export const ERROR_MESSAGES: Readonly<Record<DomainExceptionCode, MessageBuilder
     'O dono da conta precisa ser um dos usuários ativos (ou o casal).',
   [DomainExceptionCode.CATEGORY_ARCHIVED]: () =>
     'Esta categoria está arquivada. Reative-a antes de mexer nas subcategorias.',
+  [DomainExceptionCode.ACCOUNT_ARCHIVED]: () =>
+    'Esta conta está arquivada e não recebe lançamentos novos.',
+  [DomainExceptionCode.ACCOUNT_HAS_TRANSACTIONS]: () =>
+    'Esta conta já tem lançamentos: o dono e o tipo não mudam mais. Arquive-a e crie outra.',
+  [DomainExceptionCode.SUBCATEGORY_ARCHIVED]: () =>
+    'Uma das subcategorias escolhidas está arquivada.',
+  [DomainExceptionCode.SUBCATEGORY_KIND_MISMATCH]: () =>
+    'Use subcategorias de despesa em despesas e de receita em receitas.',
+  [DomainExceptionCode.SUBCATEGORY_USED_ON_SHARED_ACCOUNT]: () =>
+    'Esta subcategoria tem lançamentos em conta do casal e não pode virar privada.',
+  [DomainExceptionCode.RECLASSIFY_INVALID]: () =>
+    'Só dá para mover lançamentos entre subcategorias ativas do mesmo tipo e com a mesma marcação de privada.',
+  [DomainExceptionCode.TRANSACTION_ITEMS_SUM_MISMATCH]: () =>
+    'A soma dos itens precisa ser igual ao valor da transação.',
+  [DomainExceptionCode.TRANSACTION_ITEMS_NOT_ALLOWED]: () =>
+    'Este tipo de transação não tem itens.',
+  [DomainExceptionCode.PRIVATE_ITEM_ON_SHARED_ACCOUNT]: () =>
+    'Itens de mesada só podem ser lançados em contas com dono, não na do casal.',
+  [DomainExceptionCode.TRANSACTION_BEFORE_OPENING_BALANCE]: () =>
+    'A data é anterior ao saldo inicial da conta.',
+  [DomainExceptionCode.TRANSACTION_WRITE_FORBIDDEN]: () =>
+    'Só o dono da conta pode lançar, editar ou excluir transações nela.',
   [DomainExceptionCode.DATABASE_ERROR]: () =>
     'Não foi possível concluir a operação. Tente de novo.',
   [DomainExceptionCode.INTERNAL_ERROR]: () => 'Ocorreu um erro inesperado. Tente de novo.',

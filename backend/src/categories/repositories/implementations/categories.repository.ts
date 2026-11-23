@@ -14,12 +14,17 @@ import {
   type NewSubcategoryData,
   type SubcategoryChanges,
 } from '../../mappers/category.mapper.js';
-import { ICategoriesRepository } from '../i.categories.repository.js';
+import { SubcategoryUsedOnSharedAccountException } from '../../exceptions/subcategory-used-on-shared-account/subcategory-used-on-shared-account.exception.js';
+import { ICategoriesRepository, type SubcategoryInfo } from '../i.categories.repository.js';
 
 const CATEGORY: EntityLabels = {
   definite: 'a categoria',
   indefinite: 'uma categoria com esse nome',
 };
+const SUBCATEGORY_ERRORS = {
+  SUBCATEGORY_USED_ON_SHARED_ACCOUNT: () => new SubcategoryUsedOnSharedAccountException(),
+};
+
 const SUBCATEGORY: EntityLabels = {
   definite: 'a subcategoria',
   indefinite: 'uma subcategoria com esse nome nesta categoria',
@@ -36,6 +41,42 @@ export class CategoriesRepository extends ICategoriesRepository {
     this.database = database;
     this.clock = clock;
     this.mapper = mapper;
+  }
+
+  public async findSubcategoryInfo(ids: readonly string[]): Promise<SubcategoryInfo[]> {
+    if (ids.length === 0) return [];
+    const { data, error } = await this.database.client
+      .from('subcategories')
+      .select('*, categories!inner(kind, archived_at)')
+      .in('id', [...ids]);
+    if (error) throw toDomainException(error, SUBCATEGORY);
+    return data.map((row) => {
+      const { categories: category, ...subcategory } = row;
+      return {
+        subcategory: this.mapper.toSubcategory(subcategory),
+        kind: category.kind as CategoryKind,
+        isActive: subcategory.archived_at === null && category.archived_at === null,
+      };
+    });
+  }
+
+  public async reclassifyItems(
+    fromId: string,
+    toId: string,
+    ownerId: string | null,
+    actorId: string,
+  ): Promise<number> {
+    const { data, error } = await this.database.client.rpc('reclassify_subcategory_items', {
+      p_from: fromId,
+      p_to: toId,
+      // Nulo = todas as contas (subcategoria não privada). Os tipos gerados não marcam o
+      // parâmetro como opcional, mas a função aceita nulo.
+      p_owner_id: ownerId as string,
+      p_updated_at: this.clock.nowIso(),
+      p_updated_by: actorId,
+    });
+    if (error) throw toDomainException(error, SUBCATEGORY);
+    return data;
   }
 
   public async listTree(): Promise<Category[]> {
@@ -144,7 +185,7 @@ export class CategoriesRepository extends ICategoriesRepository {
       .eq('updated_at', expectedUpdatedAt)
       .select('*')
       .maybeSingle();
-    if (error) throw toDomainException(error, SUBCATEGORY);
+    if (error) throw toDomainException(error, SUBCATEGORY, SUBCATEGORY_ERRORS);
     return data ? this.mapper.toSubcategory(data) : null;
   }
 

@@ -1,10 +1,22 @@
-import type { Category, Subcategory } from '@financeiro/shared';
-import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Put } from '@nestjs/common';
+import type { Category, ReclassifySubcategoryResponse, Subcategory } from '@financeiro/shared';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Put,
+} from '@nestjs/common';
 import { CurrentUser } from '../../../auth/decorators/current-user/current-user.decorator.js';
 import { RequestContext } from '../../../auth/models/request-context.js';
 import {
   CreateCategoryBodyDTO,
   CreateSubcategoryBodyDTO,
+  ReclassifySubcategoryBodyDTO,
   ReorderCategoriesBodyDTO,
   ReorderSubcategoriesBodyDTO,
   UpdateCategoryBodyDTO,
@@ -87,5 +99,15 @@ export class SubcategoriesController extends ISubcategoriesController {
     @CurrentUser() context: RequestContext,
   ): Promise<Subcategory> {
     return this.categoriesService.updateSubcategory(id, body, context);
+  }
+
+  @Post(':id/reclassify')
+  @HttpCode(HttpStatus.OK)
+  public reclassify(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: ReclassifySubcategoryBodyDTO,
+    @CurrentUser() context: RequestContext,
+  ): Promise<ReclassifySubcategoryResponse> {
+    return this.categoriesService.reclassify(id, body, context);
   }
 }

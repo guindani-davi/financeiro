@@ -1,0 +1,217 @@
+<a class="link text-sm" routerLink="/transactions">← Lançamentos</a>
+<h1 class="mt-2 text-xl font-semibold">{{ isEdit() ? 'Lançamento' : 'Novo lançamento' }}</h1>
+
+@if (loadError(); as message) {
+  <p class="alert-error mt-6" role="alert">{{ message }}</p>
+} @else if (isEdit() && !original()) {
+  <p class="mt-6 text-sm text-slate-500">Carregando…</p>
+} @else {
+  @if (readOnlyReason(); as reason) {
+    <p
+      class="mt-4 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:bg-amber-950 dark:text-amber-200"
+    >
+      {{ reason }}
+    </p>
+  }
+
+  <form [formRoot]="transactionForm" class="card mt-4 space-y-4 p-4 sm:p-6" novalidate>
+    <fieldset [disabled]="readOnlyReason() !== null" class="space-y-4">
+      <div class="inline-flex rounded-lg border border-slate-200 p-1 dark:border-slate-800">
+        @for (option of types; track option.value) {
+          <button
+            class="rounded-md px-4 py-1.5 text-sm font-medium"
+            type="button"
+            [attr.aria-pressed]="model().type === option.value"
+            [class.bg-brand-600]="model().type === option.value"
+            [class.text-white]="model().type === option.value"
+            (click)="setType(option.value)"
+          >
+            {{ option.label }}
+          </button>
+        }
+      </div>
+
+      <div>
+        <label class="field-label" for="account">Conta</label>
+        <select id="account" class="field-input" [formField]="transactionForm.accountId">
+          <option value="" disabled>Escolha…</option>
+          @for (account of accountOptions(); track account.id) {
+            <option [value]="account.id">
+              {{ account.nickname }} · {{ store.ownerName(account) }}
+            </option>
+          }
+        </select>
+        <app-field-error [field]="transactionForm.accountId" />
+      </div>
+
+      <div class="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label class="field-label" for="amount">Valor</label>
+          <app-money-input inputId="amount" [formField]="transactionForm.amountCents" />
+          <app-field-error [field]="transactionForm.amountCents" />
+        </div>
+        @if (isAdjustment()) {
+          <div>
+            <span class="field-label">O ajuste</span>
+            <div class="flex gap-4 pt-2 text-sm">
+              <label class="inline-flex items-center gap-2">
+                <input
+                  type="radio"
+                  name="direction"
+                  class="accent-brand-600"
+                  [checked]="model().adjustmentDirection === directions.INCREASE"
+                  (change)="
+                    model.update((m) => ({ ...m, adjustmentDirection: directions.INCREASE }))
+                  "
+                />
+                aumenta o saldo
+              </label>
+              <label class="inline-flex items-center gap-2">
+                <input
+                  type="radio"
+                  name="direction"
+                  class="accent-brand-600"
+                  [checked]="model().adjustmentDirection === directions.DECREASE"
+                  (change)="
+                    model.update((m) => ({ ...m, adjustmentDirection: directions.DECREASE }))
+                  "
+                />
+                diminui o saldo
+              </label>
+            </div>
+          </div>
+        }
+      </div>
+
+      <div>
+        <label class="field-label" for="description">Descrição</label>
+        <input
+          id="description"
+          class="field-input"
+          type="text"
+          placeholder="Ex.: Mercado do mês"
+          [formField]="transactionForm.description"
+        />
+        <app-field-error [field]="transactionForm.description" />
+      </div>
+
+      <div class="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label class="field-label" for="date">Data</label>
+          <input
+            id="date"
+            class="field-input"
+            type="date"
+            [formField]="transactionForm.transactionDate"
+          />
+          <app-field-error [field]="transactionForm.transactionDate" />
+        </div>
+        <div>
+          <label class="field-label" for="month">Competência</label>
+          <input
+            id="month"
+            class="field-input"
+            type="month"
+            [formField]="transactionForm.referenceMonth"
+          />
+          <app-field-error [field]="transactionForm.referenceMonth" />
+        </div>
+      </div>
+
+      @if (!isAdjustment()) {
+        <section aria-labelledby="items-title">
+          <div class="flex items-baseline justify-between">
+            <h2 id="items-title" class="field-label mb-0">Itens</h2>
+            @if (remainder() !== 0 && model().amountCents) {
+              <span class="text-xs text-amber-700 dark:text-amber-300">
+                {{ remainder() > 0 ? 'Faltam' : 'Sobram' }} {{ remainderLabel() }}
+              </span>
+            }
+          </div>
+          <ul class="mt-2 space-y-3">
+            @for (item of items(); track item.key; let index = $index) {
+              <li
+                class="grid gap-2 rounded-lg border border-slate-200 p-3 sm:grid-cols-[1fr_10rem_auto] dark:border-slate-800"
+              >
+                <select
+                  class="field-input"
+                  [attr.aria-label]="'Subcategoria do item ' + (index + 1)"
+                  [value]="item.subcategoryId"
+                  (change)="updateItem(item.key, { subcategoryId: $any($event.target).value })"
+                >
+                  <option value="" disabled [selected]="!item.subcategoryId">Subcategoria…</option>
+                  @for (option of subcategoryOptions(); track option.subcategory.id) {
+                    <option
+                      [value]="option.subcategory.id"
+                      [selected]="option.subcategory.id === item.subcategoryId"
+                    >
+                      {{ option.categoryName }} › {{ option.subcategory.name
+                      }}{{ option.subcategory.isPrivate ? ' (privada)' : '' }}
+                    </option>
+                  }
+                </select>
+                <app-money-input
+                  [inputId]="'item-amount-' + index"
+                  [ariaLabel]="'Valor do item ' + (index + 1)"
+                  [value]="item.amountCents"
+                  (valueChange)="updateItem(item.key, { amountCents: $event })"
+                />
+                <button
+                  class="btn-ghost"
+                  type="button"
+                  [disabled]="items().length === 1"
+                  [attr.aria-label]="'Remover item ' + (index + 1)"
+                  (click)="removeItem(item.key)"
+                >
+                  Remover
+                </button>
+                <input
+                  class="field-input sm:col-span-3"
+                  type="text"
+                  maxlength="500"
+                  placeholder="Notas (opcional)"
+                  [attr.aria-label]="'Notas do item ' + (index + 1)"
+                  [value]="item.notes"
+                  (input)="updateItem(item.key, { notes: $any($event.target).value })"
+                />
+              </li>
+            }
+          </ul>
+          <button class="link mt-2 text-sm" type="button" (click)="addItem()">
+            + Dividir em mais um item
+          </button>
+          @if (showItemsProblem() && itemsMessage(); as message) {
+            <p class="mt-1 text-sm text-red-600 dark:text-red-400" role="alert">{{ message }}</p>
+          }
+        </section>
+      }
+    </fieldset>
+
+    @if (serverError(); as message) {
+      <p class="alert-error" role="alert">{{ message }}</p>
+    }
+
+    @if (!readOnlyReason()) {
+      <div class="flex flex-col gap-2 sm:flex-row-reverse">
+        <button
+          class="btn-primary sm:w-auto"
+          type="submit"
+          [disabled]="transactionForm().submitting() || busy()"
+        >
+          {{ transactionForm().submitting() ? 'Salvando…' : 'Salvar' }}
+        </button>
+        <a class="btn-secondary" routerLink="/transactions">Cancelar</a>
+        @if (original()) {
+          <button
+            class="btn-ghost sm:mr-auto"
+            type="button"
+            [disabled]="busy()"
+            (click)="archive()"
+          >
+            Excluir lançamento
+          </button>
+        }
+      </div>
+    }
+  </form>
+}
