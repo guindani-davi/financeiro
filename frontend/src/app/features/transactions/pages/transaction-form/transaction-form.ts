@@ -78,7 +78,7 @@ export class TransactionForm {
     const original = this.original();
     if (!original) return null;
     if (original.type === TransactionType.TRANSFER) {
-      return 'Transferências ganham tela própria no próximo passo; por enquanto, só para leitura.';
+      return 'Esta é uma ponta de transferência: edite pela tela da transferência.';
     }
     const owner = this.store.account(original.accountId)?.ownerId;
     if (owner && owner !== this.session.currentUser()?.id) {

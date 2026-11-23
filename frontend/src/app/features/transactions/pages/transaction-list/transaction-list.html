@@ -1,6 +1,9 @@
 <div class="flex flex-wrap items-center justify-between gap-3">
   <h1 class="text-xl font-semibold">Lançamentos</h1>
-  <a class="btn-primary w-auto" routerLink="new">Novo lançamento</a>
+  <div class="flex gap-2">
+    <a class="btn-secondary" routerLink="transfers/new">Transferência</a>
+    <a class="btn-primary w-auto" routerLink="new">Novo lançamento</a>
+  </div>
 </div>
 
 <div class="mt-4 flex items-center justify-between gap-2">
@@ -73,7 +76,7 @@
           <li>
             <a
               class="flex items-center justify-between gap-3 px-4 py-3 hover:bg-slate-50 dark:hover:bg-slate-800/60"
-              [routerLink]="transaction.id"
+              [routerLink]="link(transaction)"
             >
               <div class="min-w-0">
                 <p class="truncate font-medium">{{ transaction.description }}</p>

@@ -2,11 +2,14 @@ import type {
   Account,
   Category,
   CreateTransactionBody,
+  CreateTransferBody,
   ListTransactionsQuery,
   PaginatedResponse,
   SafeUser,
   Transaction,
+  Transfer,
   UpdateTransactionBody,
+  UpdateTransferBody,
 } from '@financeiro/shared';
 import type { Observable } from 'rxjs';
 
@@ -26,6 +29,20 @@ export abstract class ITransactionsApi {
   public abstract archive(
     id: Transaction['id'],
     updatedAt: Transaction['updatedAt'],
+  ): Observable<void>;
+
+  public abstract getTransfer(id: Transfer['id']): Observable<Transfer>;
+
+  public abstract createTransfer(body: CreateTransferBody): Observable<Transfer>;
+
+  public abstract updateTransfer(
+    id: Transfer['id'],
+    body: UpdateTransferBody,
+  ): Observable<Transfer>;
+
+  public abstract archiveTransfer(
+    id: Transfer['id'],
+    updatedAt: Transfer['updatedAt'],
   ): Observable<void>;
 
   public abstract listAccounts(): Observable<Account[]>;

@@ -55,6 +55,11 @@ export class TransactionList implements OnInit {
     return rest.length > 0 ? `${label} +${rest.length}` : label;
   }
 
+  /** Transferências abrem a tela da transferência (as duas pontas juntas). */
+  protected link(transaction: Transaction): string[] {
+    return transaction.transferId ? ['transfers', transaction.transferId] : [transaction.id];
+  }
+
   protected accountLabel(transaction: Transaction): string {
     const account = this.store.account(transaction.accountId);
     if (!account) return '';

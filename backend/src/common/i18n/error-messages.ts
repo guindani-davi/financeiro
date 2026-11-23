@@ -49,6 +49,10 @@ export const ERROR_MESSAGES: Readonly<Record<DomainExceptionCode, MessageBuilder
     'A data é anterior ao saldo inicial da conta.',
   [DomainExceptionCode.TRANSACTION_WRITE_FORBIDDEN]: () =>
     'Só o dono da conta pode lançar, editar ou excluir transações nela.',
+  [DomainExceptionCode.TRANSFER_SAME_ACCOUNT]: () =>
+    'Escolha contas diferentes para a origem e o destino.',
+  [DomainExceptionCode.TRANSFER_LEGS_INVALID]: () =>
+    'As duas pontas da transferência ficaram inconsistentes. Recarregue e tente de novo.',
   [DomainExceptionCode.DATABASE_ERROR]: () =>
     'Não foi possível concluir a operação. Tente de novo.',
   [DomainExceptionCode.INTERNAL_ERROR]: () => 'Ocorreu um erro inesperado. Tente de novo.',

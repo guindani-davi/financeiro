@@ -50,6 +50,8 @@ export class AllExceptionsFilter implements ExceptionFilter {
       [DomainExceptionCode.PRIVATE_ITEM_ON_SHARED_ACCOUNT]: HttpStatus.UNPROCESSABLE_ENTITY,
       [DomainExceptionCode.TRANSACTION_BEFORE_OPENING_BALANCE]: HttpStatus.UNPROCESSABLE_ENTITY,
       [DomainExceptionCode.TRANSACTION_WRITE_FORBIDDEN]: HttpStatus.FORBIDDEN,
+      [DomainExceptionCode.TRANSFER_SAME_ACCOUNT]: HttpStatus.UNPROCESSABLE_ENTITY,
+      [DomainExceptionCode.TRANSFER_LEGS_INVALID]: HttpStatus.UNPROCESSABLE_ENTITY,
       [DomainExceptionCode.DATABASE_ERROR]: HttpStatus.INTERNAL_SERVER_ERROR,
       [DomainExceptionCode.INTERNAL_ERROR]: HttpStatus.INTERNAL_SERVER_ERROR,
     };

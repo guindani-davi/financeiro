@@ -4,11 +4,14 @@ import type {
   Account,
   Category,
   CreateTransactionBody,
+  CreateTransferBody,
   ListTransactionsQuery,
   PaginatedResponse,
   SafeUser,
   Transaction,
+  Transfer,
   UpdateTransactionBody,
+  UpdateTransferBody,
 } from '@financeiro/shared';
 import { map, type Observable } from 'rxjs';
 import { ApiClient } from '../../../../core/http/api-client';
@@ -51,6 +54,24 @@ export class TransactionsHttpApi extends ITransactionsApi {
 
   public archive(id: Transaction['id'], updatedAt: Transaction['updatedAt']): Observable<void> {
     return this.api.delete(`/transactions/${id}?updatedAt=${encodeURIComponent(updatedAt)}`);
+  }
+
+  public getTransfer(id: Transfer['id']): Observable<Transfer> {
+    return this.api.get<Transfer>(`/transfers/${id}`).pipe(map(TransactionsMapper.toTransfer));
+  }
+
+  public createTransfer(body: CreateTransferBody): Observable<Transfer> {
+    return this.api.post<Transfer>('/transfers', body).pipe(map(TransactionsMapper.toTransfer));
+  }
+
+  public updateTransfer(id: Transfer['id'], body: UpdateTransferBody): Observable<Transfer> {
+    return this.api
+      .put<Transfer>(`/transfers/${id}`, body)
+      .pipe(map(TransactionsMapper.toTransfer));
+  }
+
+  public archiveTransfer(id: Transfer['id'], updatedAt: Transfer['updatedAt']): Observable<void> {
+    return this.api.delete(`/transfers/${id}?updatedAt=${encodeURIComponent(updatedAt)}`);
   }
 
   public listAccounts(): Observable<Account[]> {

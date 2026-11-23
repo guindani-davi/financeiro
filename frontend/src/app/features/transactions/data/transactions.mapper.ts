@@ -6,6 +6,7 @@ import {
   Subcategory,
   Transaction,
   TransactionItem,
+  Transfer,
 } from '@financeiro/shared';
 
 /** JSON da API (sem métodos) → modelos do `@financeiro/shared`. */
@@ -75,6 +76,21 @@ export const TransactionsMapper = {
             sub.updatedAt,
           ),
       ),
+    );
+  },
+
+  toTransfer(json: Transfer): Transfer {
+    return new Transfer(
+      json.id,
+      json.fromAccountId,
+      json.toAccountId,
+      json.amountCents,
+      json.transactionDate,
+      json.referenceMonth,
+      json.description,
+      json.outgoingTransactionId,
+      json.incomingTransactionId,
+      json.updatedAt,
     );
   },
 

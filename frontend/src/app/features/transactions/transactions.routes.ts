@@ -21,6 +21,18 @@ export const TRANSACTIONS_ROUTES: Routes = [
           import('./pages/transaction-form/transaction-form').then((m) => m.TransactionForm),
       },
       {
+        path: 'transfers/new',
+        title: 'Nova transferência · Financeiro',
+        loadComponent: () =>
+          import('./pages/transfer-form/transfer-form').then((m) => m.TransferForm),
+      },
+      {
+        path: 'transfers/:transferId',
+        title: 'Transferência · Financeiro',
+        loadComponent: () =>
+          import('./pages/transfer-form/transfer-form').then((m) => m.TransferForm),
+      },
+      {
         path: ':transactionId',
         title: 'Lançamento · Financeiro',
         loadComponent: () =>
