@@ -407,7 +407,8 @@ Falta conferir os bancos da Josy (Itaú, Santander, Mercado Pago). Se algum vier
   - `RENDIMENTO_APLIC_FINANCEIRA` → receita (Outras receitas › Rendimentos);
   - `ESTORNO` → estorno;
   - o resto: despesa ou receita pelo sinal.
-- Depois, as **regras do usuário** (UC-24), em ordem de prioridade: a primeira que casar define subcategoria e, se a regra mandar, marca como revisada.
+- Depois, as **regras do usuário** (UC-24), em ordem de prioridade: a primeira que casar (e cuja ação sirva à transação: despesa só em saída, subcategoria do tipo certo) define tipo e subcategoria e, se a regra mandar e a transação ficar completa, marca como revisada.
+- Valem só para transações **novas** na sincronização. Para as que já estão na caixa de entrada, "Aplicar regras" (Configurações › Regras ou A revisar) classifica as que ainda não têm itens.
 
 ### UC-23 Revisar caixa de entrada
 
@@ -416,14 +417,15 @@ Falta conferir os bancos da Josy (Itaú, Santander, Mercado Pago). Se algum vier
 - **Em lote** (`POST /api/transactions/review-batch`): várias despesas (ou receitas) recebem a mesma subcategoria, com um item do valor inteiro; ou confirma-se o tipo das que não levam itens. Tudo é validado antes de gravar a primeira.
 - Importada não é editada pela rota comum nem excluída (`IMPORTED_TRANSACTION_LOCKED`): o saldo deixaria de bater com o banco.
 - **Painel**: despesas e receitas importadas ainda sem itens entram no total do mês como "A classificar" (as do outro, "A classificar — {nome}", só com o total).
-- Ainda por vir: sugestão de casamento (UC-25, PR 6) e "Criar regra a partir desta transação" (UC-24, PR 5).
+- Ainda por vir: sugestão de casamento (UC-25, PR 6).
 
 ### UC-24 Gerenciar regras
 
 - Regra = condições + ações + prioridade + ativa.
 - **Condições** (todas precisam casar): conta, texto na descrição (contém), categoria do Pluggy, documento da contraparte do Pix, faixa de valor, entrada ou saída.
 - **Ações**: tipo, subcategoria (vira o item único da transação) e "marcar como revisada".
-- Regras são do casal (as duas pessoas veem e editam), mas uma regra que leva a uma subcategoria privada só vale para as contas de quem a criou.
+- Regras são do casal (as duas pessoas veem e editam), **exceto as que levam a uma subcategoria privada**: essas só aparecem e valem para quem as criou (decidido no PR 5: a regra revelaria o que a pessoa compra com a mesada). Quem aponta uma regra para a mesada passa a ser o dono dela.
+- Na revisão, "Criar regra a partir desta transação" abre o formulário já com descrição, conta, sentido, categoria do banco, documento da contraparte, tipo e subcategoria.
 
 ### UC-25 Casar transferências e faturas
 

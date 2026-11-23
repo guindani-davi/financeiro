@@ -69,6 +69,8 @@ export class AllowancePrivacyPolicy {
       transaction.source,
       transaction.bankStatus,
       transaction.reviewStatus,
+      transaction.providerCategory,
+      transaction.counterparty,
     );
   }
 

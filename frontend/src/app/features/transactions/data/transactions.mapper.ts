@@ -37,6 +37,8 @@ export const TransactionsMapper = {
       json.source,
       json.bankStatus,
       json.reviewStatus,
+      json.providerCategory,
+      json.counterparty,
     );
   },
 

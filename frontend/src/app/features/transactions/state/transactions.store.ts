@@ -2,6 +2,7 @@ import { computed, inject, Injectable, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import {
   type Account,
+  type ApplyRulesResponse,
   type Attachment,
   type AttachmentDownload,
   type CategoryKind,
@@ -113,6 +114,10 @@ export class TransactionsStore {
 
   public review(id: Transaction['id'], body: ReviewTransactionBody): Promise<Transaction> {
     return firstValueFrom(this.api.review(id, body));
+  }
+
+  public applyRules(): Promise<ApplyRulesResponse> {
+    return firstValueFrom(this.api.applyRules());
   }
 
   public reviewBatch(body: ReviewBatchBody): Promise<ReviewBatchResponse> {

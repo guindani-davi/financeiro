@@ -3,6 +3,12 @@
     <a class="link text-sm" routerLink="/transactions">← Lançamentos</a>
     <h1 class="text-xl font-semibold">A revisar</h1>
   </div>
+  <div class="flex items-center gap-2">
+    <a class="btn-ghost" routerLink="/settings/rules">Regras</a>
+    <button class="btn-secondary" type="button" [disabled]="busy()" (click)="applyRules()">
+      Aplicar regras
+    </button>
+  </div>
   @if (total() > 0) {
     <span class="badge-review">{{ total() }} pendente{{ total() === 1 ? '' : 's' }}</span>
   }

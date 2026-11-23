@@ -1,5 +1,6 @@
 import {
   type BankStatus,
+  type Counterparty,
   type ReviewStatus,
   Transaction,
   TransactionItem,
@@ -27,6 +28,8 @@ export interface TransactionRow {
   readonly source: string;
   readonly bank_status: string;
   readonly review_status: string;
+  readonly provider_category: string | null;
+  readonly counterparty: unknown;
   readonly account_owner_id: string | null;
   readonly items: readonly TransactionItemRow[];
 }
@@ -86,6 +89,8 @@ export class TransactionMapper {
         row.source as TransactionSource,
         row.bank_status as BankStatus,
         row.review_status as ReviewStatus,
+        row.provider_category,
+        (row.counterparty as Counterparty | null) ?? null,
       ),
       accountOwnerId: row.account_owner_id,
       archivedAt: row.archived_at,

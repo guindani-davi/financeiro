@@ -3,6 +3,7 @@ import {
   BankStatus,
   ConnectionStatus,
   Money,
+  ReviewStatus,
   TransactionType,
 } from '@financeiro/shared';
 import type { PluggyAccount, PluggyItem, PluggyTransaction } from '../../pluggy/i.pluggy.client.js';
@@ -57,6 +58,9 @@ export interface ImportedTransactionRow {
   readonly provider_category: string | null;
   readonly provider_category_id: string | null;
   readonly operation_type: string | null;
+  /** O que as regras decidiram (UC-22); sem regra, `pending` e nenhum item. */
+  readonly review_status: ReviewStatus;
+  readonly items: readonly { id: string; subcategory_id: string; amount_cents: number }[];
 }
 
 const DESCRIPTION_MAX_LENGTH = 200;
@@ -140,5 +144,7 @@ export function toImportedTransaction(
     provider_category: transaction.category,
     provider_category_id: transaction.categoryId,
     operation_type: transaction.operationType,
+    review_status: ReviewStatus.PENDING,
+    items: [],
   };
 }

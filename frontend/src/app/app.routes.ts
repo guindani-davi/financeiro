@@ -32,6 +32,10 @@ export const routes: Routes = [
           import('./features/categories/categories.routes').then((m) => m.CATEGORIES_ROUTES),
       },
       {
+        path: 'settings/rules',
+        loadChildren: () => import('./features/rules/rules.routes').then((m) => m.RULES_ROUTES),
+      },
+      {
         path: 'settings/open-finance',
         loadChildren: () =>
           import('./features/open-finance/open-finance.routes').then((m) => m.OPEN_FINANCE_ROUTES),

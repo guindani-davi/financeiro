@@ -14,6 +14,13 @@ export class TransactionItem {
   ) {}
 }
 
+/** Outra ponta de um Pix/TED, como o banco manda (o documento pode vir mascarado). */
+export interface Counterparty {
+  name: string | null;
+  documentType: string | null;
+  document: string | null;
+}
+
 /**
  * Transação como o usuário que pediu pode vê-la. Para quem não é o dono da conta, os itens
  * privados já vêm removidos e o valor é a soma dos itens visíveis (UC-17).
@@ -40,6 +47,9 @@ export class Transaction {
     public readonly bankStatus: BankStatus = BankStatus.POSTED,
     /** `pending` = importada e ainda não revisada (só o dono vê). */
     public readonly reviewStatus: ReviewStatus = ReviewStatus.REVIEWED,
+    /** Categoria que o banco/Pluggy deu (só nas importadas). */
+    public readonly providerCategory: string | null = null,
+    public readonly counterparty: Counterparty | null = null,
   ) {}
 
   public hasItems(): boolean {

@@ -527,7 +527,7 @@ As cargas iniciais por migration (instituições e categorias) rodam antes de ex
 | 2 | `create_open_finance_connections` | `provider_credentials`, `connection_status`, `open_finance_connections`; em `accounts`: `source`, `connection_id`, `external_id` |
 | 3 | `create_open_finance_sync` | em `transactions`: `source`, `external_id`, `bank_status`, `review_status`, `counterparty`, `provider_category`, `provider_category_id`, `operation_type`; novos `transaction_type`; `sync_runs`; `upsert_open_finance_transactions()`; integridade e privacidade ajustadas (16.4) |
 | 4 | `create_inbox` | `update_transaction_with_items` marca como revisada; filtro `reviewStatus` em `list_transactions`; `get_unclassified_totals()` para o "A classificar" do painel |
-| 5 | `create_rules` | `rules` |
+| 5 | `create_rules` | `rules`; `upsert_open_finance_transactions` passa a gravar tipo, itens e revisão decididos pelas regras; `classify_imported_transaction()` |
 | 6 | `create_card_bills` | `card_bills`, `installment_purchases`; em `transactions`: `card_bill_id`, `installment_purchase_id`, `installment_number` |
 
 ### 16.2 Tabelas e colunas
@@ -546,7 +546,7 @@ As cargas iniciais por migration (instituições e categorias) rodam antes de ex
 | `transactions.provider_category`, `provider_category_id`, `operation_type` | Classificação do Pluggy, imutável (G12) |
 | `transaction_type` | ganha `card_bill_payment`, `investment_deposit`, `investment_withdrawal`, `refund` |
 | `sync_runs` | `connection_id`, `started_at`, `finished_at`, `status` (`running`, `success`, `error`), `counts` (`jsonb`: novas, atualizadas, canceladas), `error`. Sem `audit_logs` (registro de sistema, 6.1) |
-| `rules` | `name`, `priority`, `conditions` (`jsonb`), `actions` (`jsonb`), `is_active`, `owner_id` (para ações com subcategoria privada), `archived_at` |
+| `rules` | `name`, `priority` (menor primeiro), `is_active`, `owner_id` (quem criou), `archived_at`. **Condições em colunas** (todas as preenchidas precisam casar, ao menos uma): `account_id`, `description_contains`, `provider_category`, `counterparty_document`, `direction` (`in`/`out`), `min_amount_cents`, `max_amount_cents` (sem sinal). **Ações**: `action_type`, `action_subcategory_id`, `mark_reviewed` (ao menos tipo ou subcategoria). Colunas em vez de `jsonb` para ter chaves estrangeiras e checks no banco. A regra que leva a uma subcategoria privada só aparece e vale para `owner_id` |
 | `card_bills` | `account_id`, `external_id`, `reference_month` (mês do vencimento), `closing_date`, `due_date`, `total_cents`, `minimum_payment_cents`. Único `(account_id, external_id)` |
 | `installment_purchases` | `account_id`, `description`, `purchase_date`, `installment_count`, `total_cents` |
 
@@ -570,6 +570,7 @@ As cargas iniciais por migration (instituições e categorias) rodam antes de ex
 | Função | Faz |
 |---|---|
 | `upsert_open_finance_transactions(p_account_id, p_rows, p_window_start, p_audit)` | Numa transação: atualiza status/valor/data das pendentes que mudaram no banco (se o valor mudou, os itens saem e ela volta para a revisão, porque a soma não fecharia mais); insere as novas como não revisadas; marca `canceled` as pendentes da conta, dentro da janela, que não vieram. Devolve as contagens |
+| `classify_imported_transaction(p_id, p_type, p_items, p_review_status, p_expected_updated_at, p_audit)` | "Aplicar regras": classifica uma importada ainda não revisada e sem itens; `false` se mudou |
 | `upsert_card_bills(p_account_id, p_rows, p_audit)` | Faturas por `(account_id, external_id)` |
 | `get_month_totals` | passa a ignorar `canceled` |
 | `get_unclassified_totals(p_reference_month)` | Importadas de despesa/receita ainda sem itens, por tipo e dono da conta: o painel soma no mês como "A classificar" (o outro vê só o total) |

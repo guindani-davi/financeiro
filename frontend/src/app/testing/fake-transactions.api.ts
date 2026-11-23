@@ -1,6 +1,7 @@
 import {
   Account,
   AccountType,
+  type ApplyRulesResponse,
   Attachment,
   BankStatus,
   type AttachmentDownload,
@@ -140,6 +141,13 @@ export class FakeTransactionsApi extends ITransactionsApi {
   public review(id: string, body: ReviewTransactionBody): Observable<Transaction> {
     this.reviewed.push({ id, body });
     return this.get(id);
+  }
+
+  public rulesApplied = 0;
+
+  public applyRules(): Observable<ApplyRulesResponse> {
+    this.rulesApplied += 1;
+    return of({ classified: 0, reviewed: 0 });
   }
 
   public reviewBatch(body: ReviewBatchBody): Observable<ReviewBatchResponse> {
