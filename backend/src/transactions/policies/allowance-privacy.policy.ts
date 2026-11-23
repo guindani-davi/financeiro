@@ -71,6 +71,8 @@ export class AllowancePrivacyPolicy {
       transaction.reviewStatus,
       transaction.providerCategory,
       transaction.counterparty,
+      transaction.installmentNumber,
+      transaction.installmentCount,
     );
   }
 

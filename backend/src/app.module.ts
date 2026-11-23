@@ -4,6 +4,7 @@ import { APP_FILTER, APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core';
 import { AccountsModule } from './accounts/accounts.module.js';
 import { AttachmentsModule } from './attachments/attachments.module.js';
 import { AuthModule } from './auth/auth.module.js';
+import { CardsModule } from './cards/cards.module.js';
 import { CategoriesModule } from './categories/categories.module.js';
 import { ClockModule } from './clock/clock.module.js';
 import { validateEnvironment } from './common/config/environment-variables.js';
@@ -53,6 +54,7 @@ import { UsersModule } from './users/users.module.js';
     TransfersModule,
     AttachmentsModule,
     DashboardModule,
+    CardsModule,
     RulesModule,
     OpenFinanceModule,
   ],

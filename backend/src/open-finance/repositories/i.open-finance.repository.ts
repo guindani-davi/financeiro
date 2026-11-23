@@ -6,7 +6,7 @@ import type {
   SyncStatus,
 } from '@financeiro/shared';
 import type { AuditStamp } from '../../common/models/audit-stamp.js';
-import type { ImportedTransactionRow } from '../mappers/pluggy.mapper.js';
+import type { CardBillRow, ImportedTransactionRow } from '../mappers/pluggy.mapper.js';
 
 export interface StoredCredentials {
   readonly id: string;
@@ -104,6 +104,13 @@ export abstract class IOpenFinanceRepository {
   public abstract importState(
     accountId: string,
   ): Promise<{ hasImported: boolean; oldestPendingDate: string | null }>;
+
+  /** `upsert_card_bills`: faturas do cartão (o banco é a fonte). Devolve quantas mudaram. */
+  public abstract upsertCardBills(
+    accountId: string,
+    rows: readonly CardBillRow[],
+    audit: AuditStamp,
+  ): Promise<number>;
 
   /** `upsert_open_finance_transactions` (G11, G12). */
   public abstract upsertTransactions(

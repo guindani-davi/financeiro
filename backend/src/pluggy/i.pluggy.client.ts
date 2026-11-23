@@ -45,6 +45,25 @@ export interface PluggyTransaction {
   readonly receiver: PluggyParty | null;
   /** Cartão: data prevista da fatura em que a compra cai (`AAAA-MM-DD`). */
   readonly billForecastDate: string | null;
+  /** Cartão: fatura (fechada) em que a compra caiu. */
+  readonly billId: string | null;
+  /** Cartão parcelado: parcela atual e total de parcelas. */
+  readonly installmentNumber: number | null;
+  readonly totalInstallments: number | null;
+  /** Cartão parcelado: data da compra original (ISO 8601). */
+  readonly purchaseDate: string | null;
+}
+
+/** Fatura fechada de cartão (`GET /bills`), só com o que o app usa (valores positivos). */
+export interface PluggyBill {
+  readonly id: string;
+  /** ISO 8601. */
+  readonly dueDate: string;
+  readonly closingDate: string | null;
+  readonly totalAmount: number;
+  readonly minimumPaymentAmount: number | null;
+  /** Soma dos pagamentos informados na fatura. */
+  readonly paidAmount: number;
 }
 
 /**
@@ -67,4 +86,7 @@ export abstract class IPluggyClient {
     dateFrom: string,
     dateTo: string,
   ): Promise<PluggyTransaction[]>;
+
+  /** Faturas fechadas de uma conta de cartão. */
+  public abstract listBills(apiKey: string, accountId: string): Promise<PluggyBill[]>;
 }

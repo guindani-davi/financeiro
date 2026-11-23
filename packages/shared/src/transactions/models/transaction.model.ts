@@ -50,6 +50,9 @@ export class Transaction {
     /** Categoria que o banco/Pluggy deu (só nas importadas). */
     public readonly providerCategory: string | null = null,
     public readonly counterparty: Counterparty | null = null,
+    /** Compra parcelada no cartão: parcela atual e total (`null` = à vista). */
+    public readonly installmentNumber: number | null = null,
+    public readonly installmentCount: number | null = null,
   ) {}
 
   public hasItems(): boolean {

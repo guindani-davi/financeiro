@@ -528,7 +528,8 @@ As cargas iniciais por migration (instituições e categorias) rodam antes de ex
 | 3 | `create_open_finance_sync` | em `transactions`: `source`, `external_id`, `bank_status`, `review_status`, `counterparty`, `provider_category`, `provider_category_id`, `operation_type`; novos `transaction_type`; `sync_runs`; `upsert_open_finance_transactions()`; integridade e privacidade ajustadas (16.4) |
 | 4 | `create_inbox` | `update_transaction_with_items` marca como revisada; filtro `reviewStatus` em `list_transactions`; `get_unclassified_totals()` para o "A classificar" do painel |
 | 5 | `create_rules` | `rules`; `upsert_open_finance_transactions` passa a gravar tipo, itens e revisão decididos pelas regras; `classify_imported_transaction()` |
-| 6 | `create_card_bills` | `card_bills`, `installment_purchases`; em `transactions`: `card_bill_id`, `installment_purchase_id`, `installment_number` |
+| 6 | `create_card_bills` | `card_bills`, `upsert_card_bills()`; em `transactions`: `card_bill_id`, `installment_number`, `installment_count`, `purchase_date`; o upsert de transações liga a compra à fatura e grava a parcela |
+| 7 | — | casamentos (UC-25): transferência entre contas, pagamento de fatura, lançamento manual repetido |
 
 ### 16.2 Tabelas e colunas
 
@@ -547,8 +548,8 @@ As cargas iniciais por migration (instituições e categorias) rodam antes de ex
 | `transaction_type` | ganha `card_bill_payment`, `investment_deposit`, `investment_withdrawal`, `refund` |
 | `sync_runs` | `connection_id`, `started_at`, `finished_at`, `status` (`running`, `success`, `error`), `counts` (`jsonb`: novas, atualizadas, canceladas), `error`. Sem `audit_logs` (registro de sistema, 6.1) |
 | `rules` | `name`, `priority` (menor primeiro), `is_active`, `owner_id` (quem criou), `archived_at`. **Condições em colunas** (todas as preenchidas precisam casar, ao menos uma): `account_id`, `description_contains`, `provider_category`, `counterparty_document`, `direction` (`in`/`out`), `min_amount_cents`, `max_amount_cents` (sem sinal). **Ações**: `action_type`, `action_subcategory_id`, `mark_reviewed` (ao menos tipo ou subcategoria). Colunas em vez de `jsonb` para ter chaves estrangeiras e checks no banco. A regra que leva a uma subcategoria privada só aparece e vale para `owner_id` |
-| `card_bills` | `account_id`, `external_id`, `reference_month` (mês do vencimento), `closing_date`, `due_date`, `total_cents`, `minimum_payment_cents`. Único `(account_id, external_id)` |
-| `installment_purchases` | `account_id`, `description`, `purchase_date`, `installment_count`, `total_cents` |
+| `card_bills` | `account_id`, `external_id`, `reference_month` (mês do vencimento), `closing_date`, `due_date`, `total_cents`, `minimum_payment_cents`, `paid_cents` (soma dos pagamentos que o banco informa). Único `(account_id, external_id)`. Só as faturas **fechadas** (é o que o `/bills` traz) |
+| `transactions.card_bill_id`, `installment_number`, `installment_count`, `purchase_date` | Fatura em que a compra caiu (`billId`, que só aparece depois do fechamento: a sincronização liga as compras antigas quando ele chega) e a parcela. **Sem tabela de compras parceladas**: a compra é reconhecida na leitura pelo cartão + data da compra + nº de parcelas + valor da parcela (sem data, pela descrição). O Pluggy só manda as parcelas já lançadas, então não há o que guardar além delas |
 
 ### 16.3 Credenciais cifradas
 

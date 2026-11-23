@@ -44,6 +44,14 @@ Em **Lançamentos › A revisar** (ou pelo aviso no Início):
 - Depois de revisado, o lançamento aparece para a outra pessoa como qualquer outro (a mesada continua privada).
 - Enquanto não revisa, o painel mostra o valor como **A classificar**.
 
+## Faturas e parcelas do cartão
+
+Em **Contas**, abra o cartão e use **Faturas e parcelas**:
+
+- **Faturas fechadas** que o banco informa: competência (mês do vencimento), fechamento, vencimento, total e se está paga, paga em parte ou em aberto.
+- **Compras parceladas**: em que parcela está, quanto falta e o **saldo futuro comprometido** do cartão. Só o dono do cartão vê a lista de compras; a outra pessoa vê as faturas e o total comprometido.
+- Na lista de lançamentos, a compra parcelada mostra "parcela 3/10".
+
 ## Regras
 
 Em **Configurações › Regras** (ou, na revisão, **Criar regra a partir desta**):

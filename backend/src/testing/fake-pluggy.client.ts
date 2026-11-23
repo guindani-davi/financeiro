@@ -4,6 +4,7 @@ import { PluggyItemNotFoundException } from '../pluggy/exceptions/pluggy-item-no
 import {
   IPluggyClient,
   type PluggyAccount,
+  type PluggyBill,
   type PluggyItem,
   type PluggyTransaction,
 } from '../pluggy/i.pluggy.client.js';
@@ -24,6 +25,10 @@ export function pluggyTransaction(overrides: Partial<PluggyTransaction>): Pluggy
     payer: null,
     receiver: null,
     billForecastDate: null,
+    billId: null,
+    installmentNumber: null,
+    totalInstallments: null,
+    purchaseDate: null,
     ...overrides,
   };
 }
@@ -38,6 +43,7 @@ export class FakePluggyClient extends IPluggyClient {
   public itemStatus = 'UPDATED';
   public readonly balances = new Map<string, number>();
   public readonly transactions = new Map<string, PluggyTransaction[]>();
+  public readonly bills = new Map<string, PluggyBill[]>();
   public readonly transactionCalls: { accountId: string; dateFrom: string; dateTo: string }[] = [];
 
   public authenticate(clientId: string, clientSecret: string): Promise<string> {
@@ -90,5 +96,9 @@ export class FakePluggyClient extends IPluggyClient {
   ): Promise<PluggyTransaction[]> {
     this.transactionCalls.push({ accountId, dateFrom, dateTo });
     return Promise.resolve(this.transactions.get(accountId) ?? []);
+  }
+
+  public listBills(_apiKey: string, accountId: string): Promise<PluggyBill[]> {
+    return Promise.resolve(this.bills.get(accountId) ?? []);
   }
 }

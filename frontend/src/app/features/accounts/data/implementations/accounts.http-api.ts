@@ -1,6 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 import type {
   Account,
+  CardSummary,
   CreateAccountBody,
   CreateInstitutionBody,
   Institution,
@@ -54,6 +55,10 @@ export class AccountsHttpApi extends IAccountsApi {
     return this.api
       .patch<Institution>(`/institutions/${id}`, body)
       .pipe(map(AccountsMapper.toInstitution));
+  }
+
+  public getCardSummary(id: Account['id']): Observable<CardSummary> {
+    return this.api.get<CardSummary>(`/accounts/${id}/card-summary`);
   }
 
   public listOwners(): Observable<SafeUser[]> {

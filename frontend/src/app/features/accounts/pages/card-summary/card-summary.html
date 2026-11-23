@@ -1,0 +1,80 @@
+<a class="link text-sm" [routerLink]="['/accounts', accountId()]"
+  >← {{ account()?.nickname ?? 'Conta' }}</a
+>
+<h1 class="mt-2 text-xl font-semibold">Faturas e parcelas</h1>
+
+@if (summary.error(); as error) {
+  <p class="alert-error mt-4" role="alert">{{ errorMessageOf(error) }}</p>
+} @else if (summary.value(); as data) {
+  <section class="card mt-4 p-4">
+    <p class="text-sm text-slate-500">Saldo futuro comprometido (parcelas que ainda vão cair)</p>
+    <p class="mt-1 text-2xl font-semibold tabular-nums amount-negative">
+      {{ -data.committedFutureCents | money }}
+    </p>
+  </section>
+
+  @if (data.installments.length > 0) {
+    <section class="mt-6" aria-labelledby="installments-title">
+      <h2 id="installments-title" class="mb-2 text-sm font-semibold text-slate-500">
+        Compras parceladas
+      </h2>
+      <ul class="card divide-y divide-slate-200 dark:divide-slate-800">
+        @for (plan of data.installments; track $index) {
+          <li class="flex items-center justify-between gap-3 px-4 py-3">
+            <div class="min-w-0">
+              <p class="truncate font-medium">{{ plan.description }}</p>
+              <p class="text-sm text-slate-500">
+                parcela {{ plan.lastInstallmentNumber }}/{{ plan.installmentCount }} de
+                {{ plan.installmentCents | money }}
+                @if (plan.purchaseDate) {
+                  · compra em {{ plan.purchaseDate | date: 'dd/MM/yyyy' : 'UTC' }}
+                }
+              </p>
+            </div>
+            <div class="shrink-0 text-right">
+              <p class="tabular-nums">{{ plan.remainingCents | money }}</p>
+              <p class="text-xs text-slate-500">
+                {{ plan.remainingCount === 0 ? 'última parcela' : 'faltam ' + plan.remainingCount }}
+              </p>
+            </div>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+
+  <section class="mt-6" aria-labelledby="bills-title">
+    <h2 id="bills-title" class="mb-2 text-sm font-semibold text-slate-500">Faturas fechadas</h2>
+    <ul class="card divide-y divide-slate-200 dark:divide-slate-800">
+      @for (bill of data.bills; track bill.id) {
+        <li class="flex items-center justify-between gap-3 px-4 py-3">
+          <div class="min-w-0">
+            <p class="font-medium first-letter:uppercase">{{ monthLabel(bill.referenceMonth) }}</p>
+            <p class="text-sm text-slate-500">
+              vence {{ bill.dueDate | date: 'dd/MM' : 'UTC' }}
+              @if (bill.closingDate) {
+                · fechou {{ bill.closingDate | date: 'dd/MM' : 'UTC' }}
+              }
+            </p>
+          </div>
+          <div class="shrink-0 text-right">
+            <p class="tabular-nums">{{ bill.totalCents | money }}</p>
+            <span
+              class="rounded-full px-2 py-0.5 text-xs font-medium"
+              [class.status-ok]="bill.status === Status.PAID"
+              [class.status-bad]="bill.status !== Status.PAID"
+              >{{ statusLabels[bill.status] }}</span
+            >
+          </div>
+        </li>
+      } @empty {
+        <li class="px-4 py-3 text-sm text-slate-500">
+          Nenhuma fatura fechada ainda. Elas chegam do banco depois de vincular o cartão no Open
+          Finance.
+        </li>
+      }
+    </ul>
+  </section>
+} @else {
+  <p class="mt-6 text-sm text-slate-500">Carregando…</p>
+}

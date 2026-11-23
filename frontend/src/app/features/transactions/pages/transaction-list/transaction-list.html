@@ -95,6 +95,9 @@
                 </p>
                 <p class="truncate text-sm text-slate-500">
                   {{ classification(transaction) }} · {{ accountLabel(transaction) }}
+                  @if (transaction.installmentNumber) {
+                    · parcela {{ transaction.installmentNumber }}/{{ transaction.installmentCount }}
+                  }
                 </p>
               </div>
               <span

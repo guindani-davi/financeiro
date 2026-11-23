@@ -1,5 +1,12 @@
 <a class="link text-sm" routerLink="/accounts">← Contas</a>
-<h1 class="mt-2 text-xl font-semibold">{{ isEdit() ? 'Editar conta' : 'Nova conta' }}</h1>
+<div class="mt-2 flex flex-wrap items-center justify-between gap-2">
+  <h1 class="text-xl font-semibold">{{ isEdit() ? 'Editar conta' : 'Nova conta' }}</h1>
+  @if (account()?.type === 'credit_card') {
+    <a class="btn-secondary" [routerLink]="['/accounts', account()!.id, 'card']"
+      >Faturas e parcelas</a
+    >
+  }
+</div>
 
 @if (isEdit() && !account()) {
   @if (store.isLoading()) {

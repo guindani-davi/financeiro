@@ -443,5 +443,6 @@ Falta conferir os bancos da Josy (Itaú, Santander, Mercado Pago). Se algum vier
 
 - **Faturas** vêm do Pluggy (`/bills`): competência = mês do vencimento, fechamento, vencimento, total, mínimo, pagamentos. Status no app: aberta, fechada, paga (pela soma dos pagamentos ligados).
 - **Competência das compras no cartão** = competência da fatura em que caem (`billId` ou `billForecastDate`), não a data da compra.
-- **Parcelamentos**: parcelas com o mesmo cartão, data da compra, descrição e total de parcelas formam uma **compra parcelada** (valor total, nº de parcelas). A tela mostra "parcela 3/10" e o **saldo futuro comprometido** por cartão.
+- **Parcelamentos**: parcelas com o mesmo cartão, data da compra, total de parcelas e valor formam uma **compra parcelada** (sem a data da compra, vale a descrição sem o "PARC 03/10"). A lista de lançamentos mostra "parcela 3/10"; a tela **Faturas e parcelas** do cartão (Contas › cartão) mostra as compras com as parcelas que faltam e o **saldo futuro comprometido**.
+- **Privacidade**: faturas e o total comprometido aparecem para os dois; a lista de compras parceladas, só para o dono do cartão (as descrições podem ser da mesada).
 - **Pagamento da fatura**: tipo `card_bill_payment` nas duas pontas (sai da conta corrente, reduz a dívida do cartão), ligado à fatura. Não conta como despesa: as despesas são as compras.
