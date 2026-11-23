@@ -448,8 +448,8 @@ As tabelas nascem com as colunas que a fase usa. As colunas das fases seguintes 
 | PR | Migration | Conteúdo |
 |---|---|---|
 | 2 | `create_institutions_and_accounts` | `institutions` (+ carga das seis instituições), `account_type`, `accounts`, `get_account_balances()` |
-| 3 | `create_categories` | `category_kind`, `categories`, `subcategories` (+ carga inicial das duas árvores), `reclassify_subcategory_items()` |
-| 4 | `create_transactions` | `transaction_type`, `transactions`, `transaction_items`, triggers de integridade, `create_transaction_with_items()`, `update_transaction_with_items()`, `archive_transaction()`, `list_transactions()` |
+| 3 | `create_categories` | `category_kind`, `categories`, `subcategories` (+ carga inicial das duas árvores), triggers que impedem trocar o tipo da categoria e a categoria da subcategoria |
+| 4 | `create_transactions` | `transaction_type`, `transactions`, `transaction_items`, triggers de integridade, `create_transaction_with_items()`, `update_transaction_with_items()`, `archive_transaction()`, `list_transactions()`, `reclassify_subcategory_items()` |
 | 5 | `create_transfer_functions` | `create_transfer()`, `update_transfer()`, `archive_transfer()` |
 | 6 | `create_attachments` | `attachments`; limite do bucket passa de 10 MB para 4 MB |
 | 7 | `create_dashboard_functions` | `get_month_totals()` |

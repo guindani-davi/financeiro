@@ -1,0 +1,144 @@
+import { Component, inject, signal } from '@angular/core';
+import {
+  type Category,
+  CategoryKind,
+  DomainExceptionCode,
+  type Subcategory,
+} from '@financeiro/shared';
+import { ApiError, errorMessageOf } from '../../../../core/http/api-error';
+import { CategoriesStore } from '../../state/categories.store';
+
+type Editing = { readonly kind: 'category' | 'subcategory'; readonly id: string } | null;
+
+/** Configurações › Categorias: as duas árvores, com criação, edição, ordem e arquivamento. */
+@Component({
+  selector: 'app-category-settings',
+  templateUrl: './category-settings.html',
+})
+export class CategorySettings {
+  protected readonly store = inject(CategoriesStore);
+  protected readonly kinds = [
+    { value: CategoryKind.EXPENSE, label: 'Despesas' },
+    { value: CategoryKind.INCOME, label: 'Receitas' },
+  ];
+
+  protected readonly newCategoryName = signal('');
+  protected readonly newSubcategoryNames = signal<Record<string, string>>({});
+  protected readonly editing = signal<Editing>(null);
+  protected readonly editName = signal('');
+  protected readonly busy = signal(false);
+  protected readonly error = signal<string | null>(null);
+
+  protected isEditing(kind: 'category' | 'subcategory', id: string): boolean {
+    const editing = this.editing();
+    return editing?.kind === kind && editing.id === id;
+  }
+
+  protected startEdit(kind: 'category' | 'subcategory', id: string, name: string): void {
+    this.editName.set(name);
+    this.editing.set({ kind, id });
+  }
+
+  protected newSubcategoryName(categoryId: string): string {
+    return this.newSubcategoryNames()[categoryId] ?? '';
+  }
+
+  protected setNewSubcategoryName(categoryId: string, name: string): void {
+    this.newSubcategoryNames.update((names) => ({ ...names, [categoryId]: name }));
+  }
+
+  protected toggleArchived(event: Event): void {
+    this.store.showArchived((event.target as HTMLInputElement).checked);
+  }
+
+  protected addCategory(): Promise<void> {
+    const name = this.newCategoryName().trim();
+    if (!name) return Promise.resolve();
+    return this.run(async () => {
+      await this.store.createCategory(name);
+      this.newCategoryName.set('');
+    });
+  }
+
+  protected addSubcategory(category: Category): Promise<void> {
+    const name = this.newSubcategoryName(category.id).trim();
+    if (!name) return Promise.resolve();
+    return this.run(async () => {
+      await this.store.createSubcategory(category, name);
+      this.setNewSubcategoryName(category.id, '');
+    });
+  }
+
+  protected renameCategory(category: Category): Promise<void> {
+    const name = this.editName().trim();
+    if (!name) return Promise.resolve();
+    return this.run(async () => {
+      await this.store.renameCategory(category, name);
+      this.editing.set(null);
+    });
+  }
+
+  protected renameSubcategory(subcategory: Subcategory): Promise<void> {
+    const name = this.editName().trim();
+    if (!name) return Promise.resolve();
+    return this.run(async () => {
+      await this.store.updateSubcategory(subcategory, { name });
+      this.editing.set(null);
+    });
+  }
+
+  protected setCategoryArchived(category: Category, archived: boolean): Promise<void> {
+    return this.run(() => this.store.setCategoryArchived(category, archived));
+  }
+
+  protected setSubcategoryArchived(subcategory: Subcategory, archived: boolean): Promise<void> {
+    return this.run(() => this.store.updateSubcategory(subcategory, { archived }));
+  }
+
+  protected setEssential(subcategory: Subcategory, isEssential: boolean): Promise<void> {
+    return this.run(() => this.store.updateSubcategory(subcategory, { isEssential }));
+  }
+
+  /** Mudar a privacidade vale para os lançamentos antigos: pede confirmação antes. */
+  protected setPrivate(
+    subcategory: Subcategory,
+    isPrivate: boolean,
+    input: HTMLInputElement,
+  ): Promise<void> {
+    const message = isPrivate
+      ? `Tornar "${subcategory.name}" privada? Os lançamentos dela, inclusive os antigos, deixam de aparecer para o outro usuário (ele verá só o total do mês).`
+      : `Tornar "${subcategory.name}" visível? Os lançamentos dela, inclusive os antigos, passam a aparecer para o outro usuário.`;
+    if (!window.confirm(message)) {
+      input.checked = !isPrivate;
+      return Promise.resolve();
+    }
+    return this.run(() => this.store.updateSubcategory(subcategory, { isPrivate }));
+  }
+
+  protected moveCategory(category: Category, direction: -1 | 1): Promise<void> {
+    return this.run(() => this.store.moveCategory(category, direction));
+  }
+
+  protected moveSubcategory(
+    category: Category,
+    subcategory: Subcategory,
+    direction: -1 | 1,
+  ): Promise<void> {
+    return this.run(() => this.store.moveSubcategory(category, subcategory, direction));
+  }
+
+  private async run(action: () => Promise<void>): Promise<void> {
+    this.busy.set(true);
+    this.error.set(null);
+    try {
+      await action();
+    } catch (error) {
+      this.error.set(errorMessageOf(error));
+      if (error instanceof ApiError && error.is(DomainExceptionCode.CONCURRENT_MODIFICATION)) {
+        this.store.reload();
+      }
+    } finally {
+      this.busy.set(false);
+    }
+  }
+}

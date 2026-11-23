@@ -38,6 +38,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
       [DomainExceptionCode.TOO_MANY_LOGIN_ATTEMPTS]: HttpStatus.TOO_MANY_REQUESTS,
       [DomainExceptionCode.INSTITUTION_ARCHIVED]: HttpStatus.UNPROCESSABLE_ENTITY,
       [DomainExceptionCode.ACCOUNT_OWNER_INVALID]: HttpStatus.UNPROCESSABLE_ENTITY,
+      [DomainExceptionCode.CATEGORY_ARCHIVED]: HttpStatus.UNPROCESSABLE_ENTITY,
       [DomainExceptionCode.DATABASE_ERROR]: HttpStatus.INTERNAL_SERVER_ERROR,
       [DomainExceptionCode.INTERNAL_ERROR]: HttpStatus.INTERNAL_SERVER_ERROR,
     };

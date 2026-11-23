@@ -25,6 +25,8 @@ export const ERROR_MESSAGES: Readonly<Record<DomainExceptionCode, MessageBuilder
     'Esta instituição está arquivada. Reative-a ou escolha outra.',
   [DomainExceptionCode.ACCOUNT_OWNER_INVALID]: () =>
     'O dono da conta precisa ser um dos usuários ativos (ou o casal).',
+  [DomainExceptionCode.CATEGORY_ARCHIVED]: () =>
+    'Esta categoria está arquivada. Reative-a antes de mexer nas subcategorias.',
   [DomainExceptionCode.DATABASE_ERROR]: () =>
     'Não foi possível concluir a operação. Tente de novo.',
   [DomainExceptionCode.INTERNAL_ERROR]: () => 'Ocorreu um erro inesperado. Tente de novo.',

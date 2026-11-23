@@ -34,3 +34,16 @@ export { AccountType } from './accounts/enums/account-type.enum.js';
 export { Account } from './accounts/models/account.model.js';
 export { ACCOUNT_NICKNAME_MAX_LENGTH } from './accounts/dtos/account.dto.js';
 export type { CreateAccountBody, UpdateAccountBody } from './accounts/dtos/account.dto.js';
+
+export { CategoryKind } from './categories/enums/category-kind.enum.js';
+export { Category } from './categories/models/category.model.js';
+export { Subcategory } from './categories/models/subcategory.model.js';
+export { CATEGORY_NAME_MAX_LENGTH } from './categories/dtos/category.dto.js';
+export type {
+  CreateCategoryBody,
+  CreateSubcategoryBody,
+  ReorderCategoriesBody,
+  ReorderSubcategoriesBody,
+  UpdateCategoryBody,
+  UpdateSubcategoryBody,
+} from './categories/dtos/category.dto.js';
