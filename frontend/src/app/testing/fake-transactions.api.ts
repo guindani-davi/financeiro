@@ -4,6 +4,7 @@ import {
   Category,
   CategoryKind,
   type CreateTransactionBody,
+  type CreateTransferBody,
   type ListTransactionsQuery,
   type PaginatedResponse,
   SafeUser,
@@ -11,7 +12,9 @@ import {
   Transaction,
   TransactionItem,
   TransactionType,
+  Transfer,
   type UpdateTransactionBody,
+  type UpdateTransferBody,
 } from '@financeiro/shared';
 import { type Observable, of } from 'rxjs';
 import { ITransactionsApi } from '../features/transactions/data/i.transactions.api';
@@ -77,6 +80,10 @@ export class FakeTransactionsApi extends ITransactionsApi {
   public readonly created: CreateTransactionBody[] = [];
   public readonly updated: UpdateTransactionBody[] = [];
   public readonly stored = new Map<string, Transaction>();
+  public readonly createdTransfers: CreateTransferBody[] = [];
+  public readonly updatedTransfers: UpdateTransferBody[] = [];
+  public readonly archivedTransfers: string[] = [];
+  public readonly transfers = new Map<string, Transfer>();
 
   public list(_query: ListTransactionsQuery): Observable<PaginatedResponse<Transaction>> {
     const items = [...this.stored.values()];
@@ -103,6 +110,31 @@ export class FakeTransactionsApi extends ITransactionsApi {
     return of(undefined);
   }
 
+  public getTransfer(id: string): Observable<Transfer> {
+    return of(this.transfers.get(id)!);
+  }
+
+  public createTransfer(body: CreateTransferBody): Observable<Transfer> {
+    this.createdTransfers.push(body);
+    return of(this.toTransfer(`tr-${this.createdTransfers.length}`, body));
+  }
+
+  public updateTransfer(id: string, body: UpdateTransferBody): Observable<Transfer> {
+    this.updatedTransfers.push(body);
+    return of(this.toTransfer(id, body));
+  }
+
+  public archiveTransfer(id: string): Observable<void> {
+    this.archivedTransfers.push(id);
+    return of(undefined);
+  }
+
+  public storeTransfer(id: string, body: CreateTransferBody): Transfer {
+    const transfer = this.toTransfer(id, body);
+    this.transfers.set(id, transfer);
+    return transfer;
+  }
+
   public listAccounts(): Observable<Account[]> {
     return of([MY_ACCOUNT, SHARED_ACCOUNT, PARTNER_ACCOUNT]);
   }
@@ -113,6 +145,21 @@ export class FakeTransactionsApi extends ITransactionsApi {
 
   public listUsers(): Observable<SafeUser[]> {
     return of([ME, PARTNER]);
+  }
+
+  private toTransfer(id: string, body: CreateTransferBody): Transfer {
+    return new Transfer(
+      id,
+      body.fromAccountId,
+      body.toAccountId,
+      body.amountCents,
+      body.transactionDate,
+      body.referenceMonth,
+      body.description,
+      `${id}-out`,
+      `${id}-in`,
+      AT,
+    );
   }
 
   private toTransaction(id: string, body: CreateTransactionBody): Transaction {

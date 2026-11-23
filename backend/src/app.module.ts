@@ -17,6 +17,7 @@ import { HealthModule } from './health/health.module.js';
 import { IdsModule } from './ids/ids.module.js';
 import { InstitutionsModule } from './institutions/institutions.module.js';
 import { TransactionsModule } from './transactions/transactions.module.js';
+import { TransfersModule } from './transfers/transfers.module.js';
 import { UsersModule } from './users/users.module.js';
 
 @Module({
@@ -41,6 +42,7 @@ import { UsersModule } from './users/users.module.js';
     AccountsModule,
     CategoriesModule,
     TransactionsModule,
+    TransfersModule,
   ],
   providers: [
     { provide: APP_PIPE, useFactory: createValidationPipe },

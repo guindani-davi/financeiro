@@ -4,11 +4,14 @@ import {
   type Account,
   type CategoryKind,
   type CreateTransactionBody,
+  type CreateTransferBody,
   ReferenceMonth,
   type Subcategory,
   type Transaction,
   type TransactionType,
+  type Transfer,
   type UpdateTransactionBody,
+  type UpdateTransferBody,
 } from '@financeiro/shared';
 import { firstValueFrom } from 'rxjs';
 import { ITransactionsApi } from '../data/i.transactions.api';
@@ -101,6 +104,30 @@ export class TransactionsStore {
 
   public archive(transaction: Transaction): Promise<void> {
     return firstValueFrom(this.api.archive(transaction.id, transaction.updatedAt));
+  }
+
+  public getTransfer(id: Transfer['id']): Promise<Transfer> {
+    return firstValueFrom(this.api.getTransfer(id));
+  }
+
+  public createTransfer(body: CreateTransferBody): Promise<Transfer> {
+    return firstValueFrom(this.api.createTransfer(body));
+  }
+
+  public updateTransfer(id: Transfer['id'], body: UpdateTransferBody): Promise<Transfer> {
+    return firstValueFrom(this.api.updateTransfer(id, body));
+  }
+
+  public archiveTransfer(transfer: Transfer): Promise<void> {
+    return firstValueFrom(this.api.archiveTransfer(transfer.id, transfer.updatedAt));
+  }
+
+  /** "Conta Itaú · Davi". */
+  public accountLabel(id: Account['id']): string {
+    const account = this.account(id);
+    if (!account) return '';
+    const owner = this.ownerName(account);
+    return owner ? `${account.nickname} · ${owner}` : account.nickname;
   }
 
   public account(id: Account['id']): Account | undefined {

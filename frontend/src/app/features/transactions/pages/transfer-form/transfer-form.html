@@ -1,0 +1,106 @@
+<a class="link text-sm" routerLink="/transactions">← Lançamentos</a>
+<h1 class="mt-2 text-xl font-semibold">
+  {{ isEdit() ? 'Transferência' : 'Nova transferência' }}
+</h1>
+<p class="mt-1 text-sm text-slate-500">
+  O dinheiro sai de uma conta e entra na outra. Não conta como receita nem despesa.
+</p>
+
+@if (loadError(); as message) {
+  <p class="alert-error mt-6" role="alert">{{ message }}</p>
+} @else if (isEdit() && !original()) {
+  <p class="mt-6 text-sm text-slate-500">Carregando…</p>
+} @else {
+  <form [formRoot]="transferForm" class="card mt-4 space-y-4 p-4 sm:p-6" novalidate>
+    <div class="grid items-end gap-2 sm:grid-cols-[1fr_auto_1fr]">
+      <div>
+        <label class="field-label" for="from">De</label>
+        <select id="from" class="field-input" [formField]="transferForm.fromAccountId">
+          <option value="" disabled>Escolha…</option>
+          @for (account of accountOptions(); track account.id) {
+            <option [value]="account.id">{{ store.accountLabel(account.id) }}</option>
+          }
+        </select>
+      </div>
+      <button
+        class="btn-ghost justify-self-center"
+        type="button"
+        aria-label="Inverter origem e destino"
+        (click)="swapAccounts()"
+      >
+        ⇄
+      </button>
+      <div>
+        <label class="field-label" for="to">Para</label>
+        <select id="to" class="field-input" [formField]="transferForm.toAccountId">
+          <option value="" disabled>Escolha…</option>
+          @for (account of accountOptions(); track account.id) {
+            <option [value]="account.id">{{ store.accountLabel(account.id) }}</option>
+          }
+        </select>
+      </div>
+    </div>
+    <app-field-error [field]="transferForm.fromAccountId" />
+    <app-field-error [field]="transferForm.toAccountId" />
+
+    <div>
+      <label class="field-label" for="amount">Valor</label>
+      <app-money-input inputId="amount" [formField]="transferForm.amountCents" />
+      <app-field-error [field]="transferForm.amountCents" />
+    </div>
+
+    <div>
+      <label class="field-label" for="description">Descrição</label>
+      <input
+        id="description"
+        class="field-input"
+        type="text"
+        [formField]="transferForm.description"
+      />
+      <app-field-error [field]="transferForm.description" />
+    </div>
+
+    <div class="grid gap-4 sm:grid-cols-2">
+      <div>
+        <label class="field-label" for="date">Data</label>
+        <input
+          id="date"
+          class="field-input"
+          type="date"
+          [formField]="transferForm.transactionDate"
+        />
+        <app-field-error [field]="transferForm.transactionDate" />
+      </div>
+      <div>
+        <label class="field-label" for="month">Competência</label>
+        <input
+          id="month"
+          class="field-input"
+          type="month"
+          [formField]="transferForm.referenceMonth"
+        />
+        <app-field-error [field]="transferForm.referenceMonth" />
+      </div>
+    </div>
+
+    @if (serverError(); as message) {
+      <p class="alert-error" role="alert">{{ message }}</p>
+    }
+
+    <div class="flex flex-col gap-2 sm:flex-row-reverse">
+      <button
+        class="btn-primary sm:w-auto"
+        type="submit"
+        [disabled]="transferForm().submitting() || busy()"
+      >
+        {{ transferForm().submitting() ? 'Salvando…' : 'Salvar' }}
+      </button>
+      <a class="btn-secondary" routerLink="/transactions">Cancelar</a>
+      @if (original()) {
+        <button class="btn-ghost sm:mr-auto" type="button" [disabled]="busy()" (click)="archive()">
+          Excluir transferência
+        </button>
+      }
+    </div>
+  </form>
+}

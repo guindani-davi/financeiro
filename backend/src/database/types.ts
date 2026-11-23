@@ -642,6 +642,7 @@ export type Database = {
         Args: { p_items: Json; p_transaction: Json };
         Returns: string;
       };
+      create_transfer: { Args: { p_incoming: Json; p_outgoing: Json }; Returns: string };
       get_account_balances: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -665,6 +666,10 @@ export type Database = {
       };
       update_transaction_with_items: {
         Args: { p_expected_updated_at: string; p_items: Json; p_transaction: Json };
+        Returns: boolean;
+      };
+      update_transfer: {
+        Args: { p_expected_updated_at: string; p_incoming: Json; p_outgoing: Json };
         Returns: boolean;
       };
     };

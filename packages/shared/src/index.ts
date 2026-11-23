@@ -68,3 +68,6 @@ export type {
   TransactionItemBody,
   UpdateTransactionBody,
 } from './transactions/dtos/transaction.dto.js';
+
+export { Transfer } from './transfers/models/transfer.model.js';
+export type { CreateTransferBody, UpdateTransferBody } from './transfers/dtos/transfer.dto.js';

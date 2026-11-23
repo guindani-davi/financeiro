@@ -35,5 +35,5 @@ sequenceDiagram
 ## Edição e exclusão
 
 - `PUT /api/transfers/:transferId` (com o `updatedAt` lido de qualquer ponta) chama `update_transfer`, que atualiza **as duas** pontas ou nenhuma.
-- `DELETE /api/transfers/:transferId` arquiva as duas.
+- `DELETE /api/transfers/:transferId?updatedAt=...` arquiva as duas num comando só (as pontas têm o mesmo `updated_at`).
 - Na lista de transações, cada ponta aparece na sua conta. O detalhe de uma ponta mostra a outra e leva para a edição da transferência.

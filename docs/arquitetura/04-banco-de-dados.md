@@ -450,7 +450,7 @@ As tabelas nascem com as colunas que a fase usa. As colunas das fases seguintes 
 | 2 | `create_institutions_and_accounts` | `institutions` (+ carga das seis instituições), `account_type`, `accounts`, `get_account_balances()` |
 | 3 | `create_categories` | `category_kind`, `categories`, `subcategories` (+ carga inicial das duas árvores), triggers que impedem trocar o tipo da categoria e a categoria da subcategoria |
 | 4 | `create_transactions` | `transaction_type`, `transactions`, `transaction_items`, triggers de integridade, `create_transaction_with_items()`, `update_transaction_with_items()`, `list_transactions()`, `reclassify_subcategory_items()`, nova `get_account_balances()` (soma as transações), trigger que impede tornar privada uma subcategoria usada em conta do casal |
-| 5 | `create_transfer_functions` | `create_transfer()`, `update_transfer()`, `archive_transfer()` |
+| 5 | `create_transfer_functions` | regra das pontas no trigger de integridade (`TRANSFER_LEGS_INVALID`), `create_transfer()`, `update_transfer()`; excluir é um `update` simples das duas pontas (mesmo `updated_at`) |
 | 6 | `create_attachments` | `attachments`; limite do bucket passa de 10 MB para 4 MB |
 | 7 | `create_dashboard_functions` | `get_month_totals()` |
 
@@ -480,7 +480,7 @@ Regras que envolvem mais de uma linha não cabem em `CHECK`. Elas ficam num **tr
 | `TRANSACTION_ITEMS_NOT_ALLOWED` | transferência/ajuste: nenhum item |
 | `SUBCATEGORY_KIND_MISMATCH` | o tipo da categoria do item combina com o da transação |
 | `PRIVATE_ITEM_ON_SHARED_ACCOUNT` | item em subcategoria privada só em conta com dono |
-| `TRANSFER_LEGS_INVALID` | um `transfer_id` ativo tem exatamente duas pontas, em contas diferentes, com valores opostos, mesma data e competência (entra no PR 5) |
+| `TRANSFER_LEGS_INVALID` | um `transfer_id` ativo tem exatamente duas pontas, em contas diferentes, com valores opostos, mesma data e competência  |
 | `SUBCATEGORY_USED_ON_SHARED_ACCOUNT` | trigger comum em `subcategories`: não vira privada se já tem item em conta do casal (a regra acima ficaria falsa para os antigos) |
 
 O trigger de integridade é **uma função só**, sem chamar outra: o `service_role` não tem acesso ao schema `private`, e uma chamada aninhada falharia na hora de rodar (o pgTAP `101` roda como `service_role` para pegar isso).
@@ -498,7 +498,7 @@ Todas `security invoker`, `set search_path = ''`, `execute` só para `service_ro
 | `create_transaction_with_items(p_transaction, p_items)` | insere transação e itens |
 | `update_transaction_with_items(p_transaction, p_items, p_expected_updated_at)` | atualiza só se `updated_at` bater, troca os itens; devolve `false` em conflito |
 | `list_transactions(p_viewer_id, p_filters, p_page, p_limit)` | página + total, já sem as transações do outro que só têm itens privados (UC-17) |
-| `create_transfer` / `update_transfer` / `archive_transfer` | as duas pontas juntas |
+| `create_transfer` / `update_transfer` | as duas pontas juntas; a edição só vale se as duas ainda tiverem o `updated_at` lido (as pontas são sempre gravadas com o mesmo) |
 | `get_month_totals(p_reference_month)` | totais por tipo, categoria, subcategoria, privacidade e dono da conta |
 
 ### 14.6 Exceção às colunas de auditoria: dados de referência
