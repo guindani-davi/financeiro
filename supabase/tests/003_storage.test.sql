@@ -11,8 +11,8 @@ select is(
 
 select is(
   (select file_size_limit from storage.buckets where id = 'attachments'),
-  10485760::bigint,
-  'limite de 10 MB por arquivo'
+  4194304::bigint,
+  'limite de 4 MB por arquivo (corpo máximo de uma função da Vercel)'
 );
 
 select is(

@@ -214,4 +214,11 @@
       </div>
     }
   </form>
+
+  @if (original(); as transaction) {
+    <app-transaction-attachments
+      [transactionId]="transaction.id"
+      [canWrite]="readOnlyReason() === null"
+    />
+  }
 }

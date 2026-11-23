@@ -1,6 +1,8 @@
 import {
   Account,
   AccountType,
+  Attachment,
+  type AttachmentDownload,
   Category,
   CategoryKind,
   type CreateTransactionBody,
@@ -133,6 +135,34 @@ export class FakeTransactionsApi extends ITransactionsApi {
     const transfer = this.toTransfer(id, body);
     this.transfers.set(id, transfer);
     return transfer;
+  }
+
+  public readonly attachments: Attachment[] = [];
+
+  public listAttachments(transactionId: string): Observable<Attachment[]> {
+    return of(this.attachments.filter((item) => item.transactionId === transactionId));
+  }
+
+  public uploadAttachment(transactionId: string, file: File): Observable<Attachment> {
+    const attachment = new Attachment(
+      `att-${this.attachments.length + 1}`,
+      transactionId,
+      file.name,
+      'application/pdf',
+      file.size,
+      AT,
+      AT,
+    );
+    this.attachments.push(attachment);
+    return of(attachment);
+  }
+
+  public attachmentDownload(): Observable<AttachmentDownload> {
+    return of({ url: 'https://storage.example/file', expiresAt: AT });
+  }
+
+  public archiveAttachment(): Observable<void> {
+    return of(undefined);
   }
 
   public listAccounts(): Observable<Account[]> {

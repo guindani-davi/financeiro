@@ -2,6 +2,8 @@ import { computed, inject, Injectable, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import {
   type Account,
+  type Attachment,
+  type AttachmentDownload,
   type CategoryKind,
   type CreateTransactionBody,
   type CreateTransferBody,
@@ -120,6 +122,22 @@ export class TransactionsStore {
 
   public archiveTransfer(transfer: Transfer): Promise<void> {
     return firstValueFrom(this.api.archiveTransfer(transfer.id, transfer.updatedAt));
+  }
+
+  public listAttachments(transactionId: Transaction['id']): Promise<Attachment[]> {
+    return firstValueFrom(this.api.listAttachments(transactionId));
+  }
+
+  public uploadAttachment(transactionId: Transaction['id'], file: File): Promise<Attachment> {
+    return firstValueFrom(this.api.uploadAttachment(transactionId, file));
+  }
+
+  public attachmentDownload(attachment: Attachment): Promise<AttachmentDownload> {
+    return firstValueFrom(this.api.attachmentDownload(attachment.id));
+  }
+
+  public archiveAttachment(attachment: Attachment): Promise<void> {
+    return firstValueFrom(this.api.archiveAttachment(attachment.id, attachment.updatedAt));
   }
 
   /** "Conta Itaú · Davi". */

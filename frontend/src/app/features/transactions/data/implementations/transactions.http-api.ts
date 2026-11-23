@@ -2,6 +2,8 @@ import { HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import type {
   Account,
+  Attachment,
+  AttachmentDownload,
   Category,
   CreateTransactionBody,
   CreateTransferBody,
@@ -72,6 +74,31 @@ export class TransactionsHttpApi extends ITransactionsApi {
 
   public archiveTransfer(id: Transfer['id'], updatedAt: Transfer['updatedAt']): Observable<void> {
     return this.api.delete(`/transfers/${id}?updatedAt=${encodeURIComponent(updatedAt)}`);
+  }
+
+  public listAttachments(transactionId: Transaction['id']): Observable<Attachment[]> {
+    return this.api
+      .get<Attachment[]>(`/transactions/${transactionId}/attachments`)
+      .pipe(map((attachments) => attachments.map(TransactionsMapper.toAttachment)));
+  }
+
+  public uploadAttachment(transactionId: Transaction['id'], file: File): Observable<Attachment> {
+    const body = new FormData();
+    body.append('file', file, file.name);
+    return this.api
+      .post<Attachment>(`/transactions/${transactionId}/attachments`, body)
+      .pipe(map(TransactionsMapper.toAttachment));
+  }
+
+  public attachmentDownload(id: Attachment['id']): Observable<AttachmentDownload> {
+    return this.api.get<AttachmentDownload>(`/attachments/${id}/download-url`);
+  }
+
+  public archiveAttachment(
+    id: Attachment['id'],
+    updatedAt: Attachment['updatedAt'],
+  ): Observable<void> {
+    return this.api.delete(`/attachments/${id}?updatedAt=${encodeURIComponent(updatedAt)}`);
   }
 
   public listAccounts(): Observable<Account[]> {

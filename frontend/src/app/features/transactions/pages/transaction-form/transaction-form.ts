@@ -25,6 +25,7 @@ import {
 } from '../../forms/transaction.form';
 import { TRANSACTION_TYPE_LABELS } from '../../transaction-labels';
 import { TransactionsStore } from '../../state/transactions.store';
+import { TransactionAttachments } from './transaction-attachments';
 
 function todayInSaoPaulo(): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
@@ -33,7 +34,7 @@ function todayInSaoPaulo(): string {
 /** Lançamento manual (rota `new`) e edição (rota `:transactionId`), com divisão em itens. */
 @Component({
   selector: 'app-transaction-form',
-  imports: [FormField, FormRoot, RouterLink, FieldError, MoneyInput],
+  imports: [FormField, FormRoot, RouterLink, FieldError, MoneyInput, TransactionAttachments],
   templateUrl: './transaction-form.html',
 })
 export class TransactionForm {

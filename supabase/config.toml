@@ -125,7 +125,7 @@ file_size_limit = "50MiB"
 # Comprovantes (docs/arquitetura/04-banco-de-dados.md, seção 11)
 [storage.buckets.attachments]
 public = false
-file_size_limit = "10MiB"
+file_size_limit = "4MiB"
 allowed_mime_types = ["application/pdf", "image/jpeg", "image/png", "image/heic"]
 
 # Allow connections via S3 compatible clients

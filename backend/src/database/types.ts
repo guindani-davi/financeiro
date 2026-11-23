@@ -78,6 +78,71 @@ export type Database = {
           },
         ];
       };
+      attachments: {
+        Row: {
+          archived_at: string | null;
+          created_at: string;
+          created_by: string;
+          file_name: string;
+          id: string;
+          mime_type: string;
+          size_bytes: number;
+          storage_path: string;
+          transaction_id: string;
+          updated_at: string;
+          updated_by: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          archived_at?: string | null;
+          created_at: string;
+          created_by: string;
+          file_name: string;
+          id: string;
+          mime_type: string;
+          size_bytes: number;
+          storage_path: string;
+          transaction_id: string;
+          updated_at: string;
+          updated_by: string;
+        };
+        Update: {
+          archived_at?: string | null;
+          created_at?: string;
+          created_by?: string;
+          file_name?: string;
+          id?: string;
+          mime_type?: string;
+          size_bytes?: number;
+          storage_path?: string;
+          transaction_id?: string;
+          updated_at?: string;
+          updated_by?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'attachments_created_by_fkey';
+            columns: ['created_by'];
+            isOneToOne: false;
+            referencedRelation: 'users';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'attachments_transaction_id_fkey';
+            columns: ['transaction_id'];
+            isOneToOne: false;
+            referencedRelation: 'transactions';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'attachments_updated_by_fkey';
+            columns: ['updated_by'];
+            isOneToOne: false;
+            referencedRelation: 'users';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       audit_logs: {
         Row: {
           id: number;

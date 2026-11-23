@@ -1,5 +1,7 @@
 import type {
   Account,
+  Attachment,
+  AttachmentDownload,
   Category,
   CreateTransactionBody,
   CreateTransferBody,
@@ -43,6 +45,20 @@ export abstract class ITransactionsApi {
   public abstract archiveTransfer(
     id: Transfer['id'],
     updatedAt: Transfer['updatedAt'],
+  ): Observable<void>;
+
+  public abstract listAttachments(transactionId: Transaction['id']): Observable<Attachment[]>;
+
+  public abstract uploadAttachment(
+    transactionId: Transaction['id'],
+    file: File,
+  ): Observable<Attachment>;
+
+  public abstract attachmentDownload(id: Attachment['id']): Observable<AttachmentDownload>;
+
+  public abstract archiveAttachment(
+    id: Attachment['id'],
+    updatedAt: Attachment['updatedAt'],
   ): Observable<void>;
 
   public abstract listAccounts(): Observable<Account[]>;

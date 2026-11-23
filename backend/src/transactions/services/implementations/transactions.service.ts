@@ -28,7 +28,7 @@ import type { TransactionRecord } from '../../models/transaction-record.js';
 import { AllowancePrivacyPolicy } from '../../policies/allowance-privacy.policy.js';
 import { TransactionWritePolicy } from '../../policies/transaction-write.policy.js';
 import { ITransactionsRepository } from '../../repositories/i.transactions.repository.js';
-import { ITransactionsService } from '../i.transactions.service.js';
+import { type AttachmentAccess, ITransactionsService } from '../i.transactions.service.js';
 
 const DEFAULT_PAGE_LIMIT = 50;
 
@@ -91,6 +91,21 @@ export class TransactionsService extends ITransactionsService {
       page,
       limit,
       totalPages: Math.ceil(result.total / limit),
+    };
+  }
+
+  public async getAttachmentAccess(
+    id: Transaction['id'],
+    context: RequestContext,
+  ): Promise<AttachmentAccess> {
+    const record = await this.findVisibleRecord(id, context);
+    return {
+      canSee: this.privacy.canSeeAttachments(record, context.userId),
+      canWrite: this.writePolicy.canWrite(
+        record.accountOwnerId,
+        record.transaction.type,
+        context.userId,
+      ),
     };
   }
 

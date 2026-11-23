@@ -1,5 +1,6 @@
 import {
   Account,
+  Attachment,
   Category,
   type PaginatedResponse,
   SafeUser,
@@ -90,6 +91,18 @@ export const TransactionsMapper = {
       json.description,
       json.outgoingTransactionId,
       json.incomingTransactionId,
+      json.updatedAt,
+    );
+  },
+
+  toAttachment(json: Attachment): Attachment {
+    return new Attachment(
+      json.id,
+      json.transactionId,
+      json.fileName,
+      json.mimeType,
+      json.sizeBytes,
+      json.createdAt,
       json.updatedAt,
     );
   },

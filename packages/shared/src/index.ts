@@ -71,3 +71,13 @@ export type {
 
 export { Transfer } from './transfers/models/transfer.model.js';
 export type { CreateTransferBody, UpdateTransferBody } from './transfers/dtos/transfer.dto.js';
+
+export {
+  ATTACHMENT_MAX_BYTES,
+  ATTACHMENT_MIME_TYPES,
+  Attachment,
+} from './attachments/models/attachment.model.js';
+export type {
+  AttachmentDownload,
+  AttachmentMimeType,
+} from './attachments/models/attachment.model.js';
