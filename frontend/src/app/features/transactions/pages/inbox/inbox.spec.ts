@@ -1,6 +1,6 @@
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { TransactionType } from '@financeiro/shared';
+import { MatchKind, TransactionType } from '@financeiro/shared';
 import { Session } from '../../../../core/session/session';
 import { SessionStore } from '../../../../core/session/session.store';
 import { FakeTransactionsApi, imported, ME } from '../../../../testing/fake-transactions.api';
@@ -102,5 +102,35 @@ describe('Inbox', () => {
     expect(api.batches).toEqual([
       { transactions: [{ id: 'f1', updatedAt: 'v-f1' }], subcategoryId: null },
     ]);
+  });
+
+  it('mostra as sugestões de casamento e aceita', async () => {
+    api.suggestions = [
+      {
+        kind: MatchKind.MANUAL_DUPLICATE,
+        first: imported('m1', TransactionType.EXPENSE, -5_000),
+        second: imported('manual', TransactionType.EXPENSE, -5_000),
+      },
+    ];
+    const root = await render();
+    expect(root.textContent).toContain('Já lançado à mão');
+    expect(root.textContent).toContain('herda subcategorias');
+
+    const accept = [...root.querySelectorAll('button')].find(
+      (button) => button.textContent?.trim() === 'Aceitar',
+    )!;
+    accept.click();
+    await settle();
+    expect(api.accepted).toEqual([
+      {
+        kind: MatchKind.MANUAL_DUPLICATE,
+        firstId: 'm1',
+        secondId: 'manual',
+        firstUpdatedAt: 'v-m1',
+        secondUpdatedAt: 'v-manual',
+      },
+    ]);
+    expect(root.textContent).toContain('Sugestão aceita.');
+    expect(root.textContent).not.toContain('Já lançado à mão');
   });
 });

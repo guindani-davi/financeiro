@@ -130,3 +130,7 @@ export type { ApplyRulesResponse, CreateRuleBody, UpdateRuleBody } from './rules
 
 export { CardBillStatus } from './cards/models/card-summary.model.js';
 export type { CardBill, CardSummary, InstallmentPlan } from './cards/models/card-summary.model.js';
+
+export { MatchKind } from './matches/models/match.model.js';
+export type { MatchSuggestion } from './matches/models/match.model.js';
+export type { AcceptMatchBody, MatchRef } from './matches/dtos/match.dto.js';

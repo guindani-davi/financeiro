@@ -69,6 +69,8 @@ export const ERROR_MESSAGES: Readonly<Record<DomainExceptionCode, MessageBuilder
     'A chave de criptografia do servidor não está configurada.',
   [DomainExceptionCode.IMPORTED_TRANSACTION_LOCKED]: () =>
     'Este lançamento veio do banco: conta, data e valor não mudam e ele não pode ser excluído. Revise o tipo, os itens e a descrição.',
+  [DomainExceptionCode.MATCH_NOT_AVAILABLE]: () =>
+    'Esta sugestão não está mais disponível: algum dos lançamentos mudou. Recarregue a lista.',
   [DomainExceptionCode.ACCOUNT_LINK_INVALID]: () =>
     'Esse vínculo não é possível: a conta precisa ser sua, estar ativa, ser do mesmo tipo e não estar ligada a outra conta do banco.',
   [DomainExceptionCode.ACCOUNT_LINK_OWNER_MISMATCH]: () =>
