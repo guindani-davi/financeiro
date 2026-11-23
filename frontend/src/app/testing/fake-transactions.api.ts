@@ -2,6 +2,7 @@ import {
   Account,
   AccountType,
   Attachment,
+  BankStatus,
   type AttachmentDownload,
   Category,
   CategoryKind,
@@ -9,10 +10,15 @@ import {
   type CreateTransferBody,
   type ListTransactionsQuery,
   type PaginatedResponse,
+  type ReviewBatchBody,
+  type ReviewBatchResponse,
+  type ReviewTransactionBody,
+  ReviewStatus,
   SafeUser,
   Subcategory,
   Transaction,
   TransactionItem,
+  TransactionSource,
   TransactionType,
   Transfer,
   type UpdateTransactionBody,
@@ -77,6 +83,26 @@ export const SALARY = new Category('cat-salary', CategoryKind.INCOME, 'Salário'
   sub('sub-salary', 'cat-salary', 'Salário Davi'),
 ]);
 
+/** Transação importada do banco, ainda não revisada, na conta de ME. */
+export function imported(id: string, type: TransactionType, amountCents: number): Transaction {
+  return new Transaction(
+    id,
+    MY_ACCOUNT.id,
+    type,
+    '2026-11-20',
+    '2026-11-01',
+    amountCents,
+    `BANCO ${id}`,
+    `BANCO ${id}`,
+    null,
+    [],
+    `v-${id}`,
+    TransactionSource.OPEN_FINANCE,
+    BankStatus.POSTED,
+    ReviewStatus.PENDING,
+  );
+}
+
 /** ITransactionsApi em memória: guarda o que foi enviado. */
 export class FakeTransactionsApi extends ITransactionsApi {
   public readonly created: CreateTransactionBody[] = [];
@@ -106,6 +132,19 @@ export class FakeTransactionsApi extends ITransactionsApi {
   public update(id: string, body: UpdateTransactionBody): Observable<Transaction> {
     this.updated.push(body);
     return of(this.toTransaction(id, body));
+  }
+
+  public readonly reviewed: { id: string; body: ReviewTransactionBody }[] = [];
+  public readonly batches: ReviewBatchBody[] = [];
+
+  public review(id: string, body: ReviewTransactionBody): Observable<Transaction> {
+    this.reviewed.push({ id, body });
+    return this.get(id);
+  }
+
+  public reviewBatch(body: ReviewBatchBody): Observable<ReviewBatchResponse> {
+    this.batches.push(body);
+    return of({ reviewed: body.transactions.length });
   }
 
   public archive(): Observable<void> {

@@ -1,11 +1,34 @@
-import { CategoryKind, type MonthDashboard } from '@financeiro/shared';
+import { CategoryKind, type CategoryTotal, type MonthDashboard } from '@financeiro/shared';
 import { Injectable } from '@nestjs/common';
 import { IAccountsService } from '../../../accounts/services/i.accounts.service.js';
 import type { RequestContext } from '../../../auth/models/request-context.js';
 import { AllowancePrivacyPolicy } from '../../../transactions/policies/allowance-privacy.policy.js';
 import { IUsersService } from '../../../users/services/i.users.service.js';
-import { IDashboardRepository } from '../../repositories/i.dashboard.repository.js';
+import {
+  IDashboardRepository,
+  type UnclassifiedTotalRow,
+} from '../../repositories/i.dashboard.repository.js';
 import { IDashboardService } from '../i.dashboard.service.js';
+
+/**
+ * Junta as linhas "A classificar" (importadas ainda sem itens, 16.4) e reordena do maior para o
+ * menor. A do outro dono vem só com o total, como a mesada.
+ */
+function withUnclassified(
+  categories: CategoryTotal[],
+  unclassified: readonly UnclassifiedTotalRow[],
+  label: (ownerId: string | null) => string,
+): CategoryTotal[] {
+  const extra = unclassified.map((row) => ({
+    categoryId: null,
+    name: label(row.ownerId),
+    totalCents: row.totalCents,
+    subcategories: [],
+    isPrivateSummary: false,
+    isUnclassified: true,
+  }));
+  return [...categories, ...extra].sort((a, b) => b.totalCents - a.totalCents);
+}
 
 @Injectable()
 export class DashboardService extends IDashboardService {
@@ -28,35 +51,49 @@ export class DashboardService extends IDashboardService {
   }
 
   public async getMonth(referenceMonth: string, context: RequestContext): Promise<MonthDashboard> {
-    const [rows, accounts, users] = await Promise.all([
+    const [rows, unclassified, reviewPendingCount, accounts, users] = await Promise.all([
       this.repository.monthTotals(referenceMonth),
+      this.repository.unclassifiedTotals(referenceMonth),
+      this.repository.reviewPendingCount(context.userId),
       this.accountsService.list(),
       this.usersService.listActiveSafe(),
     ]);
     const nameOf = (userId: string | null) =>
       userId === null ? 'Casal' : (users.find((user) => user.id === userId)?.name ?? 'Outro');
 
-    const expenses = rows.filter((row) => row.kind === CategoryKind.EXPENSE);
-    const incomes = rows.filter((row) => row.kind === CategoryKind.INCOME);
-    const sum = (list: typeof rows) => list.reduce((total, row) => total + row.totalCents, 0);
-    const expenseCents = sum(expenses);
-    const incomeCents = sum(incomes);
+    const unclassifiedLabel = (ownerId: string | null) =>
+      ownerId === context.userId ? 'A classificar' : `A classificar — ${nameOf(ownerId)}`;
+    const expenseCategories = withUnclassified(
+      this.privacy.groupMonthTotals(
+        rows.filter((row) => row.kind === CategoryKind.EXPENSE),
+        context.userId,
+        (ownerId) => `Mesada — ${nameOf(ownerId)}`,
+      ),
+      unclassified.filter((row) => row.kind === CategoryKind.EXPENSE),
+      unclassifiedLabel,
+    );
+    const incomeCategories = withUnclassified(
+      this.privacy.groupMonthTotals(
+        rows.filter((row) => row.kind === CategoryKind.INCOME),
+        context.userId,
+        (ownerId) => `Privado — ${nameOf(ownerId)}`,
+      ),
+      unclassified.filter((row) => row.kind === CategoryKind.INCOME),
+      unclassifiedLabel,
+    );
+    const sum = (list: readonly CategoryTotal[]) =>
+      list.reduce((total, category) => total + category.totalCents, 0);
+    const expenseCents = sum(expenseCategories);
+    const incomeCents = sum(incomeCategories);
 
     return {
       referenceMonth,
       incomeCents,
       expenseCents,
       balanceCents: incomeCents - expenseCents,
-      expenseCategories: this.privacy.groupMonthTotals(
-        expenses,
-        context.userId,
-        (ownerId) => `Mesada — ${nameOf(ownerId)}`,
-      ),
-      incomeCategories: this.privacy.groupMonthTotals(
-        incomes,
-        context.userId,
-        (ownerId) => `Privado — ${nameOf(ownerId)}`,
-      ),
+      expenseCategories,
+      incomeCategories,
+      reviewPendingCount,
       accounts: accounts
         .filter((account) => account.isActive())
         .map((account) => ({

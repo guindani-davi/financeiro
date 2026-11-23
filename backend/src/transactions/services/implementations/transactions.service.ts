@@ -4,7 +4,12 @@ import {
   type CreateTransactionBody,
   type ListTransactionsQuery,
   type PaginatedResponse,
+  type ReviewBatchBody,
+  type ReviewBatchResponse,
+  type ReviewTransactionBody,
   type Transaction,
+  type TransactionItemBody,
+  TransactionSource,
   TransactionType,
   type UpdateTransactionBody,
 } from '@financeiro/shared';
@@ -18,6 +23,7 @@ import { ConcurrentModificationException } from '../../../common/exceptions/doma
 import { EntityNotFoundException } from '../../../common/exceptions/domain/implementations/entity-not-found/entity-not-found.exception.js';
 import { ValidationFailedException } from '../../../common/exceptions/domain/implementations/validation-failed/validation-failed.exception.js';
 import { IIdGenerator } from '../../../ids/i.id-generator.js';
+import { ImportedTransactionLockedException } from '../../exceptions/imported-transaction-locked/imported-transaction-locked.exception.js';
 import { PrivateItemOnSharedAccountException } from '../../exceptions/private-item-on-shared-account/private-item-on-shared-account.exception.js';
 import { SubcategoryKindMismatchException } from '../../exceptions/subcategory-kind-mismatch/subcategory-kind-mismatch.exception.js';
 import { TransactionBeforeOpeningBalanceException } from '../../exceptions/transaction-before-opening-balance/transaction-before-opening-balance.exception.js';
@@ -79,6 +85,7 @@ export class TransactionsService extends ITransactionsService {
         ...(query.owner && { owner: query.owner }),
         ...(query.type && { type: query.type }),
         ...(query.subcategoryId && { subcategoryId: query.subcategoryId }),
+        ...(query.reviewStatus && { reviewStatus: query.reviewStatus }),
         ...(search && { search: escapeLike(search) }),
       },
       context.userId,
@@ -127,6 +134,7 @@ export class TransactionsService extends ITransactionsService {
   ): Promise<Transaction> {
     const current = await this.findVisibleRecord(id, context);
     this.assertNotTransfer(current);
+    this.assertNotImported(current);
     this.writePolicy.assertCanWrite(
       current.accountOwnerId,
       current.transaction.type,
@@ -140,6 +148,70 @@ export class TransactionsService extends ITransactionsService {
     return this.getVisible(id, context);
   }
 
+  public async review(
+    id: Transaction['id'],
+    body: ReviewTransactionBody,
+    context: RequestContext,
+  ): Promise<Transaction> {
+    const current = await this.findVisibleRecord(id, context);
+    const data = await this.prepareReview(current, body, context);
+    if (!(await this.repository.update(data, body.updatedAt, context.userId))) {
+      throw new ConcurrentModificationException();
+    }
+    return this.getVisible(id, context);
+  }
+
+  public async reviewBatch(
+    body: ReviewBatchBody,
+    context: RequestContext,
+  ): Promise<ReviewBatchResponse> {
+    const ids = body.transactions.map((entry) => entry.id);
+    if (new Set(ids).size !== ids.length) {
+      throw new ValidationFailedException(['transactions: há transações repetidas']);
+    }
+
+    // Valida todas antes de gravar a primeira.
+    const prepared: { data: TransactionData; updatedAt: string }[] = [];
+    for (const entry of body.transactions) {
+      const record = await this.findVisibleRecord(entry.id, context);
+      const transaction = record.transaction;
+      const takesItems = transaction.hasItems();
+      if (body.subcategoryId !== null && !takesItems) {
+        throw new ValidationFailedException([
+          'subcategoryId: só despesas e receitas recebem subcategoria',
+        ]);
+      }
+      if (body.subcategoryId === null && takesItems) {
+        throw new ValidationFailedException([
+          'subcategoryId: escolha a subcategoria das despesas e receitas',
+        ]);
+      }
+      const items: TransactionItemBody[] =
+        body.subcategoryId === null
+          ? []
+          : [{ subcategoryId: body.subcategoryId, amountCents: Math.abs(transaction.amountCents) }];
+      const data = await this.prepareReview(
+        record,
+        {
+          type: transaction.type as ReviewTransactionBody['type'],
+          referenceMonth: transaction.referenceMonth,
+          description: transaction.description,
+          items,
+          updatedAt: entry.updatedAt,
+        },
+        context,
+      );
+      prepared.push({ data, updatedAt: entry.updatedAt });
+    }
+
+    for (const { data, updatedAt } of prepared) {
+      if (!(await this.repository.update(data, updatedAt, context.userId))) {
+        throw new ConcurrentModificationException();
+      }
+    }
+    return { reviewed: prepared.length };
+  }
+
   public async archive(
     id: Transaction['id'],
     updatedAt: Transaction['updatedAt'],
@@ -147,6 +219,7 @@ export class TransactionsService extends ITransactionsService {
   ): Promise<void> {
     const current = await this.findVisibleRecord(id, context);
     this.assertNotTransfer(current);
+    this.assertNotImported(current);
     this.writePolicy.assertCanWrite(
       current.accountOwnerId,
       current.transaction.type,
@@ -177,6 +250,64 @@ export class TransactionsService extends ITransactionsService {
     }
   }
 
+  /** Importadas passam pela revisão: conta, data e valor são do banco (G12). */
+  private assertNotImported(record: TransactionRecord): void {
+    if (record.transaction.source === TransactionSource.OPEN_FINANCE) {
+      throw new ImportedTransactionLockedException();
+    }
+  }
+
+  /** Regras da revisão (UC-23). Conta, data e valor ficam os do banco. */
+  private async prepareReview(
+    current: TransactionRecord,
+    body: ReviewTransactionBody,
+    context: RequestContext,
+  ): Promise<TransactionData> {
+    const transaction = current.transaction;
+    if (transaction.source !== TransactionSource.OPEN_FINANCE) {
+      throw new ValidationFailedException(['id: só transações importadas passam pela revisão']);
+    }
+    this.writePolicy.assertCanWrite(current.accountOwnerId, transaction.type, context.userId);
+    if (
+      (body.type === TransactionType.EXPENSE && transaction.amountCents > 0) ||
+      (body.type === TransactionType.INCOME && transaction.amountCents < 0)
+    ) {
+      throw new ValidationFailedException([
+        'type: despesa sai da conta e receita entra; o valor do banco não combina com o tipo',
+      ]);
+    }
+
+    const takesItems =
+      body.type === TransactionType.EXPENSE || body.type === TransactionType.INCOME;
+    if (!takesItems && body.items.length > 0) {
+      throw new TransactionItemsNotAllowedException();
+    }
+    if (takesItems) {
+      const itemsTotal = body.items.reduce((sum, item) => sum + item.amountCents, 0);
+      if (body.items.length === 0 || itemsTotal !== Math.abs(transaction.amountCents)) {
+        throw new TransactionItemsSumMismatchException();
+      }
+      const account = await this.accountsService.getById(transaction.accountId);
+      await this.assertSubcategories(body.type, body.items, account, current);
+    }
+
+    return {
+      id: transaction.id,
+      accountId: transaction.accountId,
+      type: body.type,
+      transactionDate: transaction.transactionDate,
+      referenceMonth: body.referenceMonth,
+      amountCents: transaction.amountCents,
+      description: body.description.trim(),
+      items: body.items.map((item) => ({
+        id: this.idGenerator.generate(),
+        subcategoryId: item.subcategoryId,
+        amountCents: item.amountCents,
+        notes: item.notes?.trim() || null,
+      })),
+    };
+  }
+
   /** Regras de negócio do lançamento (UC-12, UC-13) e montagem dos dados já com o sinal. */
   private async prepare(
     id: string,
@@ -195,7 +326,7 @@ export class TransactionsService extends ITransactionsService {
     }
 
     this.assertItemsShape(body);
-    await this.assertSubcategories(body, account, current);
+    await this.assertSubcategories(body.type, body.items, account, current);
 
     const itemsTotal = body.items.reduce((sum, item) => sum + item.amountCents, 0);
     if (body.type !== TransactionType.ADJUSTMENT && itemsTotal !== body.amountCents) {
@@ -240,11 +371,12 @@ export class TransactionsService extends ITransactionsService {
   }
 
   private async assertSubcategories(
-    body: CreateTransactionBody,
+    type: TransactionType,
+    items: readonly TransactionItemBody[],
     account: Account,
     current: TransactionRecord | null,
   ): Promise<void> {
-    const ids = [...new Set(body.items.map((item) => item.subcategoryId))];
+    const ids = [...new Set(items.map((item) => item.subcategoryId))];
     const infos = await this.categoriesService.findSubcategoryInfo(ids);
     // Na edição, itens que já usavam uma subcategoria hoje arquivada podem continuar com ela.
     const alreadyUsed = new Set(current?.transaction.items.map((item) => item.subcategoryId));
@@ -254,7 +386,7 @@ export class TransactionsService extends ITransactionsService {
       if (!info) {
         throw new EntityNotFoundException('a subcategoria');
       }
-      if (info.kind.toString() !== body.type.toString()) {
+      if (info.kind.toString() !== type.toString()) {
         throw new SubcategoryKindMismatchException();
       }
       if (!info.isActive && !alreadyUsed.has(id)) {

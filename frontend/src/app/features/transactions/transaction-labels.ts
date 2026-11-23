@@ -11,13 +11,6 @@ export const TRANSACTION_TYPE_LABELS: Readonly<Record<TransactionType, string>> 
   [TransactionType.REFUND]: 'Estorno',
 };
 
-/** Tipos que o formulário de transação edita; os outros chegam do banco. */
-export const EDITABLE_TRANSACTION_TYPES: ReadonlySet<TransactionType> = new Set([
-  TransactionType.EXPENSE,
-  TransactionType.INCOME,
-  TransactionType.ADJUSTMENT,
-]);
-
 const DATE_FORMATTER = new Intl.DateTimeFormat('pt-BR', {
   weekday: 'short',
   day: '2-digit',

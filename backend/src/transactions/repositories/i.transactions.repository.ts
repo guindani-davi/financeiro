@@ -10,6 +10,7 @@ export interface TransactionFilters {
   readonly owner?: string;
   readonly type?: string;
   readonly subcategoryId?: string;
+  readonly reviewStatus?: string;
   /** Já escapado para `ILIKE` (`%`, `_` e `\`). */
   readonly search?: string;
 }

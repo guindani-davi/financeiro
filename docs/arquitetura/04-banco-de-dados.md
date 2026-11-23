@@ -526,7 +526,7 @@ As cargas iniciais por migration (instituições e categorias) rodam antes de ex
 |---|---|---|
 | 2 | `create_open_finance_connections` | `provider_credentials`, `connection_status`, `open_finance_connections`; em `accounts`: `source`, `connection_id`, `external_id` |
 | 3 | `create_open_finance_sync` | em `transactions`: `source`, `external_id`, `bank_status`, `review_status`, `counterparty`, `provider_category`, `provider_category_id`, `operation_type`; novos `transaction_type`; `sync_runs`; `upsert_open_finance_transactions()`; integridade e privacidade ajustadas (16.4) |
-| 4 | — | caixa de entrada: só back-end e front |
+| 4 | `create_inbox` | `update_transaction_with_items` marca como revisada; filtro `reviewStatus` em `list_transactions`; `get_unclassified_totals()` para o "A classificar" do painel |
 | 5 | `create_rules` | `rules` |
 | 6 | `create_card_bills` | `card_bills`, `installment_purchases`; em `transactions`: `card_bill_id`, `installment_purchase_id`, `installment_number` |
 
@@ -571,7 +571,8 @@ As cargas iniciais por migration (instituições e categorias) rodam antes de ex
 |---|---|
 | `upsert_open_finance_transactions(p_account_id, p_rows, p_window_start, p_audit)` | Numa transação: atualiza status/valor/data das pendentes que mudaram no banco (se o valor mudou, os itens saem e ela volta para a revisão, porque a soma não fecharia mais); insere as novas como não revisadas; marca `canceled` as pendentes da conta, dentro da janela, que não vieram. Devolve as contagens |
 | `upsert_card_bills(p_account_id, p_rows, p_audit)` | Faturas por `(account_id, external_id)` |
-| `get_month_totals` | passa a ignorar `canceled` e a devolver o total "a classificar" por dono |
+| `get_month_totals` | passa a ignorar `canceled` |
+| `get_unclassified_totals(p_reference_month)` | Importadas de despesa/receita ainda sem itens, por tipo e dono da conta: o painel soma no mês como "A classificar" (o outro vê só o total) |
 
 ### 16.6 Mapeamento Pluggy → app (da inspeção)
 

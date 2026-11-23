@@ -1,6 +1,11 @@
 <div class="flex flex-wrap items-center justify-between gap-3">
   <h1 class="text-xl font-semibold">Lançamentos</h1>
-  <div class="flex gap-2">
+  <div class="flex flex-wrap gap-2">
+    @if (inboxCount() > 0) {
+      <a class="btn-secondary" routerLink="inbox"
+        >A revisar <span class="badge-review ml-2">{{ inboxCount() }}</span></a
+      >
+    }
     <a class="btn-secondary" routerLink="transfers/new">Transferência</a>
     <a class="btn-primary w-auto" routerLink="new">Novo lançamento</a>
   </div>

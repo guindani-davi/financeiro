@@ -30,10 +30,19 @@ Por enquanto só conta corrente e cartão de crédito.
 O que acontece:
 
 - Na primeira vez, entram as transações a partir do **dia seguinte** ao saldo inicial da conta. Ao criar a conta pelo vínculo, o saldo inicial é o de hoje: o histórico começa amanhã.
-- Cada transação entra uma vez só, marcada **A revisar**, e só você a vê até revisar (a caixa de entrada chega no próximo PR).
+- Cada transação entra uma vez só, marcada **A revisar**, e só você a vê até revisar.
 - As **pendentes no banco** são atualizadas até serem lançadas. Se uma some do banco, ela é cancelada: sai do saldo e da lista, mas não é apagada.
 - No cartão, o sinal é o do app (compra negativa) e a competência é a da fatura prevista.
 - Se o saldo do app não bater com o do banco, a conexão mostra a diferença. Em geral é saldo inicial errado ou um lançamento manual repetido.
+
+## Revisar
+
+Em **Lançamentos › A revisar** (ou pelo aviso no Início):
+
+- Abra um lançamento para confirmar o tipo, dividir em itens (subcategorias), ajustar a competência e a descrição e anexar o comprovante. Conta, data e valor são os do banco.
+- Ou selecione vários e aplique a mesma subcategoria de uma vez. Pagamentos de fatura, aplicações, resgates e estornos não levam subcategoria: é só confirmar.
+- Depois de revisado, o lançamento aparece para a outra pessoa como qualquer outro (a mesada continua privada).
+- Enquanto não revisa, o painel mostra o valor como **A classificar**.
 
 ## Renovar e desconectar
 

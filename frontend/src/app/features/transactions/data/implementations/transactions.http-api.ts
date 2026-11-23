@@ -9,6 +9,9 @@ import type {
   CreateTransferBody,
   ListTransactionsQuery,
   PaginatedResponse,
+  ReviewBatchBody,
+  ReviewBatchResponse,
+  ReviewTransactionBody,
   SafeUser,
   Transaction,
   Transfer,
@@ -52,6 +55,16 @@ export class TransactionsHttpApi extends ITransactionsApi {
     return this.api
       .put<Transaction>(`/transactions/${id}`, body)
       .pipe(map(TransactionsMapper.toTransaction));
+  }
+
+  public review(id: Transaction['id'], body: ReviewTransactionBody): Observable<Transaction> {
+    return this.api
+      .post<Transaction>(`/transactions/${id}/review`, body)
+      .pipe(map(TransactionsMapper.toTransaction));
+  }
+
+  public reviewBatch(body: ReviewBatchBody): Observable<ReviewBatchResponse> {
+    return this.api.post<ReviewBatchResponse>('/transactions/review-batch', body);
   }
 
   public archive(id: Transaction['id'], updatedAt: Transaction['updatedAt']): Observable<void> {
