@@ -85,7 +85,6 @@ flowchart LR
         UC15([UC-15 Anexar comprovante])
         UC16([UC-16 Consultar transações])
         UC17([UC-17 Aplicar privacidade da mesada])
-        UC18([UC-18 Gerenciar faturas e parcelamentos])
     end
 
     U --- UC10
@@ -94,7 +93,6 @@ flowchart LR
     U --- UC14
     U --- UC15
     U --- UC16
-    U --- UC18
     UC12 -. include .-> UC13
     UC16 -. include .-> UC17
 ```
@@ -115,12 +113,14 @@ flowchart LR
         UC24([UC-24 Gerenciar regras])
         UC25([UC-25 Casar transferências e faturas])
         UC26([UC-26 Ver log de sincronização])
+        UC18([UC-18 Gerenciar faturas e parcelamentos])
     end
 
     U --- UC20
     U --- UC23
     U --- UC24
     U --- UC26
+    U --- UC18
     A --- UC21
     U --- UC21
     UC20 --- P
@@ -238,6 +238,91 @@ flowchart LR
     UC63 -. include .-> UC17
 ```
 
+## Fase 1 — especificação dos casos de uso
+
+> Escrita no início da fase 1 (2026-11-22). Tabelas, funções SQL e restrições em [04, seção 14](../04-banco-de-dados.md#14-fase-1-contas-categorias-e-transações). Os CRUDs seguem o [fluxo padrão de requisição](sequencia/requisicao-padrao.md).
+
+### Regras gerais da fase 1
+
+| # | Regra |
+|---|---|
+| G1 | **Quem pode alterar**: numa conta **com dono**, só o dono lança, edita ou exclui transações. Numa conta **do casal** (sem dono), os dois. **Exceção: transferências**, que qualquer um dos dois registra, edita ou exclui (não têm itens nem parte privada, e um Pix entre os dois sempre toca a conta do outro). Ver é sempre permitido aos dois, com a privacidade da mesada (UC-17). |
+| G2 | **Tipos de transação nesta fase**: `expense`, `income`, `transfer` e `adjustment`. Os demais (`card_bill_payment`, `investment_*`, `refund`) chegam nas fases que os usam (2, 5 e 4). |
+| G3 | **Sinal do valor**: despesa sempre negativa, receita sempre positiva, transferência negativa na origem e positiva no destino, ajuste com qualquer sinal (nunca zero). O usuário digita o valor sem sinal; o tipo define o sinal (no ajuste, a tela pergunta se aumenta ou diminui o saldo). |
+| G4 | **Excluir** uma transação é arquivá-la (`archived_at`): some de listas, saldos e painel, mas fica no banco e no log de auditoria. Não há `DELETE`. |
+| G5 | **Concorrência**: toda edição envia o `updatedAt` lido; se o outro usuário alterou antes, a API responde 409 e a tela pede para recarregar. |
+| G6 | **Contas arquivadas** não aparecem nos formulários e não recebem lançamentos novos, mas continuam nas listas, nos saldos e no histórico. |
+| G7 | **Datas**: `transaction_date` é a data do movimento na conta; `reference_month` (competência) vem preenchida com o mês da data e pode ser trocada. Não se lança antes da data do saldo inicial da conta. |
+
+### UC-10 Gerenciar instituições e contas
+
+- **Instituições**: lista com as seis da carga inicial (Nubank, Itaú, Santander, Mercado Pago, Caju, Caixa) e cadastro de novas (nome). Renomear e arquivar.
+- **Contas**: dono (Davi, Josy ou "casal"), instituição, tipo (`checking`, `credit_card`, `investment`, `benefit`, `financing`), apelido, saldo inicial e a data desse saldo.
+  - Apelido único por dono entre as contas ativas ("Conta Itaú" pode existir para os dois).
+  - **Dono e tipo não mudam depois do primeiro lançamento** (mudariam a privacidade e o sentido do saldo de lançamentos antigos). Para trocar, arquiva-se a conta e cria-se outra.
+  - Saldo inicial e data podem ser corrigidos enquanto nenhum lançamento for anterior à nova data.
+  - **Saldo atual** = saldo inicial + soma das transações ativas da conta. Cartão de crédito com saldo negativo = valor devido.
+  - Origem `manual` em todas as contas desta fase; a ligação com o Open Finance chega na fase 2.
+- **Telas**: lista de contas agrupada por dono (ativas primeiro, com saldo atual), formulário de cadastro e edição, ação de arquivar.
+
+### UC-11 Gerenciar categorias e subcategorias
+
+- **Carga inicial por migration**: as duas árvores da [especificação, 5.2](../../especificacao.md#52-categorias-e-subcategorias), com `Mesada › Mesada básica` e `Mesada › Mesada extra` privadas. Na migration, "Salário Noiva" vira "Salário Josy".
+- Criar, renomear, reordenar e arquivar categorias e subcategorias. Arquivar uma categoria arquiva as subcategorias dela.
+- **O tipo da categoria (despesa/receita) e a categoria de uma subcategoria não mudam.** Para "mover" uma subcategoria, cria-se outra no lugar certo e usa-se a **reclassificação**: os itens da antiga passam para a nova (operação atômica, auditada). A antiga pode então ser arquivada.
+  - A reclassificação só vale entre subcategorias do mesmo tipo e com a mesma marcação de privada. Numa subcategoria privada, ela move só os itens das contas de quem pede (nunca os do outro).
+- Marcações da subcategoria: `is_private` (mesada) e `is_essential` (modo Emergência, usado na fase 3). Mudar `is_private` vale também para os lançamentos antigos; a tela avisa antes de salvar.
+- **Tela**: em Configurações, as duas árvores (abas no celular).
+
+### UC-12 / UC-13 Lançar transação manual com itens
+
+- **Campos**: conta (ativa), tipo (despesa, receita ou ajuste; transferência é o UC-14), data, competência, valor, descrição e, para despesa/receita, os **itens**.
+- **Itens** (obrigatórios em despesa e receita, proibidos em ajuste):
+  - cada um com subcategoria **ativa** do mesmo tipo da transação (despesa → árvore de despesas), valor maior que zero e notas opcionais;
+  - a soma dos itens é igual ao valor da transação. A tela preenche o primeiro item com o valor total e recalcula o restante ao dividir;
+  - itens em subcategoria **privada** só em conta com dono: a mesada é sempre de alguém.
+- **Edição**: troca os itens inteiros numa operação atômica (o log de auditoria guarda o antes e o depois). Itens que já usavam uma subcategoria hoje arquivada podem continuar com ela.
+- `original_description` guarda a descrição do momento do lançamento e não muda (na fase 2 ela será a descrição do banco).
+- **Erros de negócio**: soma dos itens diferente do valor; subcategoria de outro tipo ou arquivada; item privado em conta do casal; conta arquivada; data anterior ao saldo inicial; sem permissão (G1).
+
+### UC-14 Registrar transferência entre contas
+
+- **Campos**: conta de origem, conta de destino (diferentes e ativas), data, competência, valor e descrição.
+- Grava **duas transações** do tipo `transfer` ligadas pelo mesmo `transfer_id`: saída na origem e entrada no destino, mesma data e competência, numa operação atômica.
+- Editar ou excluir uma ponta age sempre sobre **as duas**.
+- Não entra em receita nem despesa. Transferir para uma conta de investimento ou para um cartão é permitido nesta fase como transferência simples; as fases 2 e 5 trazem os tipos específicos (pagamento de fatura, aporte).
+
+### UC-15 Anexar comprovante
+
+- Na tela da transação: enviar, listar, baixar e excluir anexos (PDF, JPG, PNG ou HEIC).
+- **Limite de 4 MB por arquivo**: é o máximo que uma função da Vercel aceita no corpo da requisição (4,5 MB). A tela reduz fotos antes do envio para caber.
+- O back-end confere o tipo pelo **conteúdo** do arquivo (não pelo nome nem pelo cabeçalho), grava no bucket privado com caminho gerado e só então registra o anexo. Se o registro falhar, apaga o arquivo enviado.
+- Download por **URL assinada de 5 minutos**, gerada só para quem pode ver a transação inteira.
+- Quem pode anexar ou excluir: as mesmas pessoas que podem editar a transação (G1). Excluir arquiva o registro; o arquivo fica no bucket.
+- **Privacidade**: anexos de uma transação com qualquer item privado ficam invisíveis para o outro usuário (o comprovante mostraria a compra inteira).
+
+### UC-16 / UC-17 Consultar transações com privacidade da mesada
+
+- **Lista** paginada, mais recente primeiro, com filtros: competência (padrão: mês atual) ou intervalo de datas, conta, dono, tipo, subcategoria e texto na descrição.
+- **Detalhe**: dados, itens, anexos e a outra ponta (transferência).
+- **Privacidade (P2)**, aplicada quando quem vê não é o dono da conta:
+  - itens em subcategoria privada são removidos;
+  - se **todos** os itens forem privados, a transação não aparece (nem na lista, nem no detalhe, nem na busca: o detalhe responde 404);
+  - numa transação mista, o valor exibido é a soma dos itens visíveis, sem indicar que existe outra parte;
+  - filtrar por uma subcategoria privada não traz nada do outro;
+  - anexos: ver UC-15.
+- **Saldos de conta** continuam com o valor real (incluem a mesada).
+- A regra roda em **dois lugares, testados juntos**: o filtro de linhas fica na função SQL da lista (para a paginação e o total ficarem certos) e a remoção dos itens fica no `AllowancePrivacyPolicy`. Um teste de integração cobre os dois com os mesmos casos.
+
+### UC-60 Ver painel do mês (versão simples)
+
+- Mês escolhido (padrão: o atual), por **competência**:
+  - **receitas**, **despesas** e **saldo do mês**, só com `expense` e `income` (transferências e ajustes ficam fora);
+  - despesas **por categoria**, com as subcategorias ao abrir;
+  - **mesada** de cada usuário como uma linha só ("Mesada — Josy: R$ 420"). O dono vê o detalhe da própria mesada;
+  - **saldo atual de cada conta** ativa.
+- Sem orçamento, compromissos, reservas e valores a receber, que chegam nas fases 3 a 5.
+
 ## Catálogo
 
 | ID | Caso de uso | Fase | Diagrama de sequência |
@@ -248,9 +333,16 @@ flowchart LR
 | UC-04 | Solicitar redefinição de senha | 0 | [auth-password-reset](sequencia/auth-password-reset.md) |
 | UC-05 | Redefinir senha | 0 | [auth-password-reset](sequencia/auth-password-reset.md) |
 | UC-06 | Ver e encerrar sessões | 0 | — (CRUD) |
-| UC-10 a UC-18 | Contas e transações | 1 | a fazer no início da fase 1 |
+| UC-10 | Gerenciar instituições e contas | 1 | — (CRUD; regras abaixo) |
+| UC-11 | Gerenciar categorias e subcategorias | 1 | — (CRUD; regras abaixo) |
+| UC-12, UC-13 | Lançar transação manual com itens | 1 | [tx-lancar-com-itens](sequencia/tx-lancar-com-itens.md) |
+| UC-14 | Registrar transferência entre contas | 1 | [tx-transferencia](sequencia/tx-transferencia.md) |
+| UC-15 | Anexar comprovante | 1 | [tx-anexo](sequencia/tx-anexo.md) |
+| UC-16, UC-17 | Consultar transações (com privacidade da mesada) | 1 | [tx-listar-com-privacidade](sequencia/tx-listar-com-privacidade.md) |
+| UC-18 | Gerenciar faturas e parcelamentos | 2 | a fazer no início da fase 2 (depende dos cartões) |
+| UC-60 | Ver painel do mês (versão simples) | 1 | [painel-do-mes](sequencia/painel-do-mes.md) |
 | UC-20 a UC-26 | Open Finance | 2 | a fazer no início da fase 2 |
 | UC-30 a UC-38 | Planejamento | 3 | a fazer no início da fase 3 |
 | UC-40 a UC-46 | Terceiros e benefícios | 4 | a fazer no início da fase 4 |
 | UC-50 a UC-56 | Patrimônio | 5 | a fazer no início da fase 5 |
-| UC-60 a UC-64 | Relatórios e configurações | 6 | a fazer no início da fase 6 |
+| UC-61 a UC-64 (e UC-60 completo) | Relatórios e configurações | 6 | a fazer no início da fase 6 |

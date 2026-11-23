@@ -51,8 +51,13 @@ backend/src/
 ├─ crypto/                      # hash de senha/token, criptografia simétrica
 ├─ auth/
 ├─ users/
-├─ accounts/                    # um módulo por domínio da especificação…
-├─ transactions/
+├─ institutions/                # fase 1: um módulo por domínio da especificação
+├─ accounts/
+├─ categories/                  # categorias e subcategorias
+├─ transactions/                # transações, itens e a AllowancePrivacyPolicy
+├─ transfers/
+├─ attachments/
+├─ dashboard/
 └─ …
 ```
 
@@ -213,6 +218,15 @@ Modelo do `base-saas`, com as correções:
 ## 9. Privacidade da mesada (policy)
 
 `AllowancePrivacyPolicy`, usada pelos services de transações, relatórios, busca, exportação e auditoria. A regra: se o viewer não é o dono da conta, itens em subcategorias `is_private` são removidos e entram só no total mensal de mesada do dono. Fica numa classe única, testada isoladamente, para nenhum endpoint "esquecer" a regra.
+
+Métodos (fase 1):
+- `isVisible(transaction, viewerId)`: conta do casal, conta do viewer ou pelo menos um item não privado.
+- `redact(transaction, viewerId)`: remove itens privados de outro dono, recalcula o valor exibido e esconde os anexos se havia item privado.
+- `summarize(monthTotals, viewerId)`: junta as linhas privadas de outro dono numa linha "Mesada — {nome}" por mês.
+
+Nas listas paginadas, o filtro de linhas também existe na função SQL `list_transactions` (a paginação precisa dele). Um teste de integração roda os mesmos cenários contra a função e contra o policy ([sequência](diagramas/sequencia/tx-listar-com-privacidade.md)).
+
+**Permissão de escrita** (G1) é outra regra, no `TransactionWritePolicy`: conta com dono → só o dono; conta do casal → os dois; transferências → os dois.
 
 ## 10. Configuração
 

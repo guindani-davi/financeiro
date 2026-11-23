@@ -451,7 +451,7 @@ Convenções:
 | `sync_runs` | started_at, finished_at, status, counts (jsonb), error |
 | `categories` | kind ('expense'/'income'), name, sort_order, archived_at · `UNIQUE(kind, lower(name))` |
 | `subcategories` | category_id, name, is_private, is_essential, sort_order, archived_at · `UNIQUE(category_id, lower(name))` entre ativas |
-| `transactions` | account_id, transaction_date, reference_month, amount_cents, type, original_description, description, counterparty (jsonb), source, external_id, bank_status ('pending'/'posted'/'canceled'), review_status, transfer_id, card_bill_id, installment_purchase_id, installment_number · `UNIQUE(source, external_id)` |
+| `transactions` | account_id, transaction_date, reference_month, amount_cents, type, original_description, description, counterparty (jsonb), source, external_id, bank_status ('pending'/'posted'/'canceled'), review_status, transfer_id, card_bill_id, installment_purchase_id, installment_number, archived_at · `UNIQUE(source, external_id)` |
 | `transaction_items` | transaction_id, subcategory_id, amount_cents, notes |
 | `split_shares` | transaction_item_id, person_id, expected_amount_cents · `UNIQUE(transaction_item_id, person_id)` |
 | `refund_links` | refund_transaction_id, split_share_id **ou** transaction_item_id (estorno sem pessoa), amount_cents |
@@ -572,6 +572,8 @@ Convenções:
 | Idioma do código e do banco | **Inglês** |
 | Autenticação | Como no `base-saas`: e-mail + senha, JWT + refresh token rotativo. **2FA fica para depois** (fase 7) |
 | Senhas | **bcrypt + pepper** |
+| Quem altera transações (2026-11-22) | Em conta com dono, só o dono; em conta do casal, os dois; transferências, qualquer um. Ver é sempre dos dois, com a privacidade P2 ([casos de uso, G1](arquitetura/diagramas/casos-de-uso.md#regras-gerais-da-fase-1)) |
+| Anexos (2026-11-22) | Até **4 MB** por arquivo, enviados pela API (limite de corpo das funções da Vercel); fotos reduzidas no front |
 | Backups | Releases de um repositório privado `financeiro-backups`, criptografadas com `age`; diários por 30 dias + mensais para sempre; teste de restauração automático mensal |
 | E-mail em produção | **Resend**, com o domínio verificado `financeiro.familiajd.com.br` (remetente `nao-responda@financeiro.familiajd.com.br`). O Mailgun (sandbox) segue no código como alternativa |
 | Transporte dos tokens | Access token só na memória do front; refresh token em cookie `HttpOnly` + `SameSite=Strict` |

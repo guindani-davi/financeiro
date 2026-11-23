@@ -2,6 +2,7 @@
 
 > Rascunho · 2026-11-16 · Convenções em [04 — Banco de dados](../04-banco-de-dados.md) · Lista completa em [especificação, 8.1](../../especificacao.md#81-tabelas-principais).
 > **Omitidas em todos os diagramas:** `created_at`, `created_by`, `updated_at`, `updated_by` (existem em todas as tabelas de negócio, ver 04 §4.3).
+> **Modelo completo (todas as fases).** Cada fase cria só as colunas que usa; o que a fase 1 cria está em [04, 14.3](../04-banco-de-dados.md#143-tabelas).
 > Notação: `||--o{` = um para muitos · `|o--o{` = FK opcional · `PK`/`FK`/`UK` = chave primária, estrangeira, única.
 
 ## 1. Usuários e autenticação
@@ -145,6 +146,7 @@ erDiagram
         uuid card_bill_id FK
         uuid installment_purchase_id FK
         int installment_number
+        timestamptz archived_at "excluída (G4)"
     }
     transaction_items {
         uuid id PK
