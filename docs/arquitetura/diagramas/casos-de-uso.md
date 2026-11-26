@@ -345,7 +345,12 @@ flowchart LR
 | UC-20 | Conectar conta via Open Finance | 2 | [of-conectar](sequencia/of-conectar.md) |
 | UC-21, UC-22 | Sincronizar transações e aplicar regras | 2 | [of-sincronizar](sequencia/of-sincronizar.md) |
 | UC-23 a UC-26 | Revisar, regras, casamentos e log | 2 | — (seguem o fluxo padrão; regras abaixo) |
-| UC-30 a UC-38 | Planejamento | 3 | a fazer no início da fase 3 |
+| UC-30, UC-31 | Compromissos e ocorrências do mês | 3 | [plan-job-diario](sequencia/plan-job-diario.md) (regras na fase 3, abaixo) |
+| UC-32 | Vincular pagamento a ocorrência | 3 | — (sugestões como os casamentos da fase 2; regras abaixo) |
+| UC-33 a UC-35 | Orçamento, modo Emergência e previsto x realizado | 3 | — (regras abaixo) |
+| UC-36 | Gerenciar mesadas | 3 | — (regras abaixo) |
+| UC-37 | Destinar sobra da mesada a reserva | 5 | junto com as reservas |
+| UC-38 | Enviar lembretes e avisos | 3 | [plan-job-diario](sequencia/plan-job-diario.md) |
 | UC-40 a UC-46 | Terceiros e benefícios | 4 | a fazer no início da fase 4 |
 | UC-50 a UC-56 | Patrimônio | 5 | a fazer no início da fase 5 |
 | UC-61 a UC-64 (e UC-60 completo) | Relatórios e configurações | 6 | a fazer no início da fase 6 |
@@ -449,3 +454,92 @@ Falta conferir os bancos da Josy (Itaú, Santander, Mercado Pago). Se algum vier
 - **Parcelamentos**: parcelas com o mesmo cartão, data da compra, total de parcelas e valor formam uma **compra parcelada** (sem a data da compra, vale a descrição sem o "PARC 03/10"). A lista de lançamentos mostra "parcela 3/10"; a tela **Faturas e parcelas** do cartão (Contas › cartão) mostra as compras com as parcelas que faltam e o **saldo futuro comprometido**.
 - **Privacidade**: faturas e o total comprometido aparecem para os dois; a lista de compras parceladas, só para o dono do cartão (as descrições podem ser da mesada).
 - **Pagamento da fatura**: tipo `card_bill_payment` nas duas pontas (sai da conta corrente, reduz a dívida do cartão), ligado à fatura. Não conta como despesa: as despesas são as compras.
+
+## Fase 3 — especificação dos casos de uso
+
+> Escrita no início da fase 3 (2026-11-26). Tabelas e funções em [04, seção 17](../04-banco-de-dados.md#17-fase-3-planejamento). Decisões do Davi nesta data: orçamento **só por categoria**; na mesada, **o estouro zera no mês** (não desconta do acumulado); **os dois** alteram o valor das mesadas; o vínculo de um pagamento com a conta da casa é **sugerido** (a pessoa aceita), salvo quando uma regra manda ligar.
+
+### Regras gerais da fase 3
+
+| # | Regra |
+|---|---|
+| G15 | **Planejamento é do casal.** Compromissos, orçamento, modo do mês e valores das mesadas são vistos e alterados pelos dois, com auditoria. A privacidade da mesada (P2) continua valendo em tudo que mostra gasto |
+| G16 | **Vigência por mês.** Valor de compromisso, linha do orçamento e mesada têm versões "a partir de" um mês (`valid_from`, primeiro dia do mês). O mês usa a última versão com `valid_from` ≤ mês. Mudar o valor cria uma versão nova; os meses anteriores não mudam (P3) |
+| G17 | **Competência.** Orçamento, previsto x realizado e mesada usam o mês de competência (`reference_month`) dos itens, como o painel |
+| G18 | **Ocorrências são geradas, não digitadas.** Cada compromisso ativo tem uma ocorrência por mês, criada pelo job diário (mês atual e seguinte) e, por garantia, ao abrir um mês. A geração é idempotente: `(commitment_id, reference_month)` é único |
+| G19 | **Atrasada é calculada.** O status gravado é `expected`, `settled` ou `skipped`; "atrasada" é `expected` com vencimento antes de hoje (São Paulo). Não há job que mude status por data |
+| G20 | **Avisos sem conteúdo privado.** Lembretes e e-mails nunca citam lançamentos, descrições ou subcategorias privadas; o aviso de revisão pendente vai só para o dono da conta e diz só a quantidade |
+
+### UC-30 Gerenciar compromissos recorrentes
+
+- **Campos**: nome; tipo (despesa ou receita); subcategoria do mesmo tipo e **não privada** (compromisso é do casal); periodicidade (só mensal nesta fase; o campo existe para anual etc.); dia de vencimento (1–31; num mês mais curto, vale o último dia); tipo de valor; responsável habitual (um dos dois ou o casal); conta habitual (opcional); meio de pagamento (boleto, Pix, cartão, débito automático, outro); essencial (vem da subcategoria, pode trocar); antecedência do lembrete em dias (padrão 3); mês de início.
+- **Tipos de valor**:
+  - `fixed`: o valor da versão vigente (G16);
+  - `estimated`: a média dos valores pagos nas **3 últimas ocorrências pagas**; sem histórico, o valor da versão vigente;
+  - `monthly_input`: sem valor até alguém informar no mês (ex.: parcela do apartamento). Enquanto falta, a ocorrência mostra "a informar" e entra nos avisos (UC-38).
+- **Arquivar**: o compromisso deixa de gerar ocorrências; as ocorrências futuras ainda previstas viram `skipped`. As passadas ficam como estão.
+- **Tela** (Planejamento › Contas da casa): o mês em lista por vencimento, com status (prevista, paga, atrasada, pulada), valor previsto x pago, quem pagou e de qual conta, e o comprovante da transação ligada. Abas despesas/receitas; total previsto, pago e a pagar do mês.
+
+### UC-31 Gerar ocorrências do mês
+
+- Feita pelo job diário (UC-38) para o mês atual e o seguinte, e ao abrir um mês na tela (G18).
+- Vencimento = dia de vencimento no mês (limitado ao último dia). Valor previsto conforme o tipo de valor, calculado **na geração**; trocar o valor do compromisso atualiza as ocorrências ainda previstas a partir do mês da nova versão.
+- O valor previsto de **uma** ocorrência pode ser editado (é assim que se informa o `monthly_input`), sem mexer no compromisso.
+
+### UC-32 Vincular pagamento a ocorrência
+
+- **Ligar**: uma ocorrência prevista recebe **uma** transação (e uma transação paga no máximo uma ocorrência). A transação precisa estar ativa (não arquivada nem cancelada), na direção certa (saída para despesa, entrada para receita) e não pode ser só de mesada. Ligada, a ocorrência fica `settled`; o valor pago é o valor da transação. Quem pagou = dono da conta da transação (ou "casal").
+- **Sugestões** (como os casamentos da fase 2, no topo de **A revisar** e na própria ocorrência), com **Aceitar** e **Ignorar** (o ignorado não volta para quem ignorou): transação da direção certa, data até 10 dias antes ou depois do vencimento, e (a) com item na subcategoria do compromisso, ou (b) importada ainda sem itens e com valor até 10% do previsto (em `monthly_input` sem valor, só pela subcategoria).
+- **Regra automática** (UC-24 ganha uma ação): "ligar ao compromisso X". Quando a regra casa numa importação, a transação é ligada à ocorrência prevista do mês de competência (se houver uma aberta) e recebe a subcategoria do compromisso, se a regra não definir outra.
+- **Pular** (`skipped`, com observação): o mês não teve a conta (ex.: isenção). **Desfazer** volta para prevista.
+- Se a transação ligada for arquivada ou cancelada pelo banco, a ocorrência volta a prevista. No casamento com um lançamento repetido (UC-25), o vínculo passa do manual para a importada, como os itens.
+- Os dois podem ligar, pular e desfazer (G15). Ligar não altera a transação.
+
+### UC-33 Definir orçamento
+
+- **Só por categoria** (de despesa). Cada linha tem o **valor** e o **valor em emergência** (o formulário preenche igual ao valor; 0 tira a categoria do previsto no modo Emergência) e vale a partir de um mês (G16). Uma versão pode encerrar a linha ("sem orçamento a partir de").
+- **Ajuste só deste mês**: sobrescreve os dois valores num mês, sem criar versão.
+- **Mesada não tem linha manual**: o orçado da categoria da mesada é a soma das mesadas vigentes dos dois no mês (UC-36), já conforme o modo.
+- Categoria sem linha aparece no realizado, como "sem orçamento".
+
+### UC-34 Alternar modo Normal/Emergência
+
+- Cada mês tem um modo (`normal` por padrão). Qualquer um dos dois troca, a qualquer momento; a troca fica no log de auditoria.
+- No modo Emergência: cada linha usa o valor em emergência; a **mesada extra** sai (vale só a básica); compromissos **não essenciais** saem do previsto e aparecem como "a cortar".
+
+### UC-35 Acompanhar previsto x realizado
+
+- **Tela Orçamento** (Planejamento › Orçamento), por mês e por categoria de despesa:
+  - **orçado**: a linha vigente (ou o ajuste do mês), conforme o modo;
+  - **realizado**: soma dos itens de despesa da categoria com competência no mês (nesta fase, sem descontar reembolsos: isso chega na fase 4). O detalhe mostra as subcategorias; na mesada, só o total por pessoa (P2);
+  - **a pagar**: ocorrências de despesa da categoria ainda previstas no mês (as `monthly_input` sem valor aparecem como "a informar", sem somar);
+  - **saldo** = orçado − realizado − a pagar.
+- Linhas à parte: **A classificar** (importadas sem itens, como no painel) e o total do mês.
+- **Receitas**: previstas (ocorrências de receita) x recebidas, por categoria, sem orçamento.
+- **Painel do mês** ganha o resumo do orçamento (orçado, realizado, a pagar), as contas a vencer nos próximos 7 dias e as atrasadas.
+
+### UC-36 Gerenciar mesadas
+
+- Cada um tem **mesada básica** e **mesada extra**, com valor e vigência (G16). **Os dois** definem e alteram os valores de qualquer um (decisão de 2026-11-26), com auditoria.
+- **Gasto da mesada** de uma pessoa = itens em subcategorias privadas, em contas dela, com competência no mês. Os dois tipos somam juntos: a mesada do mês é básica + extra (só a básica no modo Emergência).
+- **Sobra do mês** = mesada − gasto, **ou zero se estourou** (decisão de 2026-11-26: o estouro aparece no mês, mas não desconta do acumulado). **Acumulado** = soma das sobras desde o primeiro mês com mesada (na fase 5, menos o que foi destinado a reservas: UC-37).
+- **Tela Mesada** (Planejamento › Mesada):
+  - a própria pessoa vê o mês (mesada, gasto por subcategoria, quanto falta), o histórico de meses com sobra e acumulado, e o atalho para os lançamentos dela na mesada;
+  - do outro, só o total do mês contra o valor ("Mesada da Josy — nov/2026: R$ 420 de R$ 500"), o histórico de totais e o acumulado (P2).
+
+### UC-38 Enviar lembretes e avisos
+
+- **Job diário** (`/api/jobs/daily-planning`, cron da Vercel às 7h de São Paulo, depois da sincronização): gera as ocorrências (UC-31) e os avisos do dia; manda um **e-mail-resumo** por pessoa com os avisos novos que ela quer por e-mail.
+- **Avisos**:
+
+| Tipo | Quando | Para quem | E-mail (padrão) |
+|---|---|---|---|
+| `commitment_due_soon` | despesa prevista a N dias do vencimento (antecedência do compromisso) | responsável habitual; se for o casal, os dois | sim |
+| `commitment_overdue` | despesa prevista com vencimento passado | idem | sim |
+| `commitment_input_needed` | `monthly_input` sem valor a N dias do vencimento | idem | sim |
+| `card_bill_due_soon` | fatura fechada, não paga, a 3 dias do vencimento | dono do cartão | sim |
+| `review_pending` | importadas a revisar há mais de 7 dias | dono da conta (só a quantidade, G20) | não |
+
+- Cada aviso é gerado **uma vez** por referência (ex.: ocorrência + tipo): o job pode rodar de novo sem repetir.
+- **Central de avisos** no app (sino no topo): lista, não lidos, marcar como lido, link para a tela do assunto. Avisos de algo já resolvido (ocorrência paga, fatura paga) saem da lista de não lidos sozinhos.
+- **Preferências** (Configurações › Avisos): por tipo, receber ou não por e-mail. A central mostra sempre.

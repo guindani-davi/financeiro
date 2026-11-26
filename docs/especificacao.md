@@ -5,6 +5,8 @@
 > - 0.2: rateio de um gasto entre várias pessoas (seção 5.12).
 > - 0.3: decisões da revisão: privacidade da mesada só pelo total mensal, e-mail como canal externo, ambientes local + produção, backups, domínio da Vercel, código e banco em inglês, autenticação no modelo do `base-saas` (2FA adiado), bcrypt + pepper, sem ESLint.
 >
+> - 0.4 (2026-11-26, início da fase 3): orçamento só por categoria, com valor em emergência por linha; sobra da mesada não desconta estouro; os dois alteram as mesadas; vínculo de pagamento com compromisso por sugestão; destinar sobra da mesada passa para a fase 5.
+>
 > Decisões ainda em aberto aparecem como **⚠️ Pendência** ao longo do texto e estão reunidas na [seção 13](#13-pendências-e-decisões).
 
 ---
@@ -216,9 +218,9 @@ Exemplos de receita: salários (estimado), venda de VA (fixo), aulas (fixo, mas 
 
 ### 5.8 Orçamento e modo Emergência
 
-- O orçamento é definido **por mês**, em **categoria ou subcategoria**, com valor-limite. As linhas do orçamento têm **vigência**: definir um valor "a partir de jan/2027" não altera os meses anteriores. Cada mês herda a última versão vigente e pode ser ajustado individualmente.
-- Cada linha herda (ou sobrescreve) o atributo `is_essential` da subcategoria.
-- **Modo do mês**: `normal` ou `emergency`. No modo Emergência, linhas não essenciais (ex.: Mesada extra, streaming, lazer) saem do previsto. O modo pode ser trocado a qualquer momento e a troca é auditada.
+- O orçamento é definido **por mês**, **só por categoria** (decidido em 2026-11-26), com valor-limite. As linhas do orçamento têm **vigência**: definir um valor "a partir de jan/2027" não altera os meses anteriores. Cada mês herda a última versão vigente e pode ser ajustado individualmente.
+- Cada linha tem também o **valor em emergência** (igual ao valor, por padrão; 0 tira a categoria).
+- **Modo do mês**: `normal` ou `emergency`. No modo Emergência, as linhas usam o valor em emergência, a Mesada extra sai e os compromissos não essenciais (ex.: streaming) saem do previsto. O modo pode ser trocado a qualquer momento e a troca é auditada.
 - A tela de orçamento mostra, por categoria e subcategoria: **orçado, realizado, previsto até o fim do mês** (compromissos ainda não pagos) e o **saldo**.
 
 ### 5.9 Mesada
@@ -231,8 +233,9 @@ Exemplos de receita: salários (estimado), venda de VA (fixo), aulas (fixo, mas 
   - Saldos de conta, totais e relatórios continuam corretos. A mesada entra neles somada como uma linha única por usuário e mês ("Mesada — Davi").
   - A regra vale também para buscas, exportações, notificações e o log de auditoria.
   - O objetivo é só a transparência de que cada um está dentro da sua mesada.
-- **Saldo acumulado**: o app calcula, por usuário, quanto da mesada sobrou em cada mês e o **acumulado**.
-- **Destinar sobra**: o usuário pode registrar que parte do acumulado foi destinada a uma reserva (gera um aporte ligado à reserva).
+- **Valores**: os dois definem e alteram as mesadas de qualquer um (decisão do casal, auditada).
+- **Saldo acumulado**: o app calcula, por usuário, quanto da mesada sobrou em cada mês e o **acumulado**. O mês que estoura tem sobra zero: o estouro não desconta do acumulado (decidido em 2026-11-26).
+- **Destinar sobra** (fase 5, com as reservas): o usuário pode registrar que parte do acumulado foi destinada a uma reserva (gera um aporte ligado à reserva).
 - Por padrão, o que o dono da conta classificar como mesada é privado. Quem é dono do item privado é o **dono da conta** da transação.
 
 ### 5.10 Benefícios (Caju)
@@ -468,9 +471,10 @@ Convenções:
 | `commitments` | name, kind, subcategory_id, recurrence, due_day, amount_type, payer_id, default_account_id, payment_method, is_essential, reminder_days_before, archived_at |
 | `commitment_amounts` | commitment_id, amount_cents, valid_from |
 | `commitment_occurrences` | commitment_id, reference_month, due_date, expected_amount_cents, status, transaction_id |
-| `budget_lines` | category_id **ou** subcategory_id, amount_cents, is_essential, valid_from |
+| `occurrence_dismissals` | user_id, occurrence_id, transaction_id (sugestões de vínculo ignoradas) |
+| `budget_lines` | category_id, amount_cents, emergency_amount_cents, valid_from |
 | `budget_months` | reference_month, mode ('normal'/'emergency') |
-| `budget_month_overrides` | reference_month, budget_line_id, amount_cents |
+| `budget_month_overrides` | reference_month, category_id, amount_cents, emergency_amount_cents |
 | `allowances` | user_id, kind ('basic'/'extra'), amount_cents, valid_from |
 | `allowance_allocations` | user_id, reference_month, amount_cents, reserve_id, transaction_id |
 | `balance_snapshots` | account_id, snapshot_date, balance_cents, source |
@@ -480,7 +484,8 @@ Convenções:
 | `financings` | account_id, contract_number, financed_amount_cents, contract_date, system ('SAC'), annual_rate, term_months, opening_balance_cents |
 | `financing_installments` | financing_id, number, due_date, principal_cents, interest_cents, insurance_cents, fees_cents, total_cents, status, transaction_id |
 | `financing_prepayments` | financing_id, prepayment_date, amount_cents, mode, balance_after_cents, transaction_id |
-| `notifications` | user_id, type, title, body, reference, read_at |
+| `notifications` | user_id, type, reference_key, title, body, link, read_at, resolved_at, emailed_at |
+| `notification_preferences` | user_id, type, email |
 | `audit_logs` | table_name, record_id, operation, user_id, occurred_at, old_data (jsonb), new_data (jsonb) |
 | `login_attempts` | email, ip, succeeded, user_id, attempted_at (limite de tentativas e histórico de acessos; sem colunas de auditoria) |
 
@@ -544,9 +549,9 @@ Convenções:
 | **0 — Fundação** | Monorepo, Angular + Nest, Supabase CLI, primeiras migrations (usuários, tokens, auditoria), CI/CD, deploy na Vercel, autenticação (login, refresh, redefinição de senha por e-mail), backup automatizado |
 | **1 — Núcleo** | Contas, categorias, transações manuais com itens, transferências, anexos, privacidade da mesada, painel simples |
 | **2 — Open Finance** | Meu Pluggy (inspeção dos dados reais primeiro), sync diário, caixa de entrada, regras automáticas, cartões/faturas/parcelas |
-| **3 — Planejamento** | Compromissos e ocorrências, lembretes, orçamento com vigência, modo Emergência, mesada básica/extra, previsto x realizado |
+| **3 — Planejamento** | Compromissos e ocorrências, lembretes, orçamento com vigência, modo Emergência, mesada básica/extra, previsto x realizado ([casos de uso](arquitetura/diagramas/casos-de-uso.md#fase-3--especificação-dos-casos-de-uso), [modelo](arquitetura/04-banco-de-dados.md#17-fase-3-planejamento)) |
 | **4 — Terceiros e benefícios** | Pessoas, reembolsos/baixas, área "A receber", Caju |
-| **5 — Patrimônio** | Investimentos (snapshots, movimentos, rendimento), reservas, financiamento |
+| **5 — Patrimônio** | Investimentos (snapshots, movimentos, rendimento), reservas (com a destinação da sobra da mesada), financiamento |
 | **6 — Relatórios e refinamentos** | Relatórios completos, exportação, avisos por e-mail completos, PWA |
 | **7 — Segurança reforçada** | 2FA (TOTP) com códigos de recuperação |
 
