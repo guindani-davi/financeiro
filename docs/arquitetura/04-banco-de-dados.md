@@ -593,3 +593,61 @@ As cargas iniciais por migration (instituições e categorias) rodam antes de ex
 | `RESGATE_APLIC_FINANCEIRA` / aplicações | `investment_withdrawal` / `investment_deposit` |
 | `ESTORNO` | `refund` |
 | resto | `expense` se o valor (já no sinal do app) for negativo, `income` se positivo |
+
+## 17. Fase 3: Planejamento
+
+> Escrito no início da fase 3 (2026-11-26). Casos de uso em [casos de uso, fase 3](diagramas/casos-de-uso.md#fase-3--especificação-dos-casos-de-uso).
+
+### 17.1 PRs e migrations
+
+| PR | Entrega | Migration |
+|---|---|---|
+| 1 | Este documento, os casos de uso e o diagrama do job diário | — |
+| 2 | Compromissos e ocorrências: cadastro, geração, ligar/pular/informar valor, tela Contas da casa, job diário só com a geração | `create_commitments`: `commitment_amount_type`, `commitment_kind`, `payment_method`, `occurrence_status`, `commitments`, `commitment_amounts`, `commitment_occurrences`, `ensure_commitment_occurrences()`, `settle_occurrence()` |
+| 3 | Sugestões de vínculo, ação "ligar ao compromisso" nas regras, valor estimado pela média | `create_occurrence_suggestions`: `occurrence_dismissals`, `find_occurrence_suggestions()`; `rules.action_commitment_id`; o upsert do Open Finance liga pela regra; `accept_match` passa o vínculo para a importada |
+| 4 | Orçamento, modo Emergência, previsto x realizado e o resumo no painel | `create_budget`: `budget_mode`, `budget_lines`, `budget_month_overrides`, `budget_months`, `get_budget_month()` |
+| 5 | Mesadas, tela Mesada e a mesada no orçamento | `create_allowances`: `allowance_kind`, `allowances`, `get_allowance_summary()`; `get_budget_month()` passa a somar as mesadas |
+| 6 | Avisos: central, preferências, e-mail-resumo no job diário | `create_notifications`: `notification_type`, `notifications`, `notification_preferences` |
+
+O job diário (`GET /api/jobs/daily-planning`, `0 10 * * *` = 7h em São Paulo) entra no PR 2 e cresce nos PRs 3 e 6. No Hobby cada cron roda uma vez por dia (±59 min); ele fica uma hora depois da sincronização, para os pagamentos do dia já estarem importados.
+
+### 17.2 Tabelas
+
+| Tabela | Colunas e restrições |
+|---|---|
+| `commitments` | `name` (1–80), `kind` (`expense`/`income`), `subcategory_id` (do mesmo tipo e **não privada**: trigger, como a regra de conta do casal), `recurrence` (`monthly`; check), `due_day` (1–31), `amount_type` (`fixed`/`estimated`/`monthly_input`), `payer_id` (null = casal), `default_account_id` (null), `payment_method` (`boleto`/`pix`/`card`/`auto_debit`/`other`, null), `is_essential`, `reminder_days_before` (0–30, padrão 3), `start_month` (dia 1), `archived_at`. Nome único entre os ativos (`lower(name)`) |
+| `commitment_amounts` | `commitment_id`, `amount_cents` (> 0), `valid_from` (dia 1). Único `(commitment_id, valid_from)`. `monthly_input` não tem versões; `fixed` precisa de ao menos uma; `estimated` usa a versão como valor de partida |
+| `commitment_occurrences` | `commitment_id`, `reference_month`, `due_date`, `expected_amount_cents` (null = a informar), `status` (`expected`/`settled`/`skipped`), `transaction_id` (único quando não nulo), `notes`. Único `(commitment_id, reference_month)`. Check: `settled` ⇔ `transaction_id` não nulo |
+| `occurrence_dismissals` | `user_id`, `occurrence_id`, `transaction_id`, `dismissed_at`. Único pelos três. Como `match_dismissals` |
+| `rules.action_commitment_id` | Compromisso a ligar (null). Conta como ação (ao menos tipo, subcategoria ou compromisso) |
+| `budget_lines` | `category_id` (de despesa), `amount_cents` e `emergency_amount_cents` (≥ 0; null nos dois = linha encerrada a partir daí), `valid_from` (dia 1). Único `(category_id, valid_from)`. Trigger: não aceita a categoria da mesada (a que tem subcategorias privadas) |
+| `budget_month_overrides` | `reference_month`, `category_id`, `amount_cents`, `emergency_amount_cents`. Único `(reference_month, category_id)` |
+| `budget_months` | `reference_month` (único), `mode` (`normal`/`emergency`). Sem linha = `normal` |
+| `allowances` | `user_id`, `kind` (`basic`/`extra`), `amount_cents` (≥ 0), `valid_from` (dia 1). Único `(user_id, kind, valid_from)` |
+| `notifications` | `user_id`, `type`, `reference_key` (ex.: id da ocorrência + mês), `title`, `body`, `link`, `read_at`, `resolved_at`, `emailed_at`. Único `(user_id, type, reference_key)`: o job é idempotente. Sem `audit_logs` (registro de sistema, como `sync_runs`) |
+| `notification_preferences` | `user_id`, `type`, `email` (bool). Único `(user_id, type)`. Sem linha = padrão do tipo (UC-38) |
+
+Todas com as colunas de auditoria, RLS sem políticas e o trigger de log (6), exceto onde indicado. Valores em centavos, meses como `date` no dia 1 (check `extract(day) = 1`).
+
+### 17.3 Integridade
+
+- **Ocorrência ligada** (trigger de restrição adiado, como os da 14.4): a transação existe, não está arquivada nem `canceled`, tem a direção do compromisso (saída para despesa, entrada para receita) e não é só de itens privados.
+- **Transação que sai de cena**: ao arquivar ou cancelar uma transação ligada, a ocorrência volta a `expected` (trigger em `transactions`). No `accept_match` de lançamento repetido, o vínculo passa para a importada antes de arquivar o manual.
+- **Privacidade**: o compromisso não aceita subcategoria privada, então nenhuma ocorrência revela mesada. A ocorrência mostra a transação ligada pelo mesmo caminho de leitura das transações (UC-17).
+
+### 17.4 Funções SQL
+
+| Função | Faz |
+|---|---|
+| `ensure_commitment_occurrences(p_from_month, p_to_month, p_today, p_audit)` | Cria as ocorrências que faltam dos compromissos ativos no intervalo, com vencimento e valor previsto (`fixed`: versão vigente; `estimated`: média das 3 últimas pagas, senão a versão; `monthly_input`: null). Também atualiza o previsto das ainda `expected` quando a versão vigente mudou. Devolve quantas criou |
+| `settle_occurrence(p_id, p_transaction_id, p_expected_updated_at, p_audit)` | Liga (ou, com null, desfaz) com optimistic locking; `false` se mudou |
+| `find_occurrence_suggestions(p_viewer)` | Pares ocorrência prevista × transação visível para quem vê, pelos critérios do UC-32, menos os ignorados por ela |
+| `get_budget_month(p_viewer, p_reference_month)` | Por categoria de despesa: orçado (conforme o modo, com ajuste do mês; na mesada, a soma das mesadas), realizado (itens com competência no mês; ignora arquivadas e `canceled`), a pagar (ocorrências `expected` e, no modo Emergência, só essenciais). Mais o "a classificar" e as receitas previstas x recebidas. A mesada vem só em totais por pessoa |
+| `get_allowance_summary(p_viewer, p_user_id, p_until_month)` | Por mês, desde a primeira mesada: valor (básica + extra; só básica em Emergência), gasto, sobra (`greatest(0, valor − gasto)`) e acumulado. Para quem não é o dono, só os totais |
+
+### 17.5 Testes pgTAP novos
+
+- `109_commitments`: geração idempotente, dia 31 em mês curto, versões, `estimated` pela média, arquivar pula as futuras, subcategoria privada recusada.
+- `110_occurrence_links`: as regras da 17.3, volta a prevista ao arquivar/cancelar, sugestões (janela, valor, ignorados, privacidade).
+- `111_budget`: vigência, ajuste do mês, modo Emergência, a pagar, mesada só em totais.
+- `112_allowances`: sobra que zera no estouro, acumulado, Emergência sem a extra, visão do outro.

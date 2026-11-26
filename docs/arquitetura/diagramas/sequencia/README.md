@@ -18,3 +18,4 @@ Um diagrama por funcionalidade (caso de uso com fluxo não trivial). Os IDs vêm
 | [Painel do mês (simples)](painel-do-mes.md) | UC-60 | 1 |
 | [Conectar conta via Open Finance](of-conectar.md) | UC-20 | 2 |
 | [Sincronizar transações e aplicar regras](of-sincronizar.md) | UC-21, UC-22 | 2 |
+| [Job diário do planejamento](plan-job-diario.md) | UC-31, UC-38 | 3 |
