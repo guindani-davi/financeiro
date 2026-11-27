@@ -605,8 +605,8 @@ As cargas iniciais por migration (instituições e categorias) rodam antes de ex
 | 1 | Este documento, os casos de uso e o diagrama do job diário | — |
 | 2 | Compromissos e ocorrências: cadastro, geração, ligar/pular/informar valor, tela Contas da casa, job diário só com a geração | `create_commitments`: `commitment_recurrence`, `commitment_amount_type`, `payment_method`, `occurrence_status` (o tipo usa `category_kind`), `commitments`, `commitment_amounts`, `commitment_occurrences`, triggers de integridade (17.3), `ensure_commitment_occurrences()` |
 | 3 | Sugestões de vínculo, ação "ligar ao compromisso" nas regras, valor estimado pela média | `create_occurrence_suggestions`: `occurrence_dismissals`, `find_occurrence_suggestions()`; `rules.action_commitment_id`; o upsert do Open Finance liga pela regra; `accept_match` passa o vínculo para a importada |
-| 4 | Orçamento, modo Emergência, previsto x realizado e o resumo no painel | `create_budget`: `budget_mode`, `budget_lines`, `budget_month_overrides`, `budget_months`, `get_budget_month()` |
-| 5 | Mesadas, tela Mesada e a mesada no orçamento | `create_allowances`: `allowance_kind`, `allowances`, `get_allowance_summary()`; `get_budget_month()` passa a somar as mesadas |
+| 4 | Orçamento, modo Emergência, previsto x realizado e o resumo no painel | `create_budget`: `budget_mode`, `budget_lines`, `budget_month_overrides`, `budget_months`, trigger da categoria. O cálculo do mês fica no back-end (17.4) |
+| 5 | Mesadas, tela Mesada e a mesada no orçamento | `create_allowances`: `allowance_kind`, `allowances`, `get_allowance_summary()`; o cálculo do orçamento passa a somar as mesadas |
 | 6 | Avisos: central, preferências, e-mail-resumo no job diário | `create_notifications`: `notification_type`, `notifications`, `notification_preferences` |
 
 O job diário (`GET /api/jobs/daily-planning`, `0 10 * * *` = 7h em São Paulo) entra no PR 2 e cresce nos PRs 3 e 6. No Hobby cada cron roda uma vez por dia (±59 min); ele fica uma hora depois da sincronização, para os pagamentos do dia já estarem importados.
@@ -646,12 +646,13 @@ Todas com as colunas de auditoria, RLS sem políticas e o trigger de log (6), ex
 | `find_occurrence_suggestions(p_viewer_id)` | Pares ocorrência prevista × transação visível para quem vê (importada a revisar só do dono, G13), pelos critérios do UC-32, menos os ignorados por ela |
 | `upsert_open_finance_transactions` (PR 3) | Recebe `commitment_id` por linha (regra "ligar ao compromisso") e liga a nova à ocorrência prevista do mês de competência, só quando o tipo combina (a checagem da ocorrência nunca derruba a sincronização) |
 | `accept_match` (PR 3) | Transferência e pagamento de fatura reabrem a ocorrência de qualquer ponta; no lançamento repetido, o vínculo passa do manual para a importada |
-| `get_budget_month(p_viewer, p_reference_month)` | Por categoria de despesa: orçado (conforme o modo, com ajuste do mês; na mesada, a soma das mesadas), realizado (itens com competência no mês; ignora arquivadas e `canceled`), a pagar (ocorrências `expected` e, no modo Emergência, só essenciais). Mais o "a classificar" e as receitas previstas x recebidas. A mesada vem só em totais por pessoa |
+| Orçamento do mês (PR 4: **no back-end**, `budget/policies/budget-month.ts`, em vez de uma função SQL) | A partir de `get_month_totals`, `get_unclassified_totals`, das ocorrências do mês (geradas antes, G18), das linhas, ajustes e modo. Por categoria de despesa: orçado (conforme o modo; ajuste do mês no lugar da linha), realizado (itens com competência no mês), a pagar (ocorrências `expected`; no modo Emergência, só as essenciais, e as outras viram "a cortar"), saldo e o realizado por subcategoria (a mesada de outra pessoa só como "Mesada — {nome}", P2). Mais o "a classificar" e as receitas previstas × recebidas. Ficou no back-end para reaproveitar a privacidade do painel (`AllowancePrivacyPolicy`) e ter teste unitário |
+| Gravações do orçamento | Versão da linha, ajuste do mês e modo: cada gravação define o valor inteiro (sem mesclar campos), então vale a última, sem `updated_at` esperado; o log guarda as anteriores. O ajuste do mês pode ser apagado (volta a valer a linha) |
 | `get_allowance_summary(p_viewer, p_user_id, p_until_month)` | Por mês, desde a primeira mesada: valor (básica + extra; só básica em Emergência), gasto, sobra (`greatest(0, valor − gasto)`) e acumulado. Para quem não é o dono, só os totais |
 
 ### 17.5 Testes pgTAP novos
 
 - `109_commitments`: geração idempotente, dia 31 em mês curto, versões, `estimated` pela média, arquivar pula as futuras, subcategoria privada recusada.
 - `110_occurrence_links`: as regras da 17.3, volta a prevista ao arquivar/cancelar, sugestões (janela, valor, ignorados, privacidade).
-- `111_budget`: vigência, ajuste do mês, modo Emergência, a pagar, mesada só em totais.
+- `111_budget`: categoria de despesa e não da mesada, uma versão por mês, os dois valores juntos (ou nulos para encerrar). O cálculo do mês tem teste unitário (`budget-month.spec.ts`) e e2e.
 - `112_allowances`: sobra que zera no estouro, acumulado, Emergência sem a extra, visão do outro.

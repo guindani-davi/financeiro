@@ -44,6 +44,11 @@ export class ApiClient {
     return this.http.post<void>(this.url(path), body);
   }
 
+  /** PUT de rotas que respondem 204 (sem corpo). */
+  public putWithoutContent(path: string, body: unknown): Observable<void> {
+    return this.http.put<void>(this.url(path), body);
+  }
+
   private url(path: string): string {
     return `${ApiClient.PREFIX}${path.startsWith('/') ? path : `/${path}`}`;
   }

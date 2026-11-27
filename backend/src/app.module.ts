@@ -4,6 +4,7 @@ import { APP_FILTER, APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core';
 import { AccountsModule } from './accounts/accounts.module.js';
 import { AttachmentsModule } from './attachments/attachments.module.js';
 import { AuthModule } from './auth/auth.module.js';
+import { BudgetModule } from './budget/budget.module.js';
 import { CardsModule } from './cards/cards.module.js';
 import { CategoriesModule } from './categories/categories.module.js';
 import { CommitmentsModule } from './commitments/commitments.module.js';
@@ -61,6 +62,7 @@ import { UsersModule } from './users/users.module.js';
     RulesModule,
     OpenFinanceModule,
     CommitmentsModule,
+    BudgetModule,
   ],
   providers: [
     { provide: APP_PIPE, useFactory: createValidationPipe },

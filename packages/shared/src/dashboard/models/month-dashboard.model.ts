@@ -1,3 +1,5 @@
+import type { BudgetTotals, UpcomingBill } from '../../budget/models/budget.model.js';
+
 /** Total de uma subcategoria no mês, em centavos (sempre positivo). */
 export interface SubcategoryTotal {
   subcategoryId: string;
@@ -45,4 +47,8 @@ export interface MonthDashboard {
   accounts: AccountBalance[];
   /** Transações importadas de quem vê, ainda não revisadas (todos os meses). */
   reviewPendingCount: number;
+  /** Resumo do orçamento do mês (UC-35). */
+  budget: BudgetTotals;
+  /** Contas da casa de despesa a vencer em até 7 dias e as atrasadas (de qualquer mês). */
+  upcomingBills: UpcomingBill[];
 }

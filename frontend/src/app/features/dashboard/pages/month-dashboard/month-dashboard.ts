@@ -4,6 +4,7 @@ import type { AccountBalance } from '@financeiro/shared';
 import { MoneyPipe } from '../../../../core/formatting/money.pipe';
 import { errorMessageOf } from '../../../../core/http/api-error';
 import { SessionStore } from '../../../../core/session/session.store';
+import { dayMonth } from '../../../planning/planning-labels';
 import { DashboardStore } from '../../state/dashboard.store';
 
 /** Início: painel do mês por competência (UC-60, versão simples). */
@@ -16,6 +17,7 @@ export class MonthDashboardPage {
   protected readonly store = inject(DashboardStore);
   protected readonly user = inject(SessionStore).currentUser;
   protected readonly errorMessageOf = errorMessageOf;
+  protected readonly dayMonth = dayMonth;
 
   /** Contas agrupadas por dono, na ordem em que vieram (dono primeiro, casal por último). */
   protected readonly accountGroups = computed(() => {

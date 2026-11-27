@@ -2,6 +2,10 @@ import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import {
   type Account,
+  type BudgetMonth,
+  type SaveBudgetLineBody,
+  type SaveBudgetOverrideBody,
+  type SetBudgetModeBody,
   type Category,
   CategoryKind,
   type Commitment,
@@ -114,6 +118,30 @@ class FakePlanningApi extends IPlanningApi {
 
   public dismissSuggestion(_body: DismissOccurrenceSuggestionBody): Observable<void> {
     return of(undefined);
+  }
+
+  public getBudget(_month: string): Observable<BudgetMonth> {
+    throw new Error('não usado');
+  }
+
+  public setBudgetMode(_month: string, _body: SetBudgetModeBody): Observable<void> {
+    throw new Error('não usado');
+  }
+
+  public saveBudgetLine(_body: SaveBudgetLineBody): Observable<void> {
+    throw new Error('não usado');
+  }
+
+  public saveBudgetOverride(
+    _month: string,
+    _categoryId: string,
+    _body: SaveBudgetOverrideBody,
+  ): Observable<void> {
+    throw new Error('não usado');
+  }
+
+  public deleteBudgetOverride(_month: string, _categoryId: string): Observable<void> {
+    throw new Error('não usado');
   }
 
   public listAccounts(): Observable<Account[]> {

@@ -9,6 +9,22 @@ import { MonthDashboardPage } from './month-dashboard';
 const DATA: MonthDashboard = {
   referenceMonth: '2026-11-01',
   reviewPendingCount: 2,
+  budget: {
+    budgetedCents: 300_000,
+    realizedCents: 120_000,
+    pendingCents: 20_000,
+    budgetedRealizedCents: 100_000,
+    budgetedPendingCents: 20_000,
+  },
+  upcomingBills: [
+    {
+      occurrenceId: 'o1',
+      name: 'Condomínio',
+      dueDate: '2026-11-10',
+      expectedAmountCents: 80_000,
+      isOverdue: true,
+    },
+  ],
   incomeCents: 1_000_000,
   expenseCents: 1_200_000,
   balanceCents: -200_000,

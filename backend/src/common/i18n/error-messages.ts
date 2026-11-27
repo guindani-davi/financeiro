@@ -79,6 +79,8 @@ export const ERROR_MESSAGES: Readonly<Record<DomainExceptionCode, MessageBuilder
     'O compromisso é do casal: escolha uma subcategoria do mesmo tipo (despesa ou receita) e que não seja privada.',
   [DomainExceptionCode.OCCURRENCE_TRANSACTION_INVALID]: () =>
     'Esse lançamento não pode pagar esta conta: ele precisa estar ativo, ser uma saída (ou entrada, numa receita), não ser só de mesada e não estar ligado a outra conta.',
+  [DomainExceptionCode.BUDGET_CATEGORY_INVALID]: () =>
+    'O orçamento é por categoria de despesa; a da mesada vem do valor das mesadas.',
   [DomainExceptionCode.DATABASE_ERROR]: () =>
     'Não foi possível concluir a operação. Tente de novo.',
   [DomainExceptionCode.INTERNAL_ERROR]: () => 'Ocorreu um erro inesperado. Tente de novo.',

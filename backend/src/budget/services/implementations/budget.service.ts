@@ -1,0 +1,142 @@
+import type {
+  BudgetLine,
+  BudgetMonth,
+  SaveBudgetLineBody,
+  SaveBudgetOverrideBody,
+  SetBudgetModeBody,
+} from '@financeiro/shared';
+import { Injectable } from '@nestjs/common';
+import type { RequestContext } from '../../../auth/models/request-context.js';
+import { ICategoriesService } from '../../../categories/services/i.categories.service.js';
+import { IClock } from '../../../clock/i.clock.js';
+import { ValidationFailedException } from '../../../common/exceptions/domain/implementations/validation-failed/validation-failed.exception.js';
+import { addDaysTo, todayInSaoPaulo } from '../../../commitments/policies/months.js';
+import { IIdGenerator } from '../../../ids/i.id-generator.js';
+import { IUsersService } from '../../../users/services/i.users.service.js';
+import { budgetMonth } from '../../policies/budget-month.js';
+import { IBudgetRepository } from '../../repositories/i.budget.repository.js';
+import { IBudgetService, type PlanningSummary } from '../i.budget.service.js';
+
+/** "Contas a vencer" do Início: até 7 dias à frente. */
+const UPCOMING_DAYS = 7;
+
+@Injectable()
+export class BudgetService extends IBudgetService {
+  private readonly repository: IBudgetRepository;
+  private readonly categoriesService: ICategoriesService;
+  private readonly usersService: IUsersService;
+  private readonly idGenerator: IIdGenerator;
+  private readonly clock: IClock;
+
+  public constructor(
+    repository: IBudgetRepository,
+    categoriesService: ICategoriesService,
+    usersService: IUsersService,
+    idGenerator: IIdGenerator,
+    clock: IClock,
+  ) {
+    super();
+    this.repository = repository;
+    this.categoriesService = categoriesService;
+    this.usersService = usersService;
+    this.idGenerator = idGenerator;
+    this.clock = clock;
+  }
+
+  public async getMonth(referenceMonth: string, context: RequestContext): Promise<BudgetMonth> {
+    const [mode, lines, overrides, totals, unclassified, occurrences, categories, users] =
+      await Promise.all([
+        this.repository.mode(referenceMonth),
+        this.repository.lines(),
+        this.repository.overrides(referenceMonth),
+        this.repository.monthTotals(referenceMonth),
+        this.repository.unclassifiedExpenseCents(referenceMonth),
+        this.repository.occurrences(referenceMonth, this.audit(context)),
+        this.categoriesService.listTree(),
+        this.usersService.listActiveSafe(),
+      ]);
+    const nameOf = (userId: string) => users.find((user) => user.id === userId)?.name ?? 'Outro';
+    return budgetMonth({
+      referenceMonth,
+      mode,
+      viewerId: context.userId,
+      categories,
+      lines,
+      overrides,
+      totals,
+      unclassifiedExpenseCents: unclassified,
+      occurrences,
+      privateLabel: (ownerId) => `Mesada — ${nameOf(ownerId)}`,
+    });
+  }
+
+  public lines(): Promise<BudgetLine[]> {
+    return this.repository.lines();
+  }
+
+  public async saveLine(body: SaveBudgetLineBody, context: RequestContext): Promise<void> {
+    if ((body.amountCents === null) !== (body.emergencyAmountCents === null)) {
+      throw new ValidationFailedException([
+        'emergencyAmountCents: informe os dois valores, ou nenhum para encerrar a linha',
+      ]);
+    }
+    await this.repository.saveLine(
+      this.idGenerator.generate(),
+      {
+        categoryId: body.categoryId,
+        validFrom: body.validFrom,
+        amountCents: body.amountCents,
+        emergencyAmountCents: body.emergencyAmountCents,
+      },
+      this.audit(context),
+    );
+  }
+
+  public saveOverride(
+    referenceMonth: string,
+    categoryId: string,
+    body: SaveBudgetOverrideBody,
+    context: RequestContext,
+  ): Promise<void> {
+    return this.repository.saveOverride(
+      this.idGenerator.generate(),
+      referenceMonth,
+      {
+        categoryId,
+        amountCents: body.amountCents,
+        emergencyAmountCents: body.emergencyAmountCents,
+      },
+      this.audit(context),
+    );
+  }
+
+  public deleteOverride(referenceMonth: string, categoryId: string): Promise<void> {
+    return this.repository.deleteOverride(referenceMonth, categoryId);
+  }
+
+  public setMode(
+    referenceMonth: string,
+    body: SetBudgetModeBody,
+    context: RequestContext,
+  ): Promise<void> {
+    return this.repository.setMode(
+      this.idGenerator.generate(),
+      referenceMonth,
+      body.mode,
+      this.audit(context),
+    );
+  }
+
+  public async summary(referenceMonth: string, context: RequestContext): Promise<PlanningSummary> {
+    const today = todayInSaoPaulo(this.clock.now());
+    const [month, upcomingBills] = await Promise.all([
+      this.getMonth(referenceMonth, context),
+      this.repository.openBillsDueBy(addDaysTo(today, UPCOMING_DAYS), today),
+    ]);
+    return { budget: month.totals, upcomingBills };
+  }
+
+  private audit(context: RequestContext) {
+    return { at: this.clock.nowIso(), by: context.userId };
+  }
+}
