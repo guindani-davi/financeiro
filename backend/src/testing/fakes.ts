@@ -13,6 +13,7 @@ import { IClock } from '../clock/i.clock.js';
 import { EntityNotFoundException } from '../common/exceptions/domain/implementations/entity-not-found/entity-not-found.exception.js';
 import { IPasswordHasher } from '../crypto/i.password-hasher.js';
 import { IEmailService } from '../email/i.email.service.js';
+import type { DigestItem } from '../email/messages/notification-digest.message.js';
 import { IIdGenerator } from '../ids/i.id-generator.js';
 import { InstitutionArchivedException } from '../institutions/exceptions/institution-archived/institution-archived.exception.js';
 import { IInstitutionsService } from '../institutions/services/i.institutions.service.js';
@@ -60,8 +61,15 @@ export class FakePasswordHasher extends IPasswordHasher {
 export class FakeEmailService extends IEmailService {
   public readonly sent: { to: SafeUser; resetUrl: string }[] = [];
 
+  public readonly digests: { to: SafeUser; items: readonly DigestItem[] }[] = [];
+
   public sendPasswordReset(to: SafeUser, resetUrl: string): Promise<void> {
     this.sent.push({ to, resetUrl });
+    return Promise.resolve();
+  }
+
+  public sendNotificationDigest(to: SafeUser, items: readonly DigestItem[]): Promise<void> {
+    this.digests.push({ to, items });
     return Promise.resolve();
   }
 }

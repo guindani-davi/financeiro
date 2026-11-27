@@ -185,3 +185,14 @@ export type {
   PersonAllowance,
 } from './allowances/models/allowance.model.js';
 export type { SaveAllowanceBody } from './allowances/dtos/allowance.dto.js';
+
+export {
+  NOTIFICATION_EMAIL_DEFAULTS,
+  NotificationType,
+} from './notifications/models/notification.model.js';
+export type {
+  AppNotification,
+  NotificationList,
+  NotificationPreference,
+} from './notifications/models/notification.model.js';
+export type { SaveNotificationPreferencesBody } from './notifications/dtos/notification.dto.js';

@@ -913,6 +913,113 @@ export type Database = {
           },
         ];
       };
+      notification_preferences: {
+        Row: {
+          created_at: string;
+          created_by: string;
+          email: boolean;
+          id: string;
+          type: Database['public']['Enums']['notification_type'];
+          updated_at: string;
+          updated_by: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at: string;
+          created_by: string;
+          email: boolean;
+          id: string;
+          type: Database['public']['Enums']['notification_type'];
+          updated_at: string;
+          updated_by: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string;
+          email?: boolean;
+          id?: string;
+          type?: Database['public']['Enums']['notification_type'];
+          updated_at?: string;
+          updated_by?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'notification_preferences_created_by_fkey';
+            columns: ['created_by'];
+            isOneToOne: false;
+            referencedRelation: 'users';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'notification_preferences_updated_by_fkey';
+            columns: ['updated_by'];
+            isOneToOne: false;
+            referencedRelation: 'users';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'notification_preferences_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'users';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      notifications: {
+        Row: {
+          body: string;
+          created_at: string;
+          emailed_at: string | null;
+          id: string;
+          link: string;
+          read_at: string | null;
+          reference_key: string;
+          resolved_at: string | null;
+          title: string;
+          type: Database['public']['Enums']['notification_type'];
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          body: string;
+          created_at: string;
+          emailed_at?: string | null;
+          id: string;
+          link: string;
+          read_at?: string | null;
+          reference_key: string;
+          resolved_at?: string | null;
+          title: string;
+          type: Database['public']['Enums']['notification_type'];
+          user_id: string;
+        };
+        Update: {
+          body?: string;
+          created_at?: string;
+          emailed_at?: string | null;
+          id?: string;
+          link?: string;
+          read_at?: string | null;
+          reference_key?: string;
+          resolved_at?: string | null;
+          title?: string;
+          type?: Database['public']['Enums']['notification_type'];
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'notifications_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'users';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       occurrence_dismissals: {
         Row: {
           created_at: string;
@@ -1843,6 +1950,12 @@ export type Database = {
       commitment_amount_type: 'fixed' | 'estimated' | 'monthly_input';
       commitment_recurrence: 'monthly';
       connection_status: 'active' | 'error' | 'expired';
+      notification_type:
+        | 'commitment_due_soon'
+        | 'commitment_overdue'
+        | 'commitment_input_needed'
+        | 'card_bill_due_soon'
+        | 'review_pending';
       occurrence_status: 'expected' | 'settled' | 'skipped';
       payment_method: 'boleto' | 'pix' | 'card' | 'auto_debit' | 'other';
       review_status: 'reviewed' | 'pending';
@@ -1978,6 +2091,13 @@ export const Constants = {
       commitment_amount_type: ['fixed', 'estimated', 'monthly_input'],
       commitment_recurrence: ['monthly'],
       connection_status: ['active', 'error', 'expired'],
+      notification_type: [
+        'commitment_due_soon',
+        'commitment_overdue',
+        'commitment_input_needed',
+        'card_bill_due_soon',
+        'review_pending',
+      ],
       occurrence_status: ['expected', 'settled', 'skipped'],
       payment_method: ['boleto', 'pix', 'card', 'auto_debit', 'other'],
       review_status: ['reviewed', 'pending'],

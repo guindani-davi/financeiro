@@ -3,7 +3,11 @@ import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { EnvironmentVariables } from '../../common/config/environment-variables.js';
 import { IEmailService } from '../i.email.service.js';
-import { passwordResetMessage } from '../messages/password-reset.message.js';
+import {
+  type DigestItem,
+  notificationDigestMessage,
+} from '../messages/notification-digest.message.js';
+import { type EmailMessage, passwordResetMessage } from '../messages/password-reset.message.js';
 
 /**
  * Envio pela API HTTP do Mailgun (sem SDK: um POST de formulário basta).
@@ -26,8 +30,19 @@ export class MailgunEmailService extends IEmailService {
     this.from = config.getOrThrow('EMAIL_FROM', { infer: true });
   }
 
-  public async sendPasswordReset(to: SafeUser, resetUrl: string): Promise<void> {
-    const { subject, text } = passwordResetMessage(to, resetUrl);
+  public sendPasswordReset(to: SafeUser, resetUrl: string): Promise<void> {
+    return this.send(to, passwordResetMessage(to, resetUrl));
+  }
+
+  public sendNotificationDigest(
+    to: SafeUser,
+    items: readonly DigestItem[],
+    appUrl: string,
+  ): Promise<void> {
+    return this.send(to, notificationDigestMessage(to, items, appUrl));
+  }
+
+  private async send(to: SafeUser, { subject, text }: EmailMessage): Promise<void> {
     const response = await fetch(this.endpoint, {
       method: 'POST',
       headers: { Authorization: this.authorization },
