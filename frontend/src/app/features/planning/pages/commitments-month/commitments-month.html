@@ -1,0 +1,240 @@
+<app-planning-nav />
+<div class="flex flex-wrap items-center justify-between gap-3">
+  <h1 class="text-xl font-semibold">Contas da casa</h1>
+  <a class="btn-primary w-auto" routerLink="new">Novo compromisso</a>
+</div>
+
+<div class="mt-4 flex items-center justify-between gap-2">
+  <button class="btn-ghost" type="button" aria-label="Mês anterior" (click)="store.changeMonth(-1)">
+    ←
+  </button>
+  <span class="font-medium first-letter:uppercase">{{ store.month().format() }}</span>
+  <button class="btn-ghost" type="button" aria-label="Próximo mês" (click)="store.changeMonth(1)">
+    →
+  </button>
+</div>
+
+<div class="mt-4 flex gap-1" role="tablist" aria-label="Tipo">
+  <button
+    type="button"
+    role="tab"
+    [attr.aria-selected]="tab() === Kind.EXPENSE"
+    [class]="tab() === Kind.EXPENSE ? 'btn-ghost bg-slate-100 dark:bg-slate-800' : 'btn-ghost'"
+    (click)="tab.set(Kind.EXPENSE)"
+  >
+    Despesas
+  </button>
+  <button
+    type="button"
+    role="tab"
+    [attr.aria-selected]="tab() === Kind.INCOME"
+    [class]="tab() === Kind.INCOME ? 'btn-ghost bg-slate-100 dark:bg-slate-800' : 'btn-ghost'"
+    (click)="tab.set(Kind.INCOME)"
+  >
+    Receitas
+  </button>
+</div>
+
+<dl class="mt-3 grid grid-cols-3 gap-2 text-center">
+  <div class="card p-3">
+    <dt class="text-xs text-slate-500">Previsto</dt>
+    <dd class="font-semibold tabular-nums">{{ totals().expectedCents | money }}</dd>
+  </div>
+  <div class="card p-3">
+    <dt class="text-xs text-slate-500">{{ tab() === Kind.EXPENSE ? 'Pago' : 'Recebido' }}</dt>
+    <dd class="font-semibold tabular-nums">{{ totals().paidCents | money }}</dd>
+  </div>
+  <div class="card p-3">
+    <dt class="text-xs text-slate-500">{{ tab() === Kind.EXPENSE ? 'A pagar' : 'A receber' }}</dt>
+    <dd class="font-semibold tabular-nums">{{ totals().openCents | money }}</dd>
+  </div>
+</dl>
+
+@if (error(); as message) {
+  <p class="alert-error mt-4" role="alert">{{ message }}</p>
+}
+
+@if (store.loadError(); as loadError) {
+  <p class="alert-error mt-4" role="alert">{{ errorMessageOf(loadError) }}</p>
+} @else if (store.isLoading() && store.occurrences().length === 0) {
+  <p class="mt-6 text-sm text-slate-500">Carregando…</p>
+} @else {
+  <ul class="mt-4 grid gap-3">
+    @for (occurrence of items(); track occurrence.id) {
+      <li class="card p-4" [class.opacity-60]="occurrence.status === Status.SKIPPED">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="font-medium">{{ occurrence.name }}</span>
+            <span [class]="statusBadges[occurrence.displayStatus]">
+              {{ statusLabels[occurrence.displayStatus] }}
+            </span>
+          </div>
+          <span class="font-semibold tabular-nums">
+            @if (occurrence.expectedAmountCents === null) {
+              <span class="text-sm font-normal text-slate-500">a informar</span>
+            } @else {
+              {{ occurrence.expectedAmountCents | money }}
+            }
+          </span>
+        </div>
+        <p class="mt-1 text-sm text-slate-600 dark:text-slate-300">
+          Vence {{ dayMonth(occurrence.dueDate) }} ·
+          {{ store.subcategoryName(occurrence.subcategoryId) }} ·
+          {{ store.userName(occurrence.payerId) }}
+        </p>
+
+        @if (occurrence.transaction; as transaction) {
+          <p class="mt-1 text-sm text-slate-600 dark:text-slate-300">
+            {{ occurrence.kind === Kind.EXPENSE ? 'Pago' : 'Recebido' }} em
+            {{ dayMonth(transaction.transactionDate) }}:
+            <span class="tabular-nums">{{ abs(transaction.amountCents) | money }}</span>
+            · {{ store.accountName(transaction.accountId) }} · {{ store.paidBy(transaction) }}
+            ·
+            <a class="link" [routerLink]="['/transactions', transaction.id]">ver lançamento</a>
+          </p>
+        }
+        @if (occurrence.notes; as notes) {
+          <p class="mt-1 text-sm text-slate-500">{{ notes }}</p>
+        }
+
+        <div class="mt-2 flex flex-wrap gap-2">
+          @if (isOpen(occurrence)) {
+            <button
+              class="btn-ghost"
+              type="button"
+              [disabled]="busy()"
+              (click)="openLink(occurrence)"
+            >
+              Ligar pagamento
+            </button>
+            <button
+              class="btn-ghost"
+              type="button"
+              [disabled]="busy()"
+              (click)="openAmount(occurrence)"
+            >
+              {{ occurrence.expectedAmountCents === null ? 'Informar valor' : 'Mudar previsto' }}
+            </button>
+            <button class="btn-ghost" type="button" [disabled]="busy()" (click)="skip(occurrence)">
+              Pular
+            </button>
+          } @else {
+            <button
+              class="btn-ghost"
+              type="button"
+              [disabled]="busy()"
+              (click)="reopen(occurrence)"
+            >
+              Desfazer
+            </button>
+          }
+          <a class="btn-ghost" [routerLink]="[occurrence.commitmentId]">Editar compromisso</a>
+        </div>
+
+        @if (linkPanel(occurrence); as link) {
+          <div class="mt-3 border-t border-slate-200 pt-3 dark:border-slate-800">
+            @if (link.candidates === null) {
+              <p class="text-sm text-slate-500">Procurando lançamentos…</p>
+            } @else {
+              <p class="text-sm font-medium">Lançamentos até 15 dias do vencimento</p>
+              <ul class="mt-2 grid gap-2">
+                @for (transaction of link.candidates; track transaction.id) {
+                  <li class="flex flex-wrap items-center justify-between gap-2 text-sm">
+                    <span>
+                      {{ dayMonth(transaction.transactionDate) }} · {{ transaction.description }} ·
+                      {{ store.accountName(transaction.accountId) }}
+                    </span>
+                    <span class="flex items-center gap-2">
+                      <span class="tabular-nums">{{ abs(transaction.amountCents) | money }}</span>
+                      <button
+                        class="btn-secondary"
+                        type="button"
+                        [disabled]="busy()"
+                        (click)="settle(occurrence, transaction)"
+                      >
+                        Ligar
+                      </button>
+                    </span>
+                  </li>
+                } @empty {
+                  <li class="text-sm text-slate-500">
+                    Nenhum lançamento livre nessa janela. Lance o pagamento e volte aqui.
+                  </li>
+                }
+              </ul>
+            }
+            <button class="btn-ghost mt-2" type="button" (click)="panel.set(null)">Fechar</button>
+          </div>
+        }
+
+        @if (amountPanel(occurrence); as amount) {
+          <form
+            class="mt-3 flex flex-wrap items-end gap-2 border-t border-slate-200 pt-3 dark:border-slate-800"
+            (submit)="$event.preventDefault(); saveAmount(occurrence, amount.cents)"
+          >
+            <div class="w-40">
+              <span class="field-label">Previsto neste mês</span>
+              <app-money-input
+                ariaLabel="Previsto neste mês"
+                [value]="amount.cents"
+                (valueChange)="setPanelCents($event)"
+              />
+            </div>
+            <button class="btn-secondary" type="submit" [disabled]="busy()">Salvar</button>
+            @if (occurrence.isAmountManual) {
+              <button
+                class="btn-ghost"
+                type="button"
+                [disabled]="busy()"
+                (click)="saveAmount(occurrence, null)"
+              >
+                Voltar ao calculado
+              </button>
+            }
+            <button class="btn-ghost" type="button" (click)="panel.set(null)">Cancelar</button>
+          </form>
+        }
+      </li>
+    } @empty {
+      <li
+        class="rounded-xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500 dark:border-slate-700"
+      >
+        Nada {{ tab() === Kind.EXPENSE ? 'a pagar' : 'a receber' }} neste mês. Cadastre um
+        compromisso para ele aparecer aqui todo mês.
+      </li>
+    }
+  </ul>
+}
+
+<h2 class="mt-8 text-lg font-semibold">Compromissos</h2>
+<ul class="mt-2 grid gap-2">
+  @for (commitment of activeCommitments(); track commitment.id) {
+    <li class="card flex flex-wrap items-center justify-between gap-2 p-3 text-sm">
+      <span>
+        <span class="font-medium">{{ commitment.name }}</span>
+        · dia {{ commitment.dueDay }} · {{ amountTypeLabels[commitment.amountType] }}
+        @if (!isMonthlyInput(commitment)) {
+          · <span class="tabular-nums">{{ currentAmount(commitment) | money }}</span>
+        }
+      </span>
+      <a class="btn-ghost" [routerLink]="[commitment.id]">Editar</a>
+    </li>
+  } @empty {
+    <li class="text-sm text-slate-500">Nenhum compromisso cadastrado.</li>
+  }
+</ul>
+@if (archivedCommitments().length > 0) {
+  <details class="mt-3 text-sm">
+    <summary class="cursor-pointer text-slate-500">
+      Arquivados ({{ archivedCommitments().length }})
+    </summary>
+    <ul class="mt-2 grid gap-2">
+      @for (commitment of archivedCommitments(); track commitment.id) {
+        <li class="flex items-center justify-between gap-2">
+          <span>{{ commitment.name }}</span>
+          <a class="btn-ghost" [routerLink]="[commitment.id]">Editar</a>
+        </li>
+      }
+    </ul>
+  </details>
+}

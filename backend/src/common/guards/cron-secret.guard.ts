@@ -3,7 +3,7 @@ import { type CanActivate, type ExecutionContext, Injectable } from '@nestjs/com
 import { ConfigService } from '@nestjs/config';
 import type { Request } from 'express';
 import { UnauthorizedException } from '../../auth/exceptions/unauthorized/unauthorized.exception.js';
-import type { EnvironmentVariables } from '../../common/config/environment-variables.js';
+import type { EnvironmentVariables } from '../config/environment-variables.js';
 
 /**
  * Rotas chamadas pelo cron da Vercel, que manda `Authorization: Bearer <CRON_SECRET>`. Sem o

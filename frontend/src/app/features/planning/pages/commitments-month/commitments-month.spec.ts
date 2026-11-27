@@ -1,0 +1,162 @@
+import { type ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import {
+  type Account,
+  type Category,
+  CategoryKind,
+  type Commitment,
+  CommitmentAmountType,
+  type CommitmentOccurrence,
+  type CreateCommitmentBody,
+  OccurrenceDisplayStatus,
+  OccurrenceStatus,
+  type ReopenOccurrenceBody,
+  type SafeUser,
+  type SettleOccurrenceBody,
+  type SkipOccurrenceBody,
+  type Transaction,
+  type UpdateCommitmentBody,
+  type UpdateOccurrenceBody,
+} from '@financeiro/shared';
+import { type Observable, of } from 'rxjs';
+import { FOOD, ME, MY_ACCOUNT, imported } from '../../../../testing/fake-transactions.api';
+import { IPlanningApi } from '../../data/i.planning.api';
+import { CommitmentsStore } from '../../state/commitments.store';
+import { CommitmentsMonth } from './commitments-month';
+
+const occurrence = (overrides: Partial<CommitmentOccurrence>): CommitmentOccurrence => ({
+  id: 'o1',
+  commitmentId: 'c1',
+  name: 'Mercado do mês',
+  kind: CategoryKind.EXPENSE,
+  subcategoryId: 'sub-market',
+  amountType: CommitmentAmountType.FIXED,
+  payerId: null,
+  isEssential: true,
+  referenceMonth: '2026-11-01',
+  dueDate: '2026-11-10',
+  expectedAmountCents: 80_000,
+  isAmountManual: false,
+  status: OccurrenceStatus.EXPECTED,
+  displayStatus: OccurrenceDisplayStatus.OVERDUE,
+  notes: null,
+  transaction: null,
+  updatedAt: 'v1',
+  ...overrides,
+});
+
+class FakePlanningApi extends IPlanningApi {
+  public readonly settled: { id: string; body: SettleOccurrenceBody }[] = [];
+  public occurrences: CommitmentOccurrence[] = [
+    occurrence({}),
+    occurrence({
+      id: 'o2',
+      commitmentId: 'c2',
+      name: 'Delivery',
+      subcategoryId: 'sub-delivery',
+      expectedAmountCents: null,
+      amountType: CommitmentAmountType.MONTHLY_INPUT,
+      displayStatus: OccurrenceDisplayStatus.EXPECTED,
+      dueDate: '2026-11-28',
+    }),
+  ];
+
+  public listCommitments(): Observable<Commitment[]> {
+    return of([]);
+  }
+
+  public createCommitment(_body: CreateCommitmentBody): Observable<Commitment> {
+    throw new Error('não usado');
+  }
+
+  public updateCommitment(_id: string, _body: UpdateCommitmentBody): Observable<Commitment> {
+    throw new Error('não usado');
+  }
+
+  public listOccurrences(_month: string): Observable<CommitmentOccurrence[]> {
+    return of(this.occurrences);
+  }
+
+  public updateOccurrence(
+    _id: string,
+    _body: UpdateOccurrenceBody,
+  ): Observable<CommitmentOccurrence> {
+    throw new Error('não usado');
+  }
+
+  public settle(id: string, body: SettleOccurrenceBody): Observable<CommitmentOccurrence> {
+    this.settled.push({ id, body });
+    return of(occurrence({ status: OccurrenceStatus.SETTLED }));
+  }
+
+  public skip(_id: string, _body: SkipOccurrenceBody): Observable<CommitmentOccurrence> {
+    throw new Error('não usado');
+  }
+
+  public reopen(_id: string, _body: ReopenOccurrenceBody): Observable<CommitmentOccurrence> {
+    throw new Error('não usado');
+  }
+
+  public candidates(_id: string): Observable<Transaction[]> {
+    return of([imported('t-paid', 'expense' as Transaction['type'], -81_500)]);
+  }
+
+  public listAccounts(): Observable<Account[]> {
+    return of([MY_ACCOUNT]);
+  }
+
+  public listCategories(): Observable<Category[]> {
+    return of([FOOD]);
+  }
+
+  public listUsers(): Observable<SafeUser[]> {
+    return of([ME]);
+  }
+}
+
+describe('CommitmentsMonth', () => {
+  let api: FakePlanningApi;
+  let fixture: ComponentFixture<CommitmentsMonth>;
+
+  async function settle(): Promise<void> {
+    await fixture.whenStable();
+    await new Promise((resolve) => setTimeout(resolve));
+    await fixture.whenStable();
+  }
+
+  beforeEach(async () => {
+    api = new FakePlanningApi();
+    TestBed.configureTestingModule({
+      imports: [CommitmentsMonth],
+      providers: [provideRouter([]), CommitmentsStore, { provide: IPlanningApi, useValue: api }],
+    });
+    fixture = TestBed.createComponent(CommitmentsMonth);
+    await settle();
+  });
+
+  it('mostra o mês com status, "a informar" e os totais', () => {
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).toContain('Mercado do mês');
+    expect(text).toContain('Atrasada');
+    expect(text).toContain('a informar');
+    expect(text).toMatch(/A pagar\s*R\$\s*800,00/);
+  });
+
+  it('liga um lançamento à conta', async () => {
+    const root = fixture.nativeElement as HTMLElement;
+    const link = [...root.querySelectorAll('button')].find(
+      (button) => button.textContent?.trim() === 'Ligar pagamento',
+    )!;
+    link.click();
+    await settle();
+
+    expect(root.textContent).toMatch(/R\$\s*815,00/);
+    const confirm = [...root.querySelectorAll('button')].find(
+      (button) => button.textContent?.trim() === 'Ligar',
+    )!;
+    confirm.click();
+    await settle();
+
+    expect(api.settled).toEqual([{ id: 'o1', body: { transactionId: 't-paid', updatedAt: 'v1' } }]);
+  });
+});

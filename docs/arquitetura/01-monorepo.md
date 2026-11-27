@@ -158,7 +158,7 @@ Um **único projeto Vercel** (`financeiro`, plano Hobby) com dois **Services**, 
 - **Node 24.x**: `engines` nos `package.json` e configuração do projeto.
 - **`.vercelignore`**: impede o envio de `.env` e de artefatos locais quando o deploy sai da CLI.
 - **Cabeçalhos de segurança** do front (HSTS, `nosniff`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`) no `vercel.json`. A CSP entra depois, testada com o Angular.
-- **Cron**: no Hobby, no máximo **uma execução por dia** por job (precisão de ±59 min). Os jobs (`/api/jobs/*`, protegidos por `CRON_SECRET`) entram no `vercel.json` quando forem implementados (fase 2).
+- **Cron**: no Hobby, no máximo **uma execução por dia** por job (precisão de ±59 min). Os jobs ficam em `/api/jobs/*`, protegidos por `CRON_SECRET` (`CronSecretGuard`): `open-finance-sync` às 9h UTC (fase 2) e `daily-planning` às 10h UTC (fase 3), uma hora depois.
 - **Deploy só pelo GitHub Actions** (`deploy.yml`): o projeto não tem integração Git na Vercel.
 
 ## 9. Variáveis de ambiente

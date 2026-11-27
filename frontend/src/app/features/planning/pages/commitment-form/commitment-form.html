@@ -1,0 +1,225 @@
+<a class="link text-sm" routerLink="/planning/commitments">← Contas da casa</a>
+<h1 class="text-xl font-semibold">{{ isEdit() ? 'Editar compromisso' : 'Novo compromisso' }}</h1>
+
+@if (isEdit() && !current()) {
+  <p class="mt-6 text-sm text-slate-500">Carregando…</p>
+} @else {
+  <form class="mt-4 grid gap-4" (submit)="$event.preventDefault(); save()">
+    <div class="grid gap-4 sm:grid-cols-[1fr_10rem]">
+      <label class="block">
+        <span class="field-label">Nome</span>
+        <input
+          class="field-input"
+          type="text"
+          maxlength="80"
+          placeholder="ex.: Conta de luz"
+          [value]="name()"
+          (input)="name.set($any($event.target).value)"
+        />
+      </label>
+      <label class="block">
+        <span class="field-label">Tipo</span>
+        <select
+          class="field-input"
+          [disabled]="isEdit()"
+          [value]="kind()"
+          (change)="setKind($any($event.target).value)"
+        >
+          <option [value]="Kind.EXPENSE" [selected]="kind() === Kind.EXPENSE">Despesa</option>
+          <option [value]="Kind.INCOME" [selected]="kind() === Kind.INCOME">Receita</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="grid gap-4 sm:grid-cols-[1fr_8rem]">
+      <label class="block">
+        <span class="field-label">Subcategoria</span>
+        <select
+          class="field-input"
+          [value]="subcategoryId()"
+          (change)="setSubcategory($any($event.target).value)"
+        >
+          <option value="">Escolha</option>
+          @for (choice of subcategoryOptions(); track choice.subcategory.id) {
+            <option
+              [value]="choice.subcategory.id"
+              [selected]="choice.subcategory.id === subcategoryId()"
+            >
+              {{ choice.categoryName }} › {{ choice.subcategory.name }}
+            </option>
+          }
+        </select>
+      </label>
+      <label class="block">
+        <span class="field-label">Vence no dia</span>
+        <input
+          class="field-input"
+          type="number"
+          min="1"
+          max="31"
+          [value]="dueDay()"
+          (input)="dueDay.set($any($event.target).valueAsNumber)"
+        />
+      </label>
+    </div>
+
+    <fieldset class="card grid gap-3 p-4 sm:grid-cols-2">
+      <legend class="px-1 text-sm font-semibold">Valor</legend>
+      <label class="block sm:col-span-2">
+        <span class="field-label">Como é o valor</span>
+        <select
+          class="field-input"
+          [value]="amountType()"
+          (change)="amountType.set($any($event.target).value)"
+        >
+          @for (type of amountTypes; track type) {
+            <option [value]="type" [selected]="type === amountType()">
+              {{ amountTypeLabels[type] }}
+            </option>
+          }
+        </select>
+      </label>
+
+      @if (current(); as commitment) {
+        @if (commitment.amounts.length > 0) {
+          <ul class="text-sm text-slate-600 sm:col-span-2 dark:text-slate-300">
+            @for (version of commitment.amounts; track version.validFrom) {
+              <li>
+                A partir de {{ toMonthInput(version.validFrom) }}:
+                <span class="tabular-nums">{{ version.amountCents | money }}</span>
+              </li>
+            }
+          </ul>
+        }
+      }
+
+      @if (takesAmount()) {
+        <div>
+          <span class="field-label">{{ isEdit() ? 'Novo valor (opcional)' : 'Valor' }}</span>
+          <app-money-input
+            [ariaLabel]="isEdit() ? 'Novo valor' : 'Valor'"
+            [value]="amountCents()"
+            (valueChange)="amountCents.set($event)"
+          />
+        </div>
+        @if (isEdit()) {
+          <label class="block">
+            <span class="field-label">Vale a partir de</span>
+            <input
+              class="field-input"
+              type="month"
+              [value]="toMonthInput(newAmountFrom())"
+              (change)="setNewAmountFrom($any($event.target).value)"
+            />
+          </label>
+        }
+      } @else {
+        <p class="text-sm text-slate-500 sm:col-span-2">
+          Cada mês aparece como “a informar” até alguém digitar o valor.
+        </p>
+      }
+
+      @if (!isEdit()) {
+        <label class="block">
+          <span class="field-label">Começa em</span>
+          <input
+            class="field-input"
+            type="month"
+            [value]="toMonthInput(startMonth())"
+            (change)="setStartMonth($any($event.target).value)"
+          />
+        </label>
+      }
+    </fieldset>
+
+    <fieldset class="card grid gap-3 p-4 sm:grid-cols-2">
+      <legend class="px-1 text-sm font-semibold">Pagamento</legend>
+      <label class="block">
+        <span class="field-label">Responsável</span>
+        <select
+          class="field-input"
+          [value]="payerId()"
+          (change)="payerId.set($any($event.target).value)"
+        >
+          <option value="">Casal</option>
+          @for (user of store.users(); track user.id) {
+            <option [value]="user.id" [selected]="user.id === payerId()">{{ user.name }}</option>
+          }
+        </select>
+      </label>
+      <label class="block">
+        <span class="field-label">Conta habitual</span>
+        <select
+          class="field-input"
+          [value]="defaultAccountId()"
+          (change)="defaultAccountId.set($any($event.target).value)"
+        >
+          <option value="">Nenhuma</option>
+          @for (account of store.accounts(); track account.id) {
+            <option [value]="account.id" [selected]="account.id === defaultAccountId()">
+              {{ account.nickname }}
+            </option>
+          }
+        </select>
+      </label>
+      <label class="block">
+        <span class="field-label">Meio de pagamento</span>
+        <select
+          class="field-input"
+          [value]="paymentMethod()"
+          (change)="paymentMethod.set($any($event.target).value)"
+        >
+          <option value="">Não informado</option>
+          @for (method of paymentMethods; track method) {
+            <option [value]="method" [selected]="method === paymentMethod()">
+              {{ paymentMethodLabels[method] }}
+            </option>
+          }
+        </select>
+      </label>
+      <label class="block">
+        <span class="field-label">Lembrar quantos dias antes</span>
+        <input
+          class="field-input"
+          type="number"
+          min="0"
+          max="30"
+          [value]="reminderDaysBefore()"
+          (input)="reminderDaysBefore.set($any($event.target).valueAsNumber)"
+        />
+      </label>
+      <label class="flex items-center gap-2 text-sm sm:col-span-2">
+        <input
+          type="checkbox"
+          [checked]="isEssential()"
+          (change)="isEssential.set($any($event.target).checked)"
+        />
+        Essencial (continua no previsto do modo Emergência)
+      </label>
+    </fieldset>
+
+    @if (error(); as message) {
+      <p class="alert-error" role="alert">{{ message }}</p>
+    }
+
+    <div class="flex flex-wrap gap-2">
+      <button class="btn-primary w-auto" type="submit" [disabled]="busy()">Salvar</button>
+      @if (current(); as commitment) {
+        @if (commitment.archived) {
+          <button
+            class="btn-secondary"
+            type="button"
+            [disabled]="busy()"
+            (click)="setArchived(false)"
+          >
+            Reativar
+          </button>
+        } @else {
+          <button class="btn-ghost" type="button" [disabled]="busy()" (click)="setArchived(true)">
+            Arquivar
+          </button>
+        }
+      }
+    </div>
+  </form>
+}

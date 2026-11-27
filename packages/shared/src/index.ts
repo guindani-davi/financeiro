@@ -134,3 +134,26 @@ export type { CardBill, CardSummary, InstallmentPlan } from './cards/models/card
 export { MatchKind } from './matches/models/match.model.js';
 export type { MatchSuggestion } from './matches/models/match.model.js';
 export type { AcceptMatchBody, MatchRef } from './matches/dtos/match.dto.js';
+
+export {
+  COMMITMENT_MAX_REMINDER_DAYS,
+  COMMITMENT_NAME_MAX_LENGTH,
+  CommitmentAmountType,
+  OCCURRENCE_NOTES_MAX_LENGTH,
+  OccurrenceDisplayStatus,
+  OccurrenceStatus,
+  PaymentMethod,
+} from './commitments/models/commitment.model.js';
+export type {
+  Commitment,
+  CommitmentAmount,
+  CommitmentOccurrence,
+} from './commitments/models/commitment.model.js';
+export type {
+  CreateCommitmentBody,
+  ReopenOccurrenceBody,
+  SettleOccurrenceBody,
+  SkipOccurrenceBody,
+  UpdateCommitmentBody,
+  UpdateOccurrenceBody,
+} from './commitments/dtos/commitment.dto.js';

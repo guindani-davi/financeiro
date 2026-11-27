@@ -324,6 +324,240 @@ export type Database = {
           },
         ];
       };
+      commitment_amounts: {
+        Row: {
+          amount_cents: number;
+          commitment_id: string;
+          created_at: string;
+          created_by: string;
+          id: string;
+          updated_at: string;
+          updated_by: string;
+          valid_from: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_cents: number;
+          commitment_id: string;
+          created_at: string;
+          created_by: string;
+          id: string;
+          updated_at: string;
+          updated_by: string;
+          valid_from: string;
+        };
+        Update: {
+          amount_cents?: number;
+          commitment_id?: string;
+          created_at?: string;
+          created_by?: string;
+          id?: string;
+          updated_at?: string;
+          updated_by?: string;
+          valid_from?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'commitment_amounts_commitment_id_fkey';
+            columns: ['commitment_id'];
+            isOneToOne: false;
+            referencedRelation: 'commitments';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'commitment_amounts_created_by_fkey';
+            columns: ['created_by'];
+            isOneToOne: false;
+            referencedRelation: 'users';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'commitment_amounts_updated_by_fkey';
+            columns: ['updated_by'];
+            isOneToOne: false;
+            referencedRelation: 'users';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      commitment_occurrences: {
+        Row: {
+          commitment_id: string;
+          created_at: string;
+          created_by: string;
+          due_date: string;
+          expected_amount_cents: number | null;
+          id: string;
+          is_amount_manual: boolean;
+          notes: string | null;
+          reference_month: string;
+          status: Database['public']['Enums']['occurrence_status'];
+          transaction_id: string | null;
+          updated_at: string;
+          updated_by: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          commitment_id: string;
+          created_at: string;
+          created_by: string;
+          due_date: string;
+          expected_amount_cents?: number | null;
+          id: string;
+          is_amount_manual?: boolean;
+          notes?: string | null;
+          reference_month: string;
+          status?: Database['public']['Enums']['occurrence_status'];
+          transaction_id?: string | null;
+          updated_at: string;
+          updated_by: string;
+        };
+        Update: {
+          commitment_id?: string;
+          created_at?: string;
+          created_by?: string;
+          due_date?: string;
+          expected_amount_cents?: number | null;
+          id?: string;
+          is_amount_manual?: boolean;
+          notes?: string | null;
+          reference_month?: string;
+          status?: Database['public']['Enums']['occurrence_status'];
+          transaction_id?: string | null;
+          updated_at?: string;
+          updated_by?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'commitment_occurrences_commitment_id_fkey';
+            columns: ['commitment_id'];
+            isOneToOne: false;
+            referencedRelation: 'commitments';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'commitment_occurrences_created_by_fkey';
+            columns: ['created_by'];
+            isOneToOne: false;
+            referencedRelation: 'users';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'commitment_occurrences_transaction_id_fkey';
+            columns: ['transaction_id'];
+            isOneToOne: true;
+            referencedRelation: 'transactions';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'commitment_occurrences_updated_by_fkey';
+            columns: ['updated_by'];
+            isOneToOne: false;
+            referencedRelation: 'users';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      commitments: {
+        Row: {
+          amount_type: Database['public']['Enums']['commitment_amount_type'];
+          archived_at: string | null;
+          created_at: string;
+          created_by: string;
+          default_account_id: string | null;
+          due_day: number;
+          id: string;
+          is_essential: boolean;
+          kind: Database['public']['Enums']['category_kind'];
+          name: string;
+          payer_id: string | null;
+          payment_method: Database['public']['Enums']['payment_method'] | null;
+          recurrence: Database['public']['Enums']['commitment_recurrence'];
+          reminder_days_before: number;
+          start_month: string;
+          subcategory_id: string;
+          updated_at: string;
+          updated_by: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_type: Database['public']['Enums']['commitment_amount_type'];
+          archived_at?: string | null;
+          created_at: string;
+          created_by: string;
+          default_account_id?: string | null;
+          due_day: number;
+          id: string;
+          is_essential?: boolean;
+          kind: Database['public']['Enums']['category_kind'];
+          name: string;
+          payer_id?: string | null;
+          payment_method?: Database['public']['Enums']['payment_method'] | null;
+          recurrence?: Database['public']['Enums']['commitment_recurrence'];
+          reminder_days_before?: number;
+          start_month: string;
+          subcategory_id: string;
+          updated_at: string;
+          updated_by: string;
+        };
+        Update: {
+          amount_type?: Database['public']['Enums']['commitment_amount_type'];
+          archived_at?: string | null;
+          created_at?: string;
+          created_by?: string;
+          default_account_id?: string | null;
+          due_day?: number;
+          id?: string;
+          is_essential?: boolean;
+          kind?: Database['public']['Enums']['category_kind'];
+          name?: string;
+          payer_id?: string | null;
+          payment_method?: Database['public']['Enums']['payment_method'] | null;
+          recurrence?: Database['public']['Enums']['commitment_recurrence'];
+          reminder_days_before?: number;
+          start_month?: string;
+          subcategory_id?: string;
+          updated_at?: string;
+          updated_by?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'commitments_created_by_fkey';
+            columns: ['created_by'];
+            isOneToOne: false;
+            referencedRelation: 'users';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'commitments_default_account_id_fkey';
+            columns: ['default_account_id'];
+            isOneToOne: false;
+            referencedRelation: 'accounts';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'commitments_payer_id_fkey';
+            columns: ['payer_id'];
+            isOneToOne: false;
+            referencedRelation: 'users';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'commitments_subcategory_id_fkey';
+            columns: ['subcategory_id'];
+            isOneToOne: false;
+            referencedRelation: 'subcategories';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'commitments_updated_by_fkey';
+            columns: ['updated_by'];
+            isOneToOne: false;
+            referencedRelation: 'users';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       institutions: {
         Row: {
           archived_at: string | null;
@@ -1202,6 +1436,10 @@ export type Database = {
         Returns: string;
       };
       create_transfer: { Args: { p_incoming: Json; p_outgoing: Json }; Returns: string };
+      ensure_commitment_occurrences: {
+        Args: { p_audit: Json; p_from_month: string; p_to_month: string };
+        Returns: number;
+      };
       find_match_suggestions: {
         Args: { p_viewer_id: string };
         Returns: {
@@ -1277,7 +1515,11 @@ export type Database = {
       account_type: 'checking' | 'credit_card' | 'investment' | 'benefit' | 'financing';
       bank_status: 'posted' | 'pending' | 'canceled';
       category_kind: 'expense' | 'income';
+      commitment_amount_type: 'fixed' | 'estimated' | 'monthly_input';
+      commitment_recurrence: 'monthly';
       connection_status: 'active' | 'error' | 'expired';
+      occurrence_status: 'expected' | 'settled' | 'skipped';
+      payment_method: 'boleto' | 'pix' | 'card' | 'auto_debit' | 'other';
       review_status: 'reviewed' | 'pending';
       rule_direction: 'in' | 'out';
       sync_status: 'running' | 'success' | 'error';
@@ -1406,7 +1648,11 @@ export const Constants = {
       account_type: ['checking', 'credit_card', 'investment', 'benefit', 'financing'],
       bank_status: ['posted', 'pending', 'canceled'],
       category_kind: ['expense', 'income'],
+      commitment_amount_type: ['fixed', 'estimated', 'monthly_input'],
+      commitment_recurrence: ['monthly'],
       connection_status: ['active', 'error', 'expired'],
+      occurrence_status: ['expected', 'settled', 'skipped'],
+      payment_method: ['boleto', 'pix', 'card', 'auto_debit', 'other'],
       review_status: ['reviewed', 'pending'],
       rule_direction: ['in', 'out'],
       sync_status: ['running', 'success', 'error'],

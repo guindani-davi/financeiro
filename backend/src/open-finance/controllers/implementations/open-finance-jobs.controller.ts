@@ -1,6 +1,6 @@
 import { Controller, Get, UseGuards } from '@nestjs/common';
 import { Public } from '../../../auth/decorators/public/public.decorator.js';
-import { CronSecretGuard } from '../../guards/cron-secret.guard.js';
+import { CronSecretGuard } from '../../../common/guards/cron-secret.guard.js';
 import { IOpenFinanceJobsController } from '../i.open-finance-jobs.controller.js';
 import {
   IOpenFinanceSyncService,
