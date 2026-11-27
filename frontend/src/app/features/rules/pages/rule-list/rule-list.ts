@@ -23,7 +23,11 @@ export class RuleList {
   }
 
   protected actions(rule: Rule): string {
-    return actionsText(rule, (id) => this.store.subcategoryName(id));
+    return actionsText(
+      rule,
+      (id) => this.store.subcategoryName(id),
+      (id) => this.store.commitmentName(id),
+    );
   }
 
   protected setActive(rule: Rule, isActive: boolean): Promise<void> {

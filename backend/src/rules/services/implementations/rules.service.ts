@@ -1,5 +1,6 @@
 import {
   type ApplyRulesResponse,
+  CategoryKind,
   type CreateRuleBody,
   type Rule,
   TransactionType,
@@ -56,8 +57,9 @@ export class RulesService extends IRulesService {
       .filter((rule) => this.isVisible(rule, context));
   }
 
-  public async create(body: CreateRuleBody, context: RequestContext): Promise<Rule> {
-    const info = await this.validate(body, null);
+  public async create(input: CreateRuleBody, context: RequestContext): Promise<Rule> {
+    const body = this.normalize(input);
+    const info = await this.validate(body, null, null);
     const created = await this.repository.create(
       this.idGenerator.generate(),
       this.toData(body, context.userId),
@@ -66,9 +68,14 @@ export class RulesService extends IRulesService {
     return this.toRule(created, info ? [info] : []);
   }
 
-  public async update(id: string, body: UpdateRuleBody, context: RequestContext): Promise<Rule> {
+  public async update(id: string, input: UpdateRuleBody, context: RequestContext): Promise<Rule> {
+    const body = this.normalize(input);
     const current = await this.findVisible(id, context);
-    const info = await this.validate(body, current.rule.actions.subcategoryId);
+    const info = await this.validate(
+      body,
+      current.rule.actions.subcategoryId,
+      current.rule.actions.commitmentId,
+    );
     // Quem aponta a regra para a mesada passa a ser o dono dela (e só ele a vê).
     const ownerId = info?.subcategory.isPrivate ? context.userId : current.rule.ownerId;
     const updated = await this.repository.update(
@@ -123,9 +130,24 @@ export class RulesService extends IRulesService {
 
   public async engineRules(): Promise<EngineRule[]> {
     const stored = (await this.repository.list()).filter((item) => item.rule.isActive);
-    const infos = await this.subcategoryInfos(stored);
+    const commitmentIds = [
+      ...new Set(stored.flatMap((item) => item.rule.actions.commitmentId ?? [])),
+    ];
+    const commitments =
+      commitmentIds.length > 0 ? await this.repository.findCommitments(commitmentIds) : [];
+    // Sem subcategoria na ação, vale a do compromisso.
+    const effectiveSubcategory = (item: StoredRule) =>
+      item.rule.actions.subcategoryId ??
+      commitments.find((c) => c.id === item.rule.actions.commitmentId)?.subcategoryId ??
+      null;
+    const ids = [...new Set(stored.flatMap((item) => effectiveSubcategory(item) ?? []))];
+    const infos = ids.length > 0 ? await this.categoriesService.findSubcategoryInfo(ids) : [];
     return stored.flatMap((item) => {
-      const subcategoryId = item.rule.actions.subcategoryId;
+      const commitmentId = item.rule.actions.commitmentId;
+      const commitment = commitments.find((candidate) => candidate.id === commitmentId);
+      // Compromisso arquivado: a regra fica parada até alguém corrigir.
+      if (commitmentId && (!commitment || !commitment.isActive)) return [];
+      const subcategoryId = effectiveSubcategory(item);
       const info = infos.find((candidate) => candidate.subcategory.id === subcategoryId);
       // Subcategoria arquivada: a regra fica parada até alguém corrigir.
       if (subcategoryId && (!info || !info.isActive)) return [];
@@ -138,6 +160,15 @@ export class RulesService extends IRulesService {
           actions: item.rule.actions,
           subcategory: info
             ? { id: info.subcategory.id, kind: info.kind, isPrivate: info.subcategory.isPrivate }
+            : null,
+          commitment: commitment
+            ? {
+                id: commitment.id,
+                type:
+                  commitment.kind === CategoryKind.EXPENSE
+                    ? TransactionType.EXPENSE
+                    : TransactionType.INCOME,
+              }
             : null,
         },
       ];
@@ -160,6 +191,7 @@ export class RulesService extends IRulesService {
   private async validate(
     body: CreateRuleBody,
     currentSubcategoryId: string | null,
+    currentCommitmentId: string | null,
   ): Promise<SubcategoryInfo | null> {
     const c = body.conditions;
     const hasCondition = [
@@ -173,8 +205,12 @@ export class RulesService extends IRulesService {
     ].some((value) => value !== null && value !== undefined);
     const errors: string[] = [];
     if (!hasCondition) errors.push('conditions: preencha ao menos uma condição');
-    if (body.actions.type === null && body.actions.subcategoryId === null) {
-      errors.push('actions: escolha o tipo, a subcategoria ou os dois');
+    if (
+      body.actions.type === null &&
+      body.actions.subcategoryId === null &&
+      body.actions.commitmentId === null
+    ) {
+      errors.push('actions: escolha o tipo, a subcategoria ou o compromisso');
     }
     if (
       c.minAmountCents !== null &&
@@ -186,6 +222,7 @@ export class RulesService extends IRulesService {
     if (errors.length > 0) throw new ValidationFailedException(errors);
 
     if (c.accountId) await this.accountsService.getById(c.accountId);
+    await this.validateCommitment(body, currentCommitmentId);
 
     const subcategoryId = body.actions.subcategoryId;
     if (!subcategoryId) return null;
@@ -204,6 +241,40 @@ export class RulesService extends IRulesService {
       throw new SubcategoryKindMismatchException();
     }
     return info;
+  }
+
+  /** "Ligar ao compromisso": ativo e com tipo e subcategoria do mesmo lado (UC-32). */
+  private async validateCommitment(
+    body: CreateRuleBody,
+    currentCommitmentId: string | null,
+  ): Promise<void> {
+    const commitmentId = body.actions.commitmentId;
+    if (!commitmentId) return;
+    const [commitment] = await this.repository.findCommitments([commitmentId]);
+    if (!commitment) throw new EntityNotFoundException('o compromisso');
+    const errors: string[] = [];
+    if (!commitment.isActive && commitmentId !== currentCommitmentId) {
+      errors.push('actions: o compromisso está arquivado');
+    }
+    const type = body.actions.type;
+    if (type !== null && type.toString() !== commitment.kind.toString()) {
+      errors.push('actions: o tipo não combina com o compromisso');
+    }
+    if (body.actions.subcategoryId) {
+      const [info] = await this.categoriesService.findSubcategoryInfo([body.actions.subcategoryId]);
+      if (info && info.kind !== commitment.kind) {
+        errors.push('actions: a subcategoria não combina com o compromisso');
+      }
+    }
+    if (errors.length > 0) throw new ValidationFailedException(errors);
+  }
+
+  /** Clientes antigos não mandam `commitmentId`: ausente = sem compromisso. */
+  private normalize<T extends CreateRuleBody>(body: T): T {
+    return {
+      ...body,
+      actions: { ...body.actions, commitmentId: body.actions.commitmentId ?? null },
+    };
   }
 
   private isVisible(rule: Rule, context: RequestContext): boolean {

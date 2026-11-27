@@ -1,4 +1,4 @@
-import type { CommitmentOccurrence, Transaction } from '@financeiro/shared';
+import type { CommitmentOccurrence, OccurrenceSuggestion, Transaction } from '@financeiro/shared';
 import {
   Body,
   Controller,
@@ -14,6 +14,7 @@ import {
 import { CurrentUser } from '../../../auth/decorators/current-user/current-user.decorator.js';
 import { RequestContext } from '../../../auth/models/request-context.js';
 import {
+  DismissOccurrenceSuggestionBodyDTO,
   OccurrencesQueryDTO,
   ReopenOccurrenceBodyDTO,
   SettleOccurrenceBodyDTO,
@@ -38,6 +39,21 @@ export class CommitmentOccurrencesController extends ICommitmentOccurrencesContr
     @CurrentUser() context: RequestContext,
   ): Promise<CommitmentOccurrence[]> {
     return this.commitmentsService.listOccurrences(query.referenceMonth, context);
+  }
+
+  /** Sugestões de vínculo de quem pede (UC-32). Aceitar = `POST :id/settle`. */
+  @Get('suggestions')
+  public suggestions(@CurrentUser() context: RequestContext): Promise<OccurrenceSuggestion[]> {
+    return this.commitmentsService.listSuggestions(context);
+  }
+
+  @Post('suggestions/dismiss')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  public dismissSuggestion(
+    @Body() body: DismissOccurrenceSuggestionBodyDTO,
+    @CurrentUser() context: RequestContext,
+  ): Promise<void> {
+    return this.commitmentsService.dismissSuggestion(body, context);
   }
 
   @Patch(':id')

@@ -7,10 +7,16 @@ export interface EngineRule {
   readonly priority: number;
   readonly conditions: Rule['conditions'];
   readonly actions: Rule['actions'];
+  /** A subcategoria da ação ou, sem ela, a do compromisso. */
   readonly subcategory: {
     readonly id: string;
     readonly kind: CategoryKind;
     readonly isPrivate: boolean;
+  } | null;
+  /** "Ligar ao compromisso": o tipo que a transação precisa ter para pagar a conta. */
+  readonly commitment: {
+    readonly id: string;
+    readonly type: TransactionType.EXPENSE | TransactionType.INCOME;
   } | null;
 }
 
@@ -33,6 +39,8 @@ export interface RuleOutcome {
   readonly type: TransactionType;
   readonly subcategoryId: string | null;
   readonly reviewed: boolean;
+  /** Compromisso cuja ocorrência do mês a transação paga. */
+  readonly commitmentId: string | null;
 }
 
 /** Sem diferença de maiúsculas, acentos e espaços nas pontas. */
@@ -78,7 +86,8 @@ function matches(rule: EngineRule, candidate: RuleCandidate): boolean {
 
 /** `null` quando a ação não serve para esta transação (ex.: despesa num valor que entra). */
 function outcomeOf(rule: EngineRule, candidate: RuleCandidate): RuleOutcome | null {
-  const type = rule.actions.type ?? candidate.type;
+  const type = rule.actions.type ?? rule.commitment?.type ?? candidate.type;
+  if (rule.commitment && type !== rule.commitment.type) return null;
   if (type === TransactionType.EXPENSE && candidate.amountCents >= 0) return null;
   if (type === TransactionType.INCOME && candidate.amountCents <= 0) return null;
 
@@ -93,6 +102,7 @@ function outcomeOf(rule: EngineRule, candidate: RuleCandidate): RuleOutcome | nu
     type,
     subcategoryId: subcategoryFits ? rule.subcategory!.id : null,
     reviewed: rule.actions.markReviewed && complete,
+    commitmentId: rule.commitment?.id ?? null,
   };
 }
 

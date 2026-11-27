@@ -8,6 +8,8 @@ import {
   CommitmentAmountType,
   type CommitmentOccurrence,
   type CreateCommitmentBody,
+  type DismissOccurrenceSuggestionBody,
+  type OccurrenceSuggestion,
   OccurrenceDisplayStatus,
   OccurrenceStatus,
   type ReopenOccurrenceBody,
@@ -101,6 +103,19 @@ class FakePlanningApi extends IPlanningApi {
     return of([imported('t-paid', 'expense' as Transaction['type'], -81_500)]);
   }
 
+  public listSuggestions(): Observable<OccurrenceSuggestion[]> {
+    return of([
+      {
+        occurrence: occurrence({}),
+        transaction: imported('t-suggested', 'expense' as Transaction['type'], -79_900),
+      },
+    ]);
+  }
+
+  public dismissSuggestion(_body: DismissOccurrenceSuggestionBody): Observable<void> {
+    return of(undefined);
+  }
+
   public listAccounts(): Observable<Account[]> {
     return of([MY_ACCOUNT]);
   }
@@ -140,6 +155,20 @@ describe('CommitmentsMonth', () => {
     expect(text).toContain('Atrasada');
     expect(text).toContain('a informar');
     expect(text).toMatch(/A pagar\s*R\$\s*800,00/);
+  });
+
+  it('aceita a sugestão de pagamento', async () => {
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.textContent).toMatch(/Sugestão:.*R\$\s*799,00/s);
+    const accept = [...root.querySelectorAll('button')].find(
+      (button) => button.textContent?.trim() === 'Aceitar',
+    )!;
+    accept.click();
+    await settle();
+
+    expect(api.settled).toEqual([
+      { id: 'o1', body: { transactionId: 't-suggested', updatedAt: 'v1' } },
+    ]);
   });
 
   it('liga um lançamento à conta', async () => {

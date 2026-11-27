@@ -3,6 +3,7 @@ import type {
   Account,
   ApplyRulesResponse,
   Category,
+  Commitment,
   CreateRuleBody,
   Rule,
   UpdateRuleBody,
@@ -37,6 +38,10 @@ export class RulesHttpApi extends IRulesApi {
     return this.api
       .get<Account[]>('/accounts')
       .pipe(map((accounts) => accounts.map(AccountsMapper.toAccount)));
+  }
+
+  public listCommitments(): Observable<Commitment[]> {
+    return this.api.get<Commitment[]>('/commitments');
   }
 
   public listCategories(): Observable<Category[]> {

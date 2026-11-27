@@ -4,6 +4,7 @@ import {
   type Account,
   type ApplyRulesResponse,
   type Category,
+  type Commitment,
   type CreateRuleBody,
   type Rule,
   RuleDirection,
@@ -42,6 +43,10 @@ class FakeRulesApi extends IRulesApi {
 
   public listCategories(): Observable<Category[]> {
     return of([FOOD, SALARY]);
+  }
+
+  public listCommitments(): Observable<Commitment[]> {
+    return of([]);
   }
 }
 
@@ -108,6 +113,7 @@ describe('RuleForm', () => {
           type: TransactionType.EXPENSE,
           subcategoryId: 'sub-delivery',
           markReviewed: true,
+          commitmentId: null,
         },
       },
     ]);

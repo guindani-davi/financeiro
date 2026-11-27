@@ -310,6 +310,74 @@ describe('Compromissos e ocorrências (e2e)', () => {
     expect(occurrence?.status).toBe(OccurrenceStatus.SKIPPED);
   });
 
+  it('sugere o lançamento da subcategoria; ignorar vale só para quem ignorou', async () => {
+    const december = await occurrenceOf('ana', light.id, '2026-12-01');
+    const paid = (await expense('2026-12-28', 17_500)).body.data;
+    const forOccurrence = async (who: 'ana' | 'bia') =>
+      (
+        (await as(who, 'get', '/commitment-occurrences/suggestions')).body.data as {
+          occurrence: CommitmentOccurrence;
+          transaction: { id: string };
+        }[]
+      ).filter((item) => item.occurrence.id === december.id);
+
+    expect((await forOccurrence('bia')).map((item) => item.transaction.id)).toContain(paid.id);
+
+    const dismissed = await as('bia', 'post', '/commitment-occurrences/suggestions/dismiss').send({
+      occurrenceId: december.id,
+      transactionId: paid.id,
+    });
+    expect(dismissed.status).toBe(204);
+    expect((await forOccurrence('bia')).map((item) => item.transaction.id)).not.toContain(paid.id);
+    expect((await forOccurrence('ana')).map((item) => item.transaction.id)).toContain(paid.id);
+
+    const again = await as('bia', 'post', '/commitment-occurrences/suggestions/dismiss').send({
+      occurrenceId: december.id,
+      transactionId: paid.id,
+    });
+    expect(again.status).toBe(409);
+
+    // Aceitar é ligar.
+    const accepted = await as('ana', 'post', `/commitment-occurrences/${december.id}/settle`).send({
+      transactionId: paid.id,
+      updatedAt: december.updatedAt,
+    });
+    expect(accepted.status).toBe(200);
+    expect(await forOccurrence('ana')).toEqual([]);
+  });
+
+  it('regra "ligar ao compromisso": recusa tipo que não combina', async () => {
+    const rule = (actions: Record<string, unknown>) =>
+      as('ana', 'post', '/rules').send({
+        name: `Luz ${suffix}`,
+        priority: 50,
+        isActive: true,
+        conditions: {
+          accountId: null,
+          descriptionContains: `enel ${suffix}`,
+          providerCategory: null,
+          counterpartyDocument: null,
+          direction: null,
+          minAmountCents: null,
+          maxAmountCents: null,
+        },
+        actions: {
+          type: null,
+          subcategoryId: null,
+          markReviewed: true,
+          commitmentId: light.id,
+          ...actions,
+        },
+      });
+
+    const wrong = await rule({ type: TransactionType.INCOME });
+    expect(wrong.status).toBe(400);
+
+    const created = await rule({});
+    expect(created.status).toBe(201);
+    expect(created.body.data.actions).toMatchObject({ commitmentId: light.id, type: null });
+  });
+
   it('o job diário exige o CRON_SECRET', async () => {
     expect((await request(app.getHttpServer()).get('/api/jobs/daily-planning')).status).toBe(401);
     const response = await request(app.getHttpServer())

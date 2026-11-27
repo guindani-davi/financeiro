@@ -1,4 +1,9 @@
-import type { ReviewTransactionType, RuleDirection, TransactionType } from '@financeiro/shared';
+import type {
+  CategoryKind,
+  ReviewTransactionType,
+  RuleDirection,
+  TransactionType,
+} from '@financeiro/shared';
 import { Injectable } from '@nestjs/common';
 import type { AuditStamp } from '../../../common/models/audit-stamp.js';
 import { IDatabaseClient } from '../../../database/clients/i.database.client.js';
@@ -10,6 +15,7 @@ import type { Json, Tables, TablesInsert } from '../../../database/types.js';
 import {
   type InboxCandidateRow,
   IRulesRepository,
+  type RuleCommitmentInfo,
   type RuleData,
   type StoredRule,
 } from '../i.rules.repository.js';
@@ -35,6 +41,20 @@ export class RulesRepository extends IRulesRepository {
       .order('created_at');
     if (error) throw toDomainException(error, LABELS);
     return data.map((row) => this.toStored(row));
+  }
+
+  public async findCommitments(ids: readonly string[]): Promise<RuleCommitmentInfo[]> {
+    const { data, error } = await this.database.client
+      .from('commitments')
+      .select('id, kind, subcategory_id, archived_at')
+      .in('id', [...ids]);
+    if (error) throw toDomainException(error, LABELS);
+    return data.map((row) => ({
+      id: row.id,
+      kind: row.kind as CategoryKind,
+      subcategoryId: row.subcategory_id,
+      isActive: row.archived_at === null,
+    }));
   }
 
   public async findById(id: string): Promise<StoredRule | null> {
@@ -157,6 +177,7 @@ export class RulesRepository extends IRulesRepository {
       action_type: data.actions.type,
       action_subcategory_id: data.actions.subcategoryId,
       mark_reviewed: data.actions.markReviewed,
+      action_commitment_id: data.actions.commitmentId,
     };
   }
 
@@ -181,6 +202,7 @@ export class RulesRepository extends IRulesRepository {
           type: row.action_type as ReviewTransactionType | null,
           subcategoryId: row.action_subcategory_id,
           markReviewed: row.mark_reviewed,
+          commitmentId: row.action_commitment_id,
         },
         updatedAt: row.updated_at,
       },

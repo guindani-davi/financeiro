@@ -24,10 +24,15 @@ export function conditionsText(rule: Rule, accountName: (id: string | null) => s
 }
 
 /** "Despesa › Alimentação › Delivery · revisada". */
-export function actionsText(rule: Rule, subcategoryName: (id: string | null) => string): string {
+export function actionsText(
+  rule: Rule,
+  subcategoryName: (id: string | null) => string,
+  commitmentName: (id: string | null) => string = () => 'compromisso',
+): string {
   const parts: string[] = [];
   if (rule.actions.type) parts.push(TRANSACTION_TYPE_LABELS[rule.actions.type]);
   if (rule.actions.subcategoryId) parts.push(subcategoryName(rule.actions.subcategoryId));
+  if (rule.actions.commitmentId) parts.push(`paga “${commitmentName(rule.actions.commitmentId)}”`);
   if (rule.actions.markReviewed) parts.push('já revisada');
   return parts.join(' · ');
 }

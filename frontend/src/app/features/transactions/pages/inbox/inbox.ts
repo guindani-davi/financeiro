@@ -5,6 +5,7 @@ import {
   DomainExceptionCode,
   MatchKind,
   type MatchSuggestion,
+  type OccurrenceSuggestion,
   type Transaction,
   TransactionType,
 } from '@financeiro/shared';
@@ -45,6 +46,7 @@ export class Inbox implements OnInit {
   protected readonly batchSubcategory = signal('');
   protected readonly suggestions = signal<MatchSuggestion[]>([]);
   protected readonly MatchKind = MatchKind;
+  protected readonly billSuggestions = signal<OccurrenceSuggestion[]>([]);
 
   protected readonly selectedItems = computed(() =>
     this.items().filter((item) => this.selected().has(item.id)),
@@ -130,6 +132,17 @@ export class Inbox implements OnInit {
     return this.runMatch(() => this.store.dismissMatch(suggestion), 'Sugestão ignorada.');
   }
 
+  protected acceptBill(suggestion: OccurrenceSuggestion): Promise<void> {
+    return this.runMatch(
+      () => this.store.acceptOccurrence(suggestion),
+      `“${suggestion.occurrence.name}” ficou paga.`,
+    );
+  }
+
+  protected dismissBill(suggestion: OccurrenceSuggestion): Promise<void> {
+    return this.runMatch(() => this.store.dismissOccurrence(suggestion), 'Sugestão ignorada.');
+  }
+
   private async runMatch(action: () => Promise<void>, message: string): Promise<void> {
     this.busy.set(true);
     this.error.set(null);
@@ -195,8 +208,13 @@ export class Inbox implements OnInit {
   private async load(): Promise<void> {
     this.loading.set(true);
     try {
-      const [page, suggestions] = await Promise.all([this.store.inbox(), this.store.matches()]);
+      const [page, suggestions, bills] = await Promise.all([
+        this.store.inbox(),
+        this.store.matches(),
+        this.store.occurrenceSuggestions(),
+      ]);
       this.suggestions.set(suggestions);
+      this.billSuggestions.set(bills);
       this.items.set(page.items);
       this.total.set(page.total);
       this.selected.set(new Set());

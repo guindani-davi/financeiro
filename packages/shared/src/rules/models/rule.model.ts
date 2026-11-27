@@ -24,12 +24,17 @@ export interface RuleConditions {
   maxAmountCents: number | null;
 }
 
-/** Ao menos tipo ou subcategoria. A subcategoria vira o item único da transação. */
+/** Ao menos tipo, subcategoria ou compromisso. A subcategoria vira o item único da transação. */
 export interface RuleActions {
   type: ReviewTransactionType | null;
   subcategoryId: string | null;
   /** Já sai da caixa de entrada (só quando a transação fica completa). */
   markReviewed: boolean;
+  /**
+   * Liga a transação nova à conta da casa prevista no mês (UC-32). Sem tipo e subcategoria,
+   * usa os do compromisso.
+   */
+  commitmentId: string | null;
 }
 
 /**

@@ -86,6 +86,11 @@ export class RuleActionsDTO implements RuleActions {
 
   @IsBoolean()
   public markReviewed!: boolean;
+
+  /** Opcional: ausente = sem compromisso. */
+  @IsOptional()
+  @IsUUID('all')
+  public commitmentId!: string | null;
 }
 
 export class CreateRuleBodyDTO implements CreateRuleBody {

@@ -92,3 +92,9 @@ export interface CommitmentOccurrence {
   transaction: Transaction | null;
   updatedAt: string;
 }
+
+/** Transação que pode ser o pagamento de uma ocorrência prevista (UC-32). Aceitar = ligar. */
+export interface OccurrenceSuggestion {
+  occurrence: CommitmentOccurrence;
+  transaction: Transaction;
+}

@@ -117,6 +117,18 @@ export abstract class ICommitmentsRepository {
     audit: AuditStamp,
   ): Promise<boolean>;
 
+  /** find_occurrence_suggestions: pares que quem vê pode ver, menos os que ignorou. */
+  public abstract suggestions(
+    viewerId: string,
+  ): Promise<{ readonly occurrenceId: string; readonly transactionId: string }[]>;
+
+  public abstract dismissSuggestion(
+    id: string,
+    occurrenceId: string,
+    transactionId: string,
+    audit: AuditStamp,
+  ): Promise<void>;
+
   /**
    * Transações ativas na direção pedida, entre as datas, que ainda não pagam nenhuma ocorrência
    * (a visibilidade fica no serviço).

@@ -83,6 +83,8 @@ export interface ImportedTransactionRow {
   /** O que as regras decidiram (UC-22); sem regra, `pending` e nenhum item. */
   readonly review_status: ReviewStatus;
   readonly items: readonly { id: string; subcategory_id: string; amount_cents: number }[];
+  /** Regra "ligar ao compromisso" (UC-32). */
+  readonly commitment_id: string | null;
   readonly bill_external_id: string | null;
   readonly installment_number: number | null;
   readonly installment_count: number | null;
@@ -213,6 +215,7 @@ export function toImportedTransaction(
     operation_type: transaction.operationType,
     review_status: ReviewStatus.PENDING,
     items: [],
+    commitment_id: null,
     bill_external_id: isCredit ? transaction.billId : null,
     ...installmentOf(transaction, isCredit),
   };

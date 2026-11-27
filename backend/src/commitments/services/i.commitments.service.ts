@@ -2,6 +2,8 @@ import type {
   Commitment,
   CommitmentOccurrence,
   CreateCommitmentBody,
+  DismissOccurrenceSuggestionBody,
+  OccurrenceSuggestion,
   ReopenOccurrenceBody,
   SettleOccurrenceBody,
   SkipOccurrenceBody,
@@ -61,6 +63,15 @@ export abstract class ICommitmentsService {
 
   /** Transações que podem pagar a ocorrência, as mais perto do vencimento primeiro. */
   public abstract candidates(id: string, context: RequestContext): Promise<Transaction[]>;
+
+  /** Sugestões de vínculo (UC-32), com a privacidade aplicada. Aceitar = `settle`. */
+  public abstract listSuggestions(context: RequestContext): Promise<OccurrenceSuggestion[]>;
+
+  /** A sugestão não volta para quem ignorou. */
+  public abstract dismissSuggestion(
+    body: DismissOccurrenceSuggestionBody,
+    context: RequestContext,
+  ): Promise<void>;
 
   /** Job diário: ocorrências do mês atual e do seguinte. */
   public abstract runDailyPlanning(): Promise<DailyPlanningResult>;

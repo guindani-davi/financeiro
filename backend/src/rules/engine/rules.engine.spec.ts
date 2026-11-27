@@ -18,6 +18,7 @@ function rule(overrides: Partial<EngineRule> & { id: string }): EngineRule {
     ownerId: ANA,
     priority: 100,
     subcategory: null,
+    commitment: null,
     ...overrides,
     conditions: {
       accountId: null,
@@ -29,7 +30,13 @@ function rule(overrides: Partial<EngineRule> & { id: string }): EngineRule {
       maxAmountCents: null,
       ...overrides.conditions,
     },
-    actions: { type: null, subcategoryId: null, markReviewed: false, ...overrides.actions },
+    actions: {
+      type: null,
+      subcategoryId: null,
+      markReviewed: false,
+      commitmentId: null,
+      ...overrides.actions,
+    },
   };
 }
 
@@ -66,6 +73,7 @@ describe('rules.engine', () => {
       type: TransactionType.EXPENSE,
       subcategoryId: DELIVERY.id,
       reviewed: true,
+      commitmentId: null,
     });
   });
 
@@ -139,6 +147,7 @@ describe('rules.engine', () => {
         type: TransactionType.CARD_BILL_PAYMENT,
         subcategoryId: null,
         reviewed: true,
+        commitmentId: null,
       },
     );
 
@@ -168,5 +177,34 @@ describe('rules.engine', () => {
       firstOutcome([income], candidate({ amountCents: 50_000, type: TransactionType.INCOME })),
     ).toBeNull();
     expect(firstOutcome([income], candidate())).toBeNull();
+  });
+
+  it('ligar ao compromisso: usa o tipo e a subcategoria do compromisso e devolve o id', () => {
+    const light = { id: 'sub-light', kind: CategoryKind.EXPENSE, isPrivate: false };
+    const rules = [
+      rule({
+        id: 'r-light',
+        conditions: { descriptionContains: 'enel' } as EngineRule['conditions'],
+        actions: { commitmentId: 'c-light', markReviewed: true } as EngineRule['actions'],
+        subcategory: light,
+        commitment: { id: 'c-light', type: TransactionType.EXPENSE },
+      }),
+    ];
+    expect(
+      firstOutcome(rules, candidate({ description: 'ENEL SP', amountCents: -20_000 })),
+    ).toEqual({
+      ruleId: 'r-light',
+      type: TransactionType.EXPENSE,
+      subcategoryId: 'sub-light',
+      reviewed: true,
+      commitmentId: 'c-light',
+    });
+    // Uma entrada não paga conta de despesa.
+    expect(
+      firstOutcome(
+        rules,
+        candidate({ description: 'ENEL SP', amountCents: 20_000, type: TransactionType.INCOME }),
+      ),
+    ).toBeNull();
   });
 });
