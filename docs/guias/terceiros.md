@@ -15,7 +15,7 @@ No lançamento (ou na revisão de um que veio do banco), em cada item de despesa
 - **Tudo para a pessoa**: com uma pessoa só, ela fica com o item inteiro.
 - Item de **mesada** não é dividido (a outra pessoa veria a mesada), nem receita.
 
-Só a **parte do casal** conta no Início, no orçamento e no previsto × realizado. As partes das pessoas ficam **em aberto** até o reembolso chegar.
+Só a **parte do casal** conta no Início, no orçamento e no previsto × realizado. As partes das pessoas ficam **em aberto** até o reembolso chegar (veja A receber).
 
 ## Compra parcelada
 
@@ -47,4 +47,16 @@ No topo de **A revisar**, a seção **Reembolsos** sugere, com *Aceitar*, *Distr
 
 ### Editar depois
 
-Se um estorno abate um item, esse item não pode sumir nem deixar de ser despesa enquanto o vínculo existir (o app avisa: desvincule o reembolso antes). Mudar a subcategoria ou a descrição do item continua livre.
+Se um estorno abate um item, esse item não pode sumir nem deixar de ser despesa enquanto o vínculo existir; o mesmo vale para a parte de uma pessoa que já recebeu reembolso ou tem baixa (o app avisa: desvincule o reembolso ou desfaça a baixa antes). Mudar a subcategoria ou a descrição continua livre.
+
+## A receber
+
+Em **Planejamento › A receber**: quanto cada pessoa deve ao casal. Em aberto = esperado − recebido − baixado − crédito. O **Início** mostra o total quando há algo em aberto.
+
+Na pessoa:
+
+- **Partes em aberto**, das mais antigas para as mais novas, com o esperado, o recebido e o que falta.
+- **Dar baixa** (quando a pessoa não vai devolver): o que falta vira **despesa do casal** no mês e na subcategoria escolhidos (padrão: o mês atual e a subcategoria do item), com um motivo opcional. **Manter pendente** não muda nada.
+- **Desfazer** uma baixa volta a parte para em aberto e tira a despesa do mês dela.
+- **Aplicar crédito nas partes em aberto**: usa o crédito da pessoa (excedente de reembolsos anteriores) para quitar as partes mais antigas. Reembolsos que estão numa conta da outra pessoa só ela aplica.
+- **Reembolsos**: o que cada reembolso levou para ela (partes e crédito), com link para a distribuição.

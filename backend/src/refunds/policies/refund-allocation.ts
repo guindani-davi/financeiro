@@ -50,7 +50,8 @@ export function allocateToShares(
   );
   for (const share of ordered) {
     if (left <= 0) break;
-    const open = share.expectedAmountCents - share.receivedAmountCents;
+    const open =
+      share.expectedAmountCents - share.receivedAmountCents - share.writtenOffAmountCents;
     const amount = Math.min(open, left);
     if (amount <= 0) continue;
     links.push(refundLink(RefundLinkKind.SHARE, share.splitShareId, amount));

@@ -16,6 +16,13 @@ export interface RefundSuggestionRef {
   readonly purchaseId: string | null;
 }
 
+/** Reembolso ativo com crédito guardado para uma pessoa. */
+export interface CreditRefund {
+  readonly refundId: string;
+  readonly transactionDate: string;
+  readonly amountCents: number;
+}
+
 export abstract class IRefundsRepository {
   /** Os vínculos de um reembolso, com o rótulo do alvo. */
   public abstract findLinks(refundId: string): Promise<RefundLink[]>;
@@ -30,6 +37,9 @@ export abstract class IRefundsRepository {
 
   /** Partes em aberto, das mais antigas para as mais novas; `null` = de todas as pessoas. */
   public abstract openShares(personId: string | null): Promise<OpenShare[]>;
+
+  /** Reembolsos ativos com crédito da pessoa, dos mais antigos para os mais novos. */
+  public abstract creditRefunds(personId: string): Promise<CreditRefund[]>;
 
   /** Itens de compra que o estorno pode abater (visíveis para `viewerId`). */
   public abstract purchaseItems(viewerId: string, refundId: string): Promise<RefundPurchaseItem[]>;

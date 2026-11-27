@@ -217,3 +217,13 @@ export type {
 } from './refunds/models/refund.model.js';
 export { REFUND_LINKS_MAX } from './refunds/dtos/refund.dto.js';
 export type { RefundSuggestionBody, SaveRefundLinksBody } from './refunds/dtos/refund.dto.js';
+
+export type {
+  PersonReceivable,
+  PersonReceivableDetail,
+  PersonRefundEntry,
+  ReceivablesSummary,
+  RefundWriteOff,
+} from './receivables/models/receivable.model.js';
+export { WRITE_OFF_REASON_MAX_LENGTH } from './receivables/dtos/receivable.dto.js';
+export type { ApplyCreditResponse, CreateWriteOffBody } from './receivables/dtos/receivable.dto.js';

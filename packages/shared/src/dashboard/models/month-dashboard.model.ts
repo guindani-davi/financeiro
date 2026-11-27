@@ -51,4 +51,6 @@ export interface MonthDashboard {
   budget: BudgetTotals;
   /** Contas da casa de despesa a vencer em até 7 dias e as atrasadas (de qualquer mês). */
   upcomingBills: UpcomingBill[];
+  /** Quanto as pessoas devem ao casal, somado (UC-44). */
+  receivableOpenCents: number;
 }

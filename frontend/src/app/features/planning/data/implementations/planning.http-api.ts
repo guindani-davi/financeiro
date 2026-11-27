@@ -1,5 +1,9 @@
 import { inject, Injectable } from '@angular/core';
 import type {
+  ApplyCreditResponse,
+  CreateWriteOffBody,
+  PersonReceivableDetail,
+  ReceivablesSummary,
   Account,
   AllowanceSummary,
   SaveAllowanceBody,
@@ -131,5 +135,27 @@ export class PlanningHttpApi extends IPlanningApi {
     return this.api
       .get<SafeUser[]>('/users')
       .pipe(map((users) => users.map(AccountsMapper.toUser)));
+  }
+
+  public getReceivables(): Observable<ReceivablesSummary> {
+    return this.api.get<ReceivablesSummary>('/receivables');
+  }
+
+  public getPersonReceivable(personId: string): Observable<PersonReceivableDetail> {
+    return this.api.get<PersonReceivableDetail>(`/receivables/${personId}`);
+  }
+
+  public createWriteOff(body: CreateWriteOffBody): Observable<PersonReceivableDetail> {
+    return this.api.post<PersonReceivableDetail>('/receivables/write-offs', body);
+  }
+
+  public undoWriteOff(id: string, updatedAt: string): Observable<void> {
+    return this.api.delete(
+      `/receivables/write-offs/${id}?updatedAt=${encodeURIComponent(updatedAt)}`,
+    );
+  }
+
+  public applyCredit(personId: string): Observable<ApplyCreditResponse> {
+    return this.api.post<ApplyCreditResponse>(`/receivables/${personId}/apply-credit`);
   }
 }

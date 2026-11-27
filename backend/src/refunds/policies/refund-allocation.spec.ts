@@ -12,11 +12,13 @@ const share = (id: string, date: string, expected: number, received = 0): OpenSh
   personId: 'pai',
   transactionId: `t-${id}`,
   transactionItemId: `i-${id}`,
+  subcategoryId: 'remedios',
   transactionDate: date,
   description: 'Farmácia',
   subcategoryName: 'Remédios',
   expectedAmountCents: expected,
   receivedAmountCents: received,
+  writtenOffAmountCents: 0,
 });
 
 const item = (id: string, couple: number, refunded = 0): RefundPurchaseItem => ({

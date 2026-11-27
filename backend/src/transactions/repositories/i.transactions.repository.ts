@@ -26,6 +26,8 @@ export interface RefundLinkedIds {
   readonly hasRefundLinks: boolean;
   /** Os itens pedidos que algum reembolso abate. */
   readonly linkedItemIds: readonly string[];
+  /** As partes pedidas que receberam reembolso ou têm baixa (UC-43). */
+  readonly settledShareIds: readonly string[];
 }
 
 export abstract class ITransactionsRepository {
@@ -46,7 +48,11 @@ export abstract class ITransactionsRepository {
    */
   public abstract installmentSiblingIds(id: string): Promise<string[]>;
 
-  public abstract refundLinkedIds(id: string, itemIds: readonly string[]): Promise<RefundLinkedIds>;
+  public abstract refundLinkedIds(
+    id: string,
+    itemIds: readonly string[],
+    shareIds: readonly string[],
+  ): Promise<RefundLinkedIds>;
 
   public abstract create(data: TransactionData, actorId: string): Promise<void>;
 

@@ -27,5 +27,6 @@ export class PlanningNav {
     { path: '/planning/commitments', label: 'Contas da casa' },
     { path: '/planning/budget', label: 'Orçamento' },
     { path: '/planning/allowance', label: 'Mesada' },
+    { path: '/planning/receivables', label: 'A receber' },
   ];
 }

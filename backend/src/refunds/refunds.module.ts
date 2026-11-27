@@ -14,5 +14,6 @@ import { RefundsService } from './services/implementations/refunds.service.js';
     { provide: IRefundsRepository, useClass: RefundsRepository },
     { provide: IRefundsService, useClass: RefundsService },
   ],
+  exports: [IRefundsRepository, IRefundsService],
 })
 export class RefundsModule {}

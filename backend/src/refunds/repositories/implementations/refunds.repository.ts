@@ -15,7 +15,11 @@ import {
 } from '../../../database/errors/postgres-error.mapper.js';
 import type { Json } from '../../../database/types.js';
 import { RefundLinksInvalidException } from '../../exceptions/refund-links-invalid/refund-links-invalid.exception.js';
-import { IRefundsRepository, type RefundSuggestionRef } from '../i.refunds.repository.js';
+import {
+  type CreditRefund,
+  IRefundsRepository,
+  type RefundSuggestionRef,
+} from '../i.refunds.repository.js';
 
 const LABELS: EntityLabels = { definite: 'o reembolso', indefinite: 'um reembolso' };
 
@@ -140,12 +144,36 @@ export class RefundsRepository extends IRefundsRepository {
       personId: row.person_id,
       transactionId: row.transaction_id,
       transactionItemId: row.transaction_item_id,
+      subcategoryId: row.subcategory_id,
       transactionDate: row.transaction_date,
       description: row.description,
       subcategoryName: row.subcategory_name,
       expectedAmountCents: row.expected_amount_cents,
       receivedAmountCents: row.received_amount_cents,
+      writtenOffAmountCents: row.written_off_amount_cents,
     }));
+  }
+
+  public async creditRefunds(personId: string): Promise<CreditRefund[]> {
+    const { data, error } = await this.database.client
+      .from('refund_links')
+      .select('amount_cents, transactions!inner(id, transaction_date, archived_at, bank_status)')
+      .eq('kind', RefundLinkKind.CREDIT)
+      .eq('person_id', personId)
+      .is('transactions.archived_at', null)
+      .neq('transactions.bank_status', 'canceled');
+    if (error) throw toDomainException(error, LABELS);
+    return data
+      .map((row) => ({
+        refundId: row.transactions.id,
+        transactionDate: row.transactions.transaction_date,
+        amountCents: row.amount_cents,
+      }))
+      .sort(
+        (a, b) =>
+          a.transactionDate.localeCompare(b.transactionDate) ||
+          a.refundId.localeCompare(b.refundId),
+      );
   }
 
   public async purchaseItems(viewerId: string, refundId: string): Promise<RefundPurchaseItem[]> {

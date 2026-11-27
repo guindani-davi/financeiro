@@ -158,6 +158,26 @@ class FakePlanningApi extends IPlanningApi {
     return of([MY_ACCOUNT]);
   }
 
+  public getReceivables(): never {
+    throw new Error('não usado');
+  }
+
+  public getPersonReceivable(): never {
+    throw new Error('não usado');
+  }
+
+  public createWriteOff(): never {
+    throw new Error('não usado');
+  }
+
+  public undoWriteOff(): never {
+    throw new Error('não usado');
+  }
+
+  public applyCredit(): never {
+    throw new Error('não usado');
+  }
+
   public listCategories(): Observable<Category[]> {
     return of([FOOD]);
   }

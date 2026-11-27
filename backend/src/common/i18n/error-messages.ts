@@ -86,7 +86,9 @@ export const ERROR_MESSAGES: Readonly<Record<DomainExceptionCode, MessageBuilder
   [DomainExceptionCode.REFUND_LINKS_INVALID]: () =>
     'Vínculos do reembolso inválidos: a soma não pode passar do reembolso, cada parte não recebe mais que o esperado e o estorno não passa da parte do casal no item.',
   [DomainExceptionCode.REFUND_LINKED]: () =>
-    'Há reembolso vinculado a este lançamento. Desvincule o reembolso antes de remover o item ou mudar o tipo.',
+    'Há reembolso ou baixa ligado a este lançamento. Desvincule o reembolso (ou desfaça a baixa) antes de remover o item, a parte da pessoa ou mudar o tipo.',
+  [DomainExceptionCode.REFUND_WRITE_OFF_INVALID]: () =>
+    'Baixa inválida: só numa subcategoria de despesa fora da mesada, e recebido mais baixado não pode passar do esperado da parte.',
   [DomainExceptionCode.DATABASE_ERROR]: () =>
     'Não foi possível concluir a operação. Tente de novo.',
   [DomainExceptionCode.INTERNAL_ERROR]: () => 'Ocorreu um erro inesperado. Tente de novo.',
