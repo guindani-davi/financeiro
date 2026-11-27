@@ -22,6 +22,7 @@ import { HealthModule } from './health/health.module.js';
 import { IdsModule } from './ids/ids.module.js';
 import { InstitutionsModule } from './institutions/institutions.module.js';
 import { MatchesModule } from './matches/matches.module.js';
+import { NotificationsModule } from './notifications/notifications.module.js';
 import { OpenFinanceModule } from './open-finance/open-finance.module.js';
 import { PluggyModule } from './pluggy/pluggy.module.js';
 import { RulesModule } from './rules/rules.module.js';
@@ -63,6 +64,7 @@ import { UsersModule } from './users/users.module.js';
     OpenFinanceModule,
     CommitmentsModule,
     BudgetModule,
+    NotificationsModule,
   ],
   providers: [
     { provide: APP_PIPE, useFactory: createValidationPipe },

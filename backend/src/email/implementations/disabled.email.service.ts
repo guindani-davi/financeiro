@@ -14,4 +14,9 @@ export class DisabledEmailService extends IEmailService {
     this.logger.warn(`E-mail desativado: redefinição de senha de ${to.id} não foi enviada.`);
     return Promise.resolve();
   }
+
+  public sendNotificationDigest(to: SafeUser): Promise<void> {
+    this.logger.warn(`E-mail desativado: resumo de avisos de ${to.id} não foi enviado.`);
+    return Promise.resolve();
+  }
 }

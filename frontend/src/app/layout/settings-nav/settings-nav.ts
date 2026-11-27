@@ -27,5 +27,6 @@ export class SettingsNav {
     { path: '/settings/categories', label: 'Categorias' },
     { path: '/settings/rules', label: 'Regras' },
     { path: '/settings/open-finance', label: 'Open Finance' },
+    { path: '/settings/notifications', label: 'Avisos' },
   ];
 }

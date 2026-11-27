@@ -4,7 +4,11 @@ import { ConfigService } from '@nestjs/config';
 import { Resend } from 'resend';
 import type { EnvironmentVariables } from '../../common/config/environment-variables.js';
 import { IEmailService } from '../i.email.service.js';
-import { passwordResetMessage } from '../messages/password-reset.message.js';
+import {
+  type DigestItem,
+  notificationDigestMessage,
+} from '../messages/notification-digest.message.js';
+import { type EmailMessage, passwordResetMessage } from '../messages/password-reset.message.js';
 
 @Injectable()
 export class ResendEmailService extends IEmailService {
@@ -17,12 +21,20 @@ export class ResendEmailService extends IEmailService {
     this.from = config.getOrThrow('EMAIL_FROM', { infer: true });
   }
 
-  public async sendPasswordReset(to: SafeUser, resetUrl: string): Promise<void> {
-    const { error } = await this.resend.emails.send({
-      from: this.from,
-      to: to.email,
-      ...passwordResetMessage(to, resetUrl),
-    });
+  public sendPasswordReset(to: SafeUser, resetUrl: string): Promise<void> {
+    return this.send(to, passwordResetMessage(to, resetUrl));
+  }
+
+  public sendNotificationDigest(
+    to: SafeUser,
+    items: readonly DigestItem[],
+    appUrl: string,
+  ): Promise<void> {
+    return this.send(to, notificationDigestMessage(to, items, appUrl));
+  }
+
+  private async send(to: SafeUser, message: EmailMessage): Promise<void> {
+    const { error } = await this.resend.emails.send({ from: this.from, to: to.email, ...message });
     if (error) {
       throw new Error(`Falha no envio pelo Resend: ${error.name}`);
     }

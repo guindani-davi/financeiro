@@ -30,7 +30,23 @@ export const routes: Routes = [
         loadChildren: () =>
           import('./features/planning/planning.routes').then((m) => m.PLANNING_ROUTES),
       },
+      {
+        path: 'notifications',
+        title: 'Avisos · Financeiro',
+        loadComponent: () =>
+          import('./features/notifications/pages/notification-center/notification-center').then(
+            (m) => m.NotificationCenter,
+          ),
+      },
       { path: 'settings', pathMatch: 'full', redirectTo: 'settings/categories' },
+      {
+        path: 'settings/notifications',
+        title: 'Avisos · Financeiro',
+        loadComponent: () =>
+          import('./features/notifications/pages/notification-preferences/notification-preferences').then(
+            (m) => m.NotificationPreferences,
+          ),
+      },
       {
         path: 'settings/categories',
         loadChildren: () =>

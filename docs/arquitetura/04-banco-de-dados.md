@@ -624,7 +624,7 @@ O job diário (`GET /api/jobs/daily-planning`, `0 10 * * *` = 7h em São Paulo) 
 | `budget_month_overrides` | `reference_month`, `category_id`, `amount_cents`, `emergency_amount_cents`. Único `(reference_month, category_id)` |
 | `budget_months` | `reference_month` (único), `mode` (`normal`/`emergency`). Sem linha = `normal` |
 | `allowances` | `user_id`, `kind` (`basic`/`extra`), `amount_cents` (≥ 0), `valid_from` (dia 1). Único `(user_id, kind, valid_from)` |
-| `notifications` | `user_id`, `type`, `reference_key` (ex.: id da ocorrência + mês), `title`, `body`, `link`, `read_at`, `resolved_at`, `emailed_at`. Único `(user_id, type, reference_key)`: o job é idempotente. Sem `audit_logs` (registro de sistema, como `sync_runs`) |
+| `notifications` | `user_id`, `type`, `reference_key` (id da ocorrência, da fatura, ou a semana ISO no aviso de revisão), `title`, `body`, `link`, `created_at`, `read_at`, `resolved_at`, `emailed_at`. Único `(user_id, type, reference_key)`: o job é idempotente. Sem colunas de auditoria e sem `audit_logs` (registro de sistema, como `sync_runs`). A geração (`notifications/policies/notification-rules.ts`) e o e-mail-resumo ficam no back-end; o e-mail que falha é tentado de novo por até 3 dias |
 | `notification_preferences` | `user_id`, `type`, `email` (bool). Único `(user_id, type)`. Sem linha = padrão do tipo (UC-38) |
 
 Todas com as colunas de auditoria, RLS sem políticas e o trigger de log (6), exceto onde indicado. Valores em centavos, meses como `date` no dia 1 (check `extract(day) = 1`).
@@ -657,3 +657,4 @@ Todas com as colunas de auditoria, RLS sem políticas e o trigger de log (6), ex
 - `110_occurrence_links`: as regras da 17.3, volta a prevista ao arquivar/cancelar, sugestões (janela, valor, ignorados, privacidade).
 - `111_budget`: categoria de despesa e não da mesada, uma versão por mês, os dois valores juntos (ou nulos para encerrar). O cálculo do mês tem teste unitário (`budget-month.spec.ts`) e e2e.
 - `112_allowances`: uma versão por pessoa, tipo e mês; vigência no dia 1; o gasto conta só itens privados, por subcategoria e no intervalo. Sobra, acumulado, Emergência e a visão do outro têm teste unitário (`allowances.spec.ts`) e e2e.
+- `113_notifications`: um aviso por pessoa, tipo e referência (o job roda de novo sem repetir). As regras de cada aviso têm teste unitário (`notification-rules.spec.ts`) e o job, e2e (com o e-mail falso).

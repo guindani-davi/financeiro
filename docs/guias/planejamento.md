@@ -88,6 +88,24 @@ Em **Planejamento › Mesada**, mês a mês:
 
 O Início mostra o resumo do orçamento (nas categorias com orçamento: gasto + a pagar de quanto foi orçado) e as **contas a vencer** nos próximos 7 dias, inclusive as atrasadas.
 
+## Avisos
+
+Todo dia de manhã (7h) o app gera os avisos e manda **um e-mail-resumo** por pessoa:
+
+| Aviso | Quando | Para quem | E-mail (padrão) |
+|---|---|---|---|
+| Conta da casa a vencer | dentro da antecedência do compromisso | responsável (ou os dois, se for do casal) | sim |
+| Conta da casa atrasada | passou do vencimento sem pagamento | idem | sim |
+| Valor a informar | conta "informada a cada mês" sem valor, perto do vencimento | idem | sim |
+| Fatura a vencer | fatura fechada com valor em aberto, 3 dias antes | dono do cartão | sim |
+| Lançamentos esperando revisão | há mais de 7 dias em A revisar (uma vez por semana) | dono da conta, só a quantidade | não |
+
+- O **sino** no topo mostra quantos estão em aberto. A **central** (clicar no sino) lista os avisos; abrir um marca como lido e leva ao assunto. **Marcar todos como lidos** limpa o sino.
+- Quando o assunto se resolve (a conta foi paga ou pulada, a fatura foi paga), o aviso aparece como **resolvido** e sai do sino sozinho.
+- Cada aviso é gerado uma vez só (o job pode rodar de novo sem repetir).
+- **Configurações › Avisos**: escolha quais tipos chegam por e-mail. A central mostra todos.
+- Nenhum aviso cita mesada ou lançamentos privados.
+
 ## Implantação
 
-O job diário `GET /api/jobs/daily-planning` (cron da Vercel às 7h de São Paulo) cria as contas do mês atual e do seguinte. Usa o mesmo `CRON_SECRET` da sincronização.
+O job diário `GET /api/jobs/daily-planning` (cron da Vercel às 7h de São Paulo) cria as contas do mês atual e do seguinte, gera os avisos e manda os e-mails-resumo (pelo provedor de `EMAIL_PROVIDER`, com links para `APP_URL`). Usa o mesmo `CRON_SECRET` da sincronização.
