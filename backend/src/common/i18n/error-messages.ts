@@ -81,6 +81,8 @@ export const ERROR_MESSAGES: Readonly<Record<DomainExceptionCode, MessageBuilder
     'Esse lançamento não pode pagar esta conta: ele precisa estar ativo, ser uma saída (ou entrada, numa receita), não ser só de mesada e não estar ligado a outra conta.',
   [DomainExceptionCode.BUDGET_CATEGORY_INVALID]: () =>
     'O orçamento é por categoria de despesa; a da mesada vem do valor das mesadas.',
+  [DomainExceptionCode.SPLIT_SHARES_INVALID]: () =>
+    'Rateio inválido: só itens de despesa fora da mesada, com pessoas ativas, e as partes não podem passar do valor do item.',
   [DomainExceptionCode.DATABASE_ERROR]: () =>
     'Não foi possível concluir a operação. Tente de novo.',
   [DomainExceptionCode.INTERNAL_ERROR]: () => 'Ocorreu um erro inesperado. Tente de novo.',

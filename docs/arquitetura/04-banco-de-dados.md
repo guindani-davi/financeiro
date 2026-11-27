@@ -668,7 +668,7 @@ Todas com as colunas de auditoria, RLS sem políticas e o trigger de log (6), ex
 | PR | Entrega | Migration |
 |---|---|---|
 | 1 | Este documento e os casos de uso | — |
-| 2 | Pessoas e rateio (lançamento, edição e revisão), propagação às parcelas da mesma compra, parte do casal nos totais (painel, orçamento, mesada) | `create_people_and_splits`: `people`, `split_shares`; `create/update_transaction_with_items` e o upsert do Open Finance gravam as partes; `get_month_totals` passa a devolver a parte do casal |
+| 2 | Pessoas e rateio (lançamento, edição e revisão), propagação às parcelas da mesma compra, parte do casal nos totais (painel, orçamento, mesada) | `create_people_and_splits`: `people`, `split_shares` (`on delete cascade` com o item); `create/update_transaction_with_items` e o upsert do Open Finance gravam as partes que vêm em `items[].shares`; `list_transactions` devolve as partes; `get_month_totals` devolve a parte do casal (item todo de outras pessoas sai). Integridade num só trigger adiado (`check_split_shares`) em partes, itens e no tipo da transação |
 | 3 | Reembolsos: vincular a partes, itens, crédito ou receita; sugestões (Pix da pessoa, estorno do cartão); despesa líquida nos totais | `create_refunds`: `refund_link_kind`, `refund_links`, `refund_dismissals`, `save_refund_links()`, `find_refund_suggestions()`; `get_month_totals` abate os estornos e soma o excedente que virou receita |
 | 4 | A receber por pessoa, baixas, crédito e o total no Início | `create_write_offs`: `refund_write_offs`, `get_receivables()`; `get_month_totals` soma as baixas como despesa |
 | 5 | Caju: lançamento rápido, renda × benefícios, composição por tipo de conta, orçamento total ou bolso | — (só leitura nova sobre `accounts.type = 'benefit'`) |

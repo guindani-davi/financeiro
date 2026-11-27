@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrivateItemOnSharedAccountException } from '../../exceptions/private-item-on-shared-account/private-item-on-shared-account.exception.js';
 import { SubcategoryKindMismatchException } from '../../exceptions/subcategory-kind-mismatch/subcategory-kind-mismatch.exception.js';
+import { SplitSharesInvalidException } from '../../exceptions/split-shares-invalid/split-shares-invalid.exception.js';
 import { TransactionItemsNotAllowedException } from '../../exceptions/transaction-items-not-allowed/transaction-items-not-allowed.exception.js';
 import { TransactionItemsSumMismatchException } from '../../exceptions/transaction-items-sum-mismatch/transaction-items-sum-mismatch.exception.js';
 import { IClock } from '../../../clock/i.clock.js';
@@ -29,6 +30,7 @@ const LABELS: EntityLabels = { definite: 'a transação', indefinite: 'uma trans
 const FUNCTION_ERRORS = {
   TRANSACTION_ITEMS_SUM_MISMATCH: () => new TransactionItemsSumMismatchException(),
   TRANSACTION_ITEMS_NOT_ALLOWED: () => new TransactionItemsNotAllowedException(),
+  SPLIT_SHARES_INVALID: () => new SplitSharesInvalidException(),
   SUBCATEGORY_KIND_MISMATCH: () => new SubcategoryKindMismatchException(),
   PRIVATE_ITEM_ON_SHARED_ACCOUNT: () => new PrivateItemOnSharedAccountException(),
 };
@@ -72,7 +74,7 @@ export class TransactionsRepository extends ITransactionsRepository {
     const { data, error } = await this.database.client
       .from('transactions')
       .select(
-        '*, accounts!inner(owner_id), transaction_items(id, subcategory_id, amount_cents, notes, subcategories!inner(is_private))',
+        '*, accounts!inner(owner_id), transaction_items(id, subcategory_id, amount_cents, notes, subcategories!inner(is_private), split_shares(id, person_id, expected_amount_cents, created_at))',
       )
       .eq('id', id)
       .maybeSingle();
@@ -91,8 +93,36 @@ export class TransactionsRepository extends ITransactionsRepository {
           amount_cents: item.amount_cents,
           notes: item.notes,
           is_private: item.subcategories.is_private,
+          shares: [...item.split_shares]
+            .sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id))
+            .map((share) => ({
+              person_id: share.person_id,
+              expected_amount_cents: share.expected_amount_cents,
+            })),
         })),
     });
+  }
+
+  public async installmentSiblingIds(id: string): Promise<string[]> {
+    const { data: self, error: selfError } = await this.database.client
+      .from('transactions')
+      .select('account_id, purchase_date, installment_count, amount_cents')
+      .eq('id', id)
+      .maybeSingle();
+    if (selfError) throw toDomainException(selfError, LABELS);
+    if (!self?.purchase_date || !self.installment_count) return [];
+    const { data, error } = await this.database.client
+      .from('transactions')
+      .select('id')
+      .eq('account_id', self.account_id)
+      .eq('purchase_date', self.purchase_date)
+      .eq('installment_count', self.installment_count)
+      .eq('amount_cents', self.amount_cents)
+      .neq('id', id)
+      .neq('bank_status', 'canceled')
+      .is('archived_at', null);
+    if (error) throw toDomainException(error, LABELS);
+    return data.map((row) => row.id);
   }
 
   public async create(data: TransactionData, actorId: string): Promise<void> {

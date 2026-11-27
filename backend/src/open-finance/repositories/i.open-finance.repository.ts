@@ -54,6 +54,13 @@ export interface FinishedSyncRun extends UpsertCounts {
   readonly error: string | null;
 }
 
+/** Item (com as partes) a copiar para a parcela nova da mesma compra. */
+export interface InstallmentTemplateItem {
+  readonly subcategoryId: string;
+  readonly amountCents: number;
+  readonly shares: readonly { readonly personId: string; readonly expectedAmountCents: number }[];
+}
+
 export abstract class IOpenFinanceRepository {
   public abstract findCredentials(userId: string): Promise<StoredCredentials | null>;
 
@@ -101,6 +108,17 @@ export abstract class IOpenFinanceRepository {
    * O que a conta já recebeu do banco: se recebeu algo e a data da pendente mais antiga (que
    * precisa ser relida até sair do estado pendente).
    */
+  /**
+   * Itens e partes da parcela revisada mais recente da mesma compra (UC-41): mesma conta, data
+   * da compra, nº de parcelas e valor. `null` se não houver.
+   */
+  public abstract installmentTemplate(
+    accountId: string,
+    purchaseDate: string,
+    installmentCount: number,
+    amountCents: number,
+  ): Promise<InstallmentTemplateItem[] | null>;
+
   public abstract importState(
     accountId: string,
   ): Promise<{ hasImported: boolean; oldestPendingDate: string | null }>;

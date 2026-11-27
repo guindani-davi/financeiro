@@ -2,6 +2,13 @@ import { BankStatus, ReviewStatus, TransactionSource } from '../enums/transactio
 import { TransactionType } from '../enums/transaction-type.enum.js';
 
 /** Parte de uma despesa ou receita, numa subcategoria. */
+/** Parte de uma pessoa num item de despesa (UC-41). */
+export interface SplitShare {
+  personId: string;
+  /** Valor que a pessoa deve devolver, em centavos (positivo). */
+  expectedAmountCents: number;
+}
+
 export class TransactionItem {
   public constructor(
     public readonly id: string,
@@ -11,7 +18,16 @@ export class TransactionItem {
     public readonly notes: string | null,
     /** Item de mesada. Só aparece para o dono da conta. */
     public readonly isPrivate: boolean,
+    /** Partes de outras pessoas; o resto é do casal (G22). */
+    public readonly shares: readonly SplitShare[] = [],
   ) {}
+
+  /** O que fica com o casal: o item menos as partes das pessoas. */
+  public coupleAmountCents(): number {
+    return (
+      this.amountCents - this.shares.reduce((sum, share) => sum + share.expectedAmountCents, 0)
+    );
+  }
 }
 
 /** Outra ponta de um Pix/TED, como o banco manda (o documento pode vir mascarado). */

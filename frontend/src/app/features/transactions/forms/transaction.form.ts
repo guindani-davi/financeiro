@@ -1,9 +1,11 @@
 import type { WritableSignal } from '@angular/core';
 import { form, maxLength, required, validate } from '@angular/forms/signals';
+import { sharesProblem } from '../../../ui/split-editor/split-editor';
 import {
   AdjustmentDirection,
   type CreateTransactionBody,
   type ManualTransactionType,
+  type SplitShare,
   type Transaction,
   TRANSACTION_DESCRIPTION_MAX_LENGTH,
   TransactionType,
@@ -29,6 +31,8 @@ export interface ItemRow {
   subcategoryId: string;
   amountCents: number | null;
   notes: string;
+  /** Rateio com pessoas (UC-41). */
+  shares: SplitShare[];
 }
 
 export function emptyTransactionForm(today: string): TransactionFormModel {
@@ -71,6 +75,10 @@ export function itemsProblem(
   if (model.amountCents !== null && sum !== model.amountCents) {
     return 'A soma dos itens precisa ser igual ao valor da transação.';
   }
+  for (const item of items) {
+    const problem = sharesProblem(item.amountCents, item.shares);
+    if (problem) return problem;
+  }
   return null;
 }
 
@@ -94,6 +102,7 @@ export function formToBody(
           subcategoryId: item.subcategoryId,
           amountCents: item.amountCents ?? 0,
           notes: item.notes.trim() || null,
+          shares: model.type === TransactionType.EXPENSE ? item.shares : [],
         })),
   };
 }

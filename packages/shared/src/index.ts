@@ -196,3 +196,12 @@ export type {
   NotificationPreference,
 } from './notifications/models/notification.model.js';
 export type { SaveNotificationPreferencesBody } from './notifications/dtos/notification.dto.js';
+
+export {
+  PERSON_NAME_MAX_LENGTH,
+  PERSON_NOTES_MAX_LENGTH,
+  PERSON_PIX_KEY_MAX_LENGTH,
+} from './people/models/person.model.js';
+export type { Person } from './people/models/person.model.js';
+export type { CreatePersonBody, UpdatePersonBody } from './people/dtos/person.dto.js';
+export type { SplitShare } from './transactions/models/transaction.model.js';

@@ -11,6 +11,7 @@ import {
   TRANSACTION_DESCRIPTION_MAX_LENGTH,
   TRANSACTION_ITEM_NOTES_MAX_LENGTH,
   TRANSACTION_ITEMS_MAX,
+  type SplitShare,
   type TransactionItemBody,
   TRANSACTIONS_PAGE_LIMIT_MAX,
   TransactionType,
@@ -50,6 +51,16 @@ const MANUAL_TYPES: ManualTransactionType[] = [
 const trim = ({ value }: { value: unknown }): unknown =>
   typeof value === 'string' ? value.trim() : value;
 
+export class SplitShareBodyDTO implements SplitShare {
+  @IsUUID('all')
+  public personId!: string;
+
+  @IsInt()
+  @Min(1)
+  @Max(MAX_CENTS)
+  public expectedAmountCents!: number;
+}
+
 export class TransactionItemBodyDTO implements TransactionItemBody {
   @IsUUID('all')
   public subcategoryId!: TransactionItemBody['subcategoryId'];
@@ -64,6 +75,13 @@ export class TransactionItemBodyDTO implements TransactionItemBody {
   @IsString()
   @MaxLength(TRANSACTION_ITEM_NOTES_MAX_LENGTH)
   public notes?: TransactionItemBody['notes'];
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(20)
+  @ValidateNested({ each: true })
+  @Type(() => SplitShareBodyDTO)
+  public shares?: SplitShareBodyDTO[];
 }
 
 export class CreateTransactionBodyDTO implements CreateTransactionBody {

@@ -1,4 +1,5 @@
 import {
+  type Person,
   Account,
   type AcceptMatchBody,
   type DismissOccurrenceSuggestionBody,
@@ -37,6 +38,15 @@ import { ITransactionsApi } from '../features/transactions/data/i.transactions.a
 const AT = '2026-11-22T12:00:00.000Z';
 
 export const ME = new SafeUser('user-me', 'Davi', 'davi@example.com');
+export const FATHER: Person = {
+  id: 'person-father',
+  name: 'Pai',
+  document: null,
+  pixKey: null,
+  notes: null,
+  archived: false,
+  updatedAt: 'v1',
+};
 export const PARTNER = new SafeUser('user-partner', 'Josy', 'josy@example.com');
 
 export const MY_ACCOUNT = new Account(
@@ -274,6 +284,12 @@ export class FakeTransactionsApi extends ITransactionsApi {
     return of([ME, PARTNER]);
   }
 
+  public people: Person[] = [FATHER];
+
+  public listPeople(): Observable<Person[]> {
+    return of(this.people);
+  }
+
   private toTransfer(id: string, body: CreateTransferBody): Transfer {
     return new Transfer(
       id,
@@ -303,7 +319,14 @@ export class FakeTransactionsApi extends ITransactionsApi {
       null,
       body.items.map(
         (item, index) =>
-          new TransactionItem(`item-${index}`, item.subcategoryId, item.amountCents, null, false),
+          new TransactionItem(
+            `item-${index}`,
+            item.subcategoryId,
+            item.amountCents,
+            null,
+            false,
+            item.shares ?? [],
+          ),
       ),
       AT,
     );

@@ -52,10 +52,15 @@ export class TransactionsStore {
   private readonly accountsResource = rxResource({ stream: () => this.api.listAccounts() });
   private readonly categoriesResource = rxResource({ stream: () => this.api.listCategories() });
   private readonly usersResource = rxResource({ stream: () => this.api.listUsers() });
+  private readonly peopleResource = rxResource({ stream: () => this.api.listPeople() });
 
   public readonly accounts = computed(() => this.accountsResource.value() ?? []);
   public readonly categories = computed(() => this.categoriesResource.value() ?? []);
   public readonly users = computed(() => this.usersResource.value() ?? []);
+  /** Pessoas ativas, para o rateio. */
+  public readonly people = computed(() =>
+    (this.peopleResource.value() ?? []).filter((person) => !person.archived),
+  );
 
   private readonly filterState = signal<TransactionFilters>({
     referenceMonth: ReferenceMonth.fromInstant(new Date()),

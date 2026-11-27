@@ -31,6 +31,7 @@ export const TransactionsMapper = {
             item.amountCents,
             item.notes,
             item.isPrivate,
+            item.shares ?? [],
           ),
       ),
       json.updatedAt,

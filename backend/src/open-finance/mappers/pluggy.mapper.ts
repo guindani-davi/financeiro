@@ -82,7 +82,13 @@ export interface ImportedTransactionRow {
   readonly operation_type: string | null;
   /** O que as regras decidiram (UC-22); sem regra, `pending` e nenhum item. */
   readonly review_status: ReviewStatus;
-  readonly items: readonly { id: string; subcategory_id: string; amount_cents: number }[];
+  readonly items: readonly {
+    id: string;
+    subcategory_id: string;
+    amount_cents: number;
+    /** Partes copiadas da parcela anterior (UC-41). */
+    shares?: readonly { id: string; person_id: string; expected_amount_cents: number }[];
+  }[];
   /** Regra "ligar ao compromisso" (UC-32). */
   readonly commitment_id: string | null;
   readonly bill_external_id: string | null;

@@ -18,6 +18,7 @@ import {
   type ConnectionChanges,
   type ConnectionRecord,
   type FinishedSyncRun,
+  type InstallmentTemplateItem,
   IOpenFinanceRepository,
   type NewConnectionData,
   type StoredCredentials,
@@ -229,6 +230,42 @@ export class OpenFinanceRepository extends IOpenFinanceRepository {
       .single();
     if (error) throw toDomainException(error, SYNC_RUN);
     return this.toSyncRun(data);
+  }
+
+  public async installmentTemplate(
+    accountId: string,
+    purchaseDate: string,
+    installmentCount: number,
+    amountCents: number,
+  ): Promise<InstallmentTemplateItem[] | null> {
+    const { data, error } = await this.database.client
+      .from('transactions')
+      .select(
+        'id, transaction_items(subcategory_id, amount_cents, created_at, split_shares(person_id, expected_amount_cents))',
+      )
+      .eq('account_id', accountId)
+      .eq('purchase_date', purchaseDate)
+      .eq('installment_count', installmentCount)
+      .eq('amount_cents', amountCents)
+      .eq('review_status', 'reviewed')
+      .eq('type', 'expense')
+      .is('archived_at', null)
+      .neq('bank_status', 'canceled')
+      .order('updated_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (error) throw toDomainException(error, TRANSACTIONS);
+    if (!data || data.transaction_items.length === 0) return null;
+    return [...data.transaction_items]
+      .sort((a, b) => a.created_at.localeCompare(b.created_at))
+      .map((item) => ({
+        subcategoryId: item.subcategory_id,
+        amountCents: item.amount_cents,
+        shares: item.split_shares.map((share) => ({
+          personId: share.person_id,
+          expectedAmountCents: share.expected_amount_cents,
+        })),
+      }));
   }
 
   public async importState(

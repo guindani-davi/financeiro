@@ -18,18 +18,21 @@ import { AccountArchivedException } from '../../../accounts/exceptions/account-a
 import { IAccountsService } from '../../../accounts/services/i.accounts.service.js';
 import type { RequestContext } from '../../../auth/models/request-context.js';
 import { SubcategoryArchivedException } from '../../../categories/exceptions/subcategory-archived/subcategory-archived.exception.js';
+import type { SubcategoryInfo } from '../../../categories/repositories/i.categories.repository.js';
 import { ICategoriesService } from '../../../categories/services/i.categories.service.js';
 import { ConcurrentModificationException } from '../../../common/exceptions/domain/implementations/concurrent-modification/concurrent-modification.exception.js';
 import { EntityNotFoundException } from '../../../common/exceptions/domain/implementations/entity-not-found/entity-not-found.exception.js';
 import { ValidationFailedException } from '../../../common/exceptions/domain/implementations/validation-failed/validation-failed.exception.js';
 import { IIdGenerator } from '../../../ids/i.id-generator.js';
+import { IPeopleService } from '../../../people/services/i.people.service.js';
+import { SplitSharesInvalidException } from '../../exceptions/split-shares-invalid/split-shares-invalid.exception.js';
 import { ImportedTransactionLockedException } from '../../exceptions/imported-transaction-locked/imported-transaction-locked.exception.js';
 import { PrivateItemOnSharedAccountException } from '../../exceptions/private-item-on-shared-account/private-item-on-shared-account.exception.js';
 import { SubcategoryKindMismatchException } from '../../exceptions/subcategory-kind-mismatch/subcategory-kind-mismatch.exception.js';
 import { TransactionBeforeOpeningBalanceException } from '../../exceptions/transaction-before-opening-balance/transaction-before-opening-balance.exception.js';
 import { TransactionItemsNotAllowedException } from '../../exceptions/transaction-items-not-allowed/transaction-items-not-allowed.exception.js';
 import { TransactionItemsSumMismatchException } from '../../exceptions/transaction-items-sum-mismatch/transaction-items-sum-mismatch.exception.js';
-import type { TransactionData } from '../../mappers/transaction.mapper.js';
+import type { TransactionData, TransactionItemData } from '../../mappers/transaction.mapper.js';
 import type { TransactionRecord } from '../../models/transaction-record.js';
 import { AllowancePrivacyPolicy } from '../../policies/allowance-privacy.policy.js';
 import { TransactionWritePolicy } from '../../policies/transaction-write.policy.js';
@@ -51,6 +54,7 @@ export class TransactionsService extends ITransactionsService {
   private readonly privacy: AllowancePrivacyPolicy;
   private readonly writePolicy: TransactionWritePolicy;
   private readonly idGenerator: IIdGenerator;
+  private readonly peopleService: IPeopleService;
 
   public constructor(
     repository: ITransactionsRepository,
@@ -59,8 +63,10 @@ export class TransactionsService extends ITransactionsService {
     privacy: AllowancePrivacyPolicy,
     writePolicy: TransactionWritePolicy,
     idGenerator: IIdGenerator,
+    peopleService: IPeopleService,
   ) {
     super();
+    this.peopleService = peopleService;
     this.repository = repository;
     this.accountsService = accountsService;
     this.categoriesService = categoriesService;
@@ -158,6 +164,7 @@ export class TransactionsService extends ITransactionsService {
     if (!(await this.repository.update(data, body.updatedAt, context.userId))) {
       throw new ConcurrentModificationException();
     }
+    await this.propagateToInstallments(data, context);
     return this.getVisible(id, context);
   }
 
@@ -288,7 +295,10 @@ export class TransactionsService extends ITransactionsService {
         throw new TransactionItemsSumMismatchException();
       }
       const account = await this.accountsService.getById(transaction.accountId);
-      await this.assertSubcategories(body.type, body.items, account, current);
+      const infos = await this.assertSubcategories(body.type, body.items, account, current);
+      await this.assertShares(body.type, body.items, infos, current);
+    } else if (body.items.some((item) => (item.shares ?? []).length > 0)) {
+      throw new SplitSharesInvalidException();
     }
 
     return {
@@ -299,12 +309,7 @@ export class TransactionsService extends ITransactionsService {
       referenceMonth: body.referenceMonth,
       amountCents: transaction.amountCents,
       description: body.description.trim(),
-      items: body.items.map((item) => ({
-        id: this.idGenerator.generate(),
-        subcategoryId: item.subcategoryId,
-        amountCents: item.amountCents,
-        notes: item.notes?.trim() || null,
-      })),
+      items: this.toItems(body.items),
     };
   }
 
@@ -326,7 +331,8 @@ export class TransactionsService extends ITransactionsService {
     }
 
     this.assertItemsShape(body);
-    await this.assertSubcategories(body.type, body.items, account, current);
+    const infos = await this.assertSubcategories(body.type, body.items, account, current);
+    await this.assertShares(body.type, body.items, infos, current);
 
     const itemsTotal = body.items.reduce((sum, item) => sum + item.amountCents, 0);
     if (body.type !== TransactionType.ADJUSTMENT && itemsTotal !== body.amountCents) {
@@ -341,12 +347,7 @@ export class TransactionsService extends ITransactionsService {
       referenceMonth: body.referenceMonth,
       amountCents: this.signedAmount(body),
       description: body.description.trim(),
-      items: body.items.map((item) => ({
-        id: this.idGenerator.generate(),
-        subcategoryId: item.subcategoryId,
-        amountCents: item.amountCents,
-        notes: item.notes?.trim() || null,
-      })),
+      items: this.toItems(body.items),
     };
   }
 
@@ -375,7 +376,7 @@ export class TransactionsService extends ITransactionsService {
     items: readonly TransactionItemBody[],
     account: Account,
     current: TransactionRecord | null,
-  ): Promise<void> {
+  ): Promise<SubcategoryInfo[]> {
     const ids = [...new Set(items.map((item) => item.subcategoryId))];
     const infos = await this.categoriesService.findSubcategoryInfo(ids);
     // Na edição, itens que já usavam uma subcategoria hoje arquivada podem continuar com ela.
@@ -395,6 +396,108 @@ export class TransactionsService extends ITransactionsService {
       if (info.subcategory.isPrivate && account.isShared()) {
         throw new PrivateItemOnSharedAccountException();
       }
+    }
+    return infos;
+  }
+
+  /**
+   * Rateio (UC-41): só em despesa, fora da mesada (G23), uma parte por pessoa, a soma até o
+   * valor do item e com pessoas ativas (ou que já estavam no rateio, na edição).
+   */
+  private async assertShares(
+    type: TransactionType,
+    items: readonly TransactionItemBody[],
+    infos: readonly SubcategoryInfo[],
+    current: TransactionRecord | null,
+  ): Promise<void> {
+    const withShares = items.filter((item) => (item.shares ?? []).length > 0);
+    if (withShares.length === 0) return;
+    if (type !== TransactionType.EXPENSE) throw new SplitSharesInvalidException();
+
+    const personIds = new Set<string>();
+    for (const item of withShares) {
+      const shares = item.shares ?? [];
+      const info = infos.find((candidate) => candidate.subcategory.id === item.subcategoryId);
+      const total = shares.reduce((sum, share) => sum + share.expectedAmountCents, 0);
+      const unique = new Set(shares.map((share) => share.personId));
+      if (
+        info?.subcategory.isPrivate ||
+        total > item.amountCents ||
+        unique.size !== shares.length
+      ) {
+        throw new SplitSharesInvalidException();
+      }
+      for (const id of unique) personIds.add(id);
+    }
+
+    const alreadyUsed = new Set(
+      current?.transaction.items.flatMap((item) => item.shares.map((share) => share.personId)),
+    );
+    const people = await this.peopleService.findByIds([...personIds]);
+    for (const id of personIds) {
+      const person = people.find((candidate) => candidate.id === id);
+      if (!person || (person.archived && !alreadyUsed.has(id))) {
+        throw new SplitSharesInvalidException();
+      }
+    }
+  }
+
+  private toItems(items: readonly TransactionItemBody[]): TransactionItemData[] {
+    return items.map((item) => ({
+      id: this.idGenerator.generate(),
+      subcategoryId: item.subcategoryId,
+      amountCents: item.amountCents,
+      notes: item.notes?.trim() || null,
+      shares: (item.shares ?? []).map((share) => ({
+        id: this.idGenerator.generate(),
+        personId: share.personId,
+        expectedAmountCents: share.expectedAmountCents,
+      })),
+    }));
+  }
+
+  /**
+   * Compra parcelada (decisão de 2026-11-27): o rateio de uma parcela vale para as outras da
+   * mesma compra. Copia os itens e as partes (as parcelas têm o mesmo valor) quando a salva ou
+   * alguma outra tem rateio. Uma parcela que mudou ao mesmo tempo fica como está.
+   */
+  private async propagateToInstallments(
+    saved: TransactionData,
+    context: RequestContext,
+  ): Promise<void> {
+    const ids = await this.repository.installmentSiblingIds(saved.id);
+    if (ids.length === 0) return;
+    const siblings = (await Promise.all(ids.map((id) => this.repository.findById(id)))).filter(
+      (record): record is TransactionRecord => record !== null && record.archivedAt === null,
+    );
+    const hasShares = (items: readonly { shares: readonly unknown[] }[]) =>
+      items.some((item) => item.shares.length > 0);
+    if (
+      !hasShares(saved.items) &&
+      !siblings.some((record) => hasShares(record.transaction.items))
+    ) {
+      return;
+    }
+    for (const record of siblings) {
+      const sibling = record.transaction;
+      await this.repository.update(
+        {
+          id: sibling.id,
+          accountId: sibling.accountId,
+          type: saved.type,
+          transactionDate: sibling.transactionDate,
+          referenceMonth: sibling.referenceMonth,
+          amountCents: sibling.amountCents,
+          description: sibling.description,
+          items: saved.items.map((item) => ({
+            ...item,
+            id: this.idGenerator.generate(),
+            shares: item.shares.map((share) => ({ ...share, id: this.idGenerator.generate() })),
+          })),
+        },
+        sibling.updatedAt,
+        context.userId,
+      );
     }
   }
 
