@@ -53,6 +53,28 @@ Em **Configurações › Regras**, a ação **Pagar a conta da casa do mês** li
 
 **Arquivar** tira o compromisso dos próximos meses. O mês atual e os anteriores ficam como estão. **Reativar** traz de volta.
 
+## Orçamento
+
+Em **Planejamento › Orçamento**, por mês e **por categoria de despesa**:
+
+- **Definir orçamento** / **Editar**: o valor e o **valor em emergência** (começa igual; 0 tira a categoria no modo Emergência).
+  - **A partir deste mês**: cria uma versão; os meses anteriores não mudam.
+  - **Só neste mês**: ajusta um mês só. **Desfazer ajuste** volta à versão.
+  - **Tirar orçamento**: a categoria fica sem orçamento a partir deste mês.
+- Cada categoria mostra o **gasto** (lançamentos com competência no mês), o **a pagar** (contas da casa ainda previstas) e quanto **sobra** ou **estourou**. As contas "a informar" aparecem à parte, sem somar.
+- **Por subcategoria** abre o detalhe; a mesada do outro aparece só como um total ("Mesada — Josy").
+- **Mesada** não tem orçamento manual: vem do valor das mesadas (próximo PR).
+- **A classificar**: o que veio do banco e ainda não tem subcategoria, fora das categorias.
+- **Receitas**: previstas (contas da casa de receita) × recebidas.
+
+### Modo Emergência
+
+O botão **Emergência** troca o modo do mês (qualquer um dos dois, fica no log): valem os valores de emergência e as contas da casa **não essenciais** saem do "a pagar" e aparecem como "a cortar".
+
+## Início
+
+O Início mostra o resumo do orçamento (nas categorias com orçamento: gasto + a pagar de quanto foi orçado) e as **contas a vencer** nos próximos 7 dias, inclusive as atrasadas.
+
 ## Implantação
 
 O job diário `GET /api/jobs/daily-planning` (cron da Vercel às 7h de São Paulo) cria as contas do mês atual e do seguinte. Usa o mesmo `CRON_SECRET` da sincronização.

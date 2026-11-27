@@ -53,6 +53,51 @@
     </div>
   </section>
 
+  <section class="mt-4 grid gap-4 sm:grid-cols-2" aria-label="Planejamento">
+    <a class="card block p-4" routerLink="/planning/budget">
+      <p class="text-sm font-semibold text-slate-500">Orçamento do mês</p>
+      <p class="mt-1 text-sm text-slate-600 dark:text-slate-300">
+        @if (data.budget.budgetedCents > 0) {
+          <span class="tabular-nums">{{ data.budget.budgetedRealizedCents | money }}</span> gasto
+          @if (data.budget.budgetedPendingCents > 0) {
+            + <span class="tabular-nums">{{ data.budget.budgetedPendingCents | money }}</span> a
+            pagar
+          }
+          de <span class="tabular-nums">{{ data.budget.budgetedCents | money }}</span> orçados (nas
+          categorias com orçamento)
+        } @else {
+          Sem orçamento definido. Defina em Planejamento › Orçamento.
+        }
+      </p>
+    </a>
+    <a class="card block p-4" routerLink="/planning/commitments">
+      <p class="text-sm font-semibold text-slate-500">Contas a vencer</p>
+      @if (data.upcomingBills.length === 0) {
+        <p class="mt-1 text-sm text-slate-600 dark:text-slate-300">Nada nos próximos 7 dias.</p>
+      } @else {
+        <ul class="mt-1 grid gap-1 text-sm">
+          @for (bill of data.upcomingBills.slice(0, 5); track bill.occurrenceId) {
+            <li class="flex justify-between gap-2">
+              <span>
+                {{ bill.name }} · {{ dayMonth(bill.dueDate) }}
+                @if (bill.isOverdue) {
+                  <span class="badge-review">atrasada</span>
+                }
+              </span>
+              <span class="tabular-nums">
+                @if (bill.expectedAmountCents === null) {
+                  a informar
+                } @else {
+                  {{ bill.expectedAmountCents | money }}
+                }
+              </span>
+            </li>
+          }
+        </ul>
+      }
+    </a>
+  </section>
+
   @if (!store.hasMovement()) {
     <div
       class="mt-4 rounded-xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500 dark:border-slate-700"

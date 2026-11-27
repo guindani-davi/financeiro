@@ -201,6 +201,170 @@ export type Database = {
           },
         ];
       };
+      budget_lines: {
+        Row: {
+          amount_cents: number | null;
+          category_id: string;
+          created_at: string;
+          created_by: string;
+          emergency_amount_cents: number | null;
+          id: string;
+          updated_at: string;
+          updated_by: string;
+          valid_from: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_cents?: number | null;
+          category_id: string;
+          created_at: string;
+          created_by: string;
+          emergency_amount_cents?: number | null;
+          id: string;
+          updated_at: string;
+          updated_by: string;
+          valid_from: string;
+        };
+        Update: {
+          amount_cents?: number | null;
+          category_id?: string;
+          created_at?: string;
+          created_by?: string;
+          emergency_amount_cents?: number | null;
+          id?: string;
+          updated_at?: string;
+          updated_by?: string;
+          valid_from?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'budget_lines_category_id_fkey';
+            columns: ['category_id'];
+            isOneToOne: false;
+            referencedRelation: 'categories';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'budget_lines_created_by_fkey';
+            columns: ['created_by'];
+            isOneToOne: false;
+            referencedRelation: 'users';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'budget_lines_updated_by_fkey';
+            columns: ['updated_by'];
+            isOneToOne: false;
+            referencedRelation: 'users';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      budget_month_overrides: {
+        Row: {
+          amount_cents: number;
+          category_id: string;
+          created_at: string;
+          created_by: string;
+          emergency_amount_cents: number;
+          id: string;
+          reference_month: string;
+          updated_at: string;
+          updated_by: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_cents: number;
+          category_id: string;
+          created_at: string;
+          created_by: string;
+          emergency_amount_cents: number;
+          id: string;
+          reference_month: string;
+          updated_at: string;
+          updated_by: string;
+        };
+        Update: {
+          amount_cents?: number;
+          category_id?: string;
+          created_at?: string;
+          created_by?: string;
+          emergency_amount_cents?: number;
+          id?: string;
+          reference_month?: string;
+          updated_at?: string;
+          updated_by?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'budget_month_overrides_category_id_fkey';
+            columns: ['category_id'];
+            isOneToOne: false;
+            referencedRelation: 'categories';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'budget_month_overrides_created_by_fkey';
+            columns: ['created_by'];
+            isOneToOne: false;
+            referencedRelation: 'users';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'budget_month_overrides_updated_by_fkey';
+            columns: ['updated_by'];
+            isOneToOne: false;
+            referencedRelation: 'users';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      budget_months: {
+        Row: {
+          created_at: string;
+          created_by: string;
+          id: string;
+          mode: Database['public']['Enums']['budget_mode'];
+          reference_month: string;
+          updated_at: string;
+          updated_by: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at: string;
+          created_by: string;
+          id: string;
+          mode?: Database['public']['Enums']['budget_mode'];
+          reference_month: string;
+          updated_at: string;
+          updated_by: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string;
+          id?: string;
+          mode?: Database['public']['Enums']['budget_mode'];
+          reference_month?: string;
+          updated_at?: string;
+          updated_by?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'budget_months_created_by_fkey';
+            columns: ['created_by'];
+            isOneToOne: false;
+            referencedRelation: 'users';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'budget_months_updated_by_fkey';
+            columns: ['updated_by'];
+            isOneToOne: false;
+            referencedRelation: 'users';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       card_bills: {
         Row: {
           account_id: string;
@@ -1604,6 +1768,7 @@ export type Database = {
       account_source: 'manual' | 'open_finance';
       account_type: 'checking' | 'credit_card' | 'investment' | 'benefit' | 'financing';
       bank_status: 'posted' | 'pending' | 'canceled';
+      budget_mode: 'normal' | 'emergency';
       category_kind: 'expense' | 'income';
       commitment_amount_type: 'fixed' | 'estimated' | 'monthly_input';
       commitment_recurrence: 'monthly';
@@ -1737,6 +1902,7 @@ export const Constants = {
       account_source: ['manual', 'open_finance'],
       account_type: ['checking', 'credit_card', 'investment', 'benefit', 'financing'],
       bank_status: ['posted', 'pending', 'canceled'],
+      budget_mode: ['normal', 'emergency'],
       category_kind: ['expense', 'income'],
       commitment_amount_type: ['fixed', 'estimated', 'monthly_input'],
       commitment_recurrence: ['monthly'],

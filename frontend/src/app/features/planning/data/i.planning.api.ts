@@ -1,5 +1,9 @@
 import type {
   Account,
+  BudgetMonth,
+  SaveBudgetLineBody,
+  SaveBudgetOverrideBody,
+  SetBudgetModeBody,
   Category,
   Commitment,
   CommitmentOccurrence,
@@ -44,6 +48,24 @@ export abstract class IPlanningApi {
   public abstract listSuggestions(): Observable<OccurrenceSuggestion[]>;
 
   public abstract dismissSuggestion(body: DismissOccurrenceSuggestionBody): Observable<void>;
+
+  /** Orçamento do mês (UC-35). */
+  public abstract getBudget(referenceMonth: string): Observable<BudgetMonth>;
+
+  public abstract setBudgetMode(referenceMonth: string, body: SetBudgetModeBody): Observable<void>;
+
+  public abstract saveBudgetLine(body: SaveBudgetLineBody): Observable<void>;
+
+  public abstract saveBudgetOverride(
+    referenceMonth: string,
+    categoryId: string,
+    body: SaveBudgetOverrideBody,
+  ): Observable<void>;
+
+  public abstract deleteBudgetOverride(
+    referenceMonth: string,
+    categoryId: string,
+  ): Observable<void>;
 
   public abstract listAccounts(): Observable<Account[]>;
 

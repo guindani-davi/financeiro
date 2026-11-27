@@ -1,6 +1,10 @@
 import { inject, Injectable } from '@angular/core';
 import type {
   Account,
+  BudgetMonth,
+  SaveBudgetLineBody,
+  SaveBudgetOverrideBody,
+  SetBudgetModeBody,
   Category,
   Commitment,
   CommitmentOccurrence,
@@ -72,6 +76,33 @@ export class PlanningHttpApi extends IPlanningApi {
 
   public dismissSuggestion(body: DismissOccurrenceSuggestionBody): Observable<void> {
     return this.api.postWithoutContent('/commitment-occurrences/suggestions/dismiss', body);
+  }
+
+  public getBudget(referenceMonth: string): Observable<BudgetMonth> {
+    return this.api.get<BudgetMonth>(`/budget/months/${referenceMonth}`);
+  }
+
+  public setBudgetMode(referenceMonth: string, body: SetBudgetModeBody): Observable<void> {
+    return this.api.putWithoutContent(`/budget/months/${referenceMonth}/mode`, body);
+  }
+
+  public saveBudgetLine(body: SaveBudgetLineBody): Observable<void> {
+    return this.api.postWithoutContent('/budget/lines', body);
+  }
+
+  public saveBudgetOverride(
+    referenceMonth: string,
+    categoryId: string,
+    body: SaveBudgetOverrideBody,
+  ): Observable<void> {
+    return this.api.putWithoutContent(
+      `/budget/months/${referenceMonth}/overrides/${categoryId}`,
+      body,
+    );
+  }
+
+  public deleteBudgetOverride(referenceMonth: string, categoryId: string): Observable<void> {
+    return this.api.delete(`/budget/months/${referenceMonth}/overrides/${categoryId}`);
   }
 
   public listAccounts(): Observable<Account[]> {

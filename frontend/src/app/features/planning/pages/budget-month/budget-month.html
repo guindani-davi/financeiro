@@ -1,0 +1,234 @@
+<app-planning-nav />
+<h1 class="text-xl font-semibold">Orçamento</h1>
+
+<div class="mt-4 flex items-center justify-between gap-2">
+  <button class="btn-ghost" type="button" aria-label="Mês anterior" (click)="store.changeMonth(-1)">
+    ←
+  </button>
+  <span class="font-medium first-letter:uppercase">{{ store.month().format() }}</span>
+  <button class="btn-ghost" type="button" aria-label="Próximo mês" (click)="store.changeMonth(1)">
+    →
+  </button>
+</div>
+
+@if (error(); as message) {
+  <p class="alert-error mt-4" role="alert">{{ message }}</p>
+}
+
+@if (store.error(); as loadError) {
+  <p class="alert-error mt-4" role="alert">{{ errorMessageOf(loadError) }}</p>
+} @else if (store.budget(); as data) {
+  <div class="mt-4 flex flex-wrap items-center gap-2" role="group" aria-label="Modo do mês">
+    <button
+      type="button"
+      [attr.aria-pressed]="data.mode === Mode.NORMAL"
+      [class]="data.mode === Mode.NORMAL ? 'btn-secondary' : 'btn-ghost'"
+      [disabled]="busy()"
+      (click)="setMode(Mode.NORMAL)"
+    >
+      Normal
+    </button>
+    <button
+      type="button"
+      [attr.aria-pressed]="data.mode === Mode.EMERGENCY"
+      [class]="data.mode === Mode.EMERGENCY ? 'btn-secondary' : 'btn-ghost'"
+      [disabled]="busy()"
+      (click)="setMode(Mode.EMERGENCY)"
+    >
+      Emergência
+    </button>
+    @if (data.mode === Mode.EMERGENCY) {
+      <span class="text-sm text-slate-500">
+        Valem os valores de emergência; contas da casa não essenciais ficam “a cortar”.
+      </span>
+    }
+  </div>
+
+  <dl class="mt-4 grid grid-cols-2 gap-2 text-center sm:grid-cols-4">
+    <div class="card p-3">
+      <dt class="text-xs text-slate-500">Orçado</dt>
+      <dd class="font-semibold tabular-nums">{{ data.totals.budgetedCents | money }}</dd>
+    </div>
+    <div class="card p-3">
+      <dt class="text-xs text-slate-500">Realizado</dt>
+      <dd class="font-semibold tabular-nums">{{ data.totals.realizedCents | money }}</dd>
+    </div>
+    <div class="card p-3">
+      <dt class="text-xs text-slate-500">A pagar</dt>
+      <dd class="font-semibold tabular-nums">{{ data.totals.pendingCents | money }}</dd>
+    </div>
+    <div class="card p-3">
+      <dt class="text-xs text-slate-500">A classificar</dt>
+      <dd class="font-semibold tabular-nums">{{ data.unclassifiedCents | money }}</dd>
+    </div>
+  </dl>
+
+  <h2 class="mt-6 text-sm font-semibold text-slate-500">Despesas por categoria</h2>
+  <ul class="mt-2 grid gap-3">
+    @for (category of data.categories; track category.categoryId) {
+      <li class="card p-4">
+        <div class="flex flex-wrap items-baseline justify-between gap-2">
+          <span class="font-medium">{{ category.name }}</span>
+          @if (category.balanceCents !== null) {
+            <span class="text-sm tabular-nums" [class.amount-negative]="category.balanceCents < 0">
+              {{ category.balanceCents < 0 ? 'Estourou' : 'Sobra' }}
+              {{
+                (category.balanceCents < 0 ? -category.balanceCents : category.balanceCents) | money
+              }}
+            </span>
+          } @else {
+            <span class="badge-muted">
+              {{ category.isAllowance ? 'vem das mesadas' : 'sem orçamento' }}
+            </span>
+          }
+        </div>
+
+        @if (category.budgetedCents !== null) {
+          <div
+            class="mt-2 flex h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800"
+            aria-hidden="true"
+          >
+            <span
+              [class]="(category.balanceCents ?? 0) < 0 ? 'bg-red-500' : 'bg-brand-600'"
+              [style.width]="bar(category).spent"
+            ></span>
+            <span class="bg-brand-500/40" [style.width]="bar(category).pending"></span>
+          </div>
+        }
+
+        <p class="mt-2 text-sm text-slate-600 dark:text-slate-300">
+          <span class="tabular-nums">{{ category.realizedCents | money }}</span> gasto
+          @if (category.pendingCents > 0) {
+            + <span class="tabular-nums">{{ category.pendingCents | money }}</span> a pagar
+          }
+          @if (category.budgetedCents !== null) {
+            de <span class="tabular-nums">{{ category.budgetedCents | money }}</span>
+            @if (category.source === Source.OVERRIDE) {
+              <span class="badge-muted">ajustado neste mês</span>
+            }
+          }
+        </p>
+        @if (category.cutCents > 0) {
+          <p class="text-sm text-slate-500">
+            A cortar: <span class="tabular-nums">{{ category.cutCents | money }}</span> em contas
+            não essenciais
+          </p>
+        }
+        @if (category.pendingToInformCount > 0) {
+          <p class="text-sm text-slate-500">
+            {{ category.pendingToInformCount }}
+            {{ category.pendingToInformCount === 1 ? 'conta' : 'contas' }} a informar (<a
+              class="link"
+              routerLink="/planning/commitments"
+              >Contas da casa</a
+            >)
+          </p>
+        }
+
+        @if (category.subcategories.length > 0) {
+          <details class="mt-2 text-sm">
+            <summary class="cursor-pointer text-slate-500">Por subcategoria</summary>
+            <ul class="mt-1 grid gap-1">
+              @for (sub of category.subcategories; track sub.name) {
+                <li class="flex justify-between gap-2">
+                  <span>{{ sub.name }}</span>
+                  <span class="tabular-nums">{{ sub.realizedCents | money }}</span>
+                </li>
+              }
+            </ul>
+          </details>
+        }
+
+        @if (!category.isAllowance) {
+          @if (isEditing(category); as edit) {
+            <form
+              class="mt-3 grid gap-3 border-t border-slate-200 pt-3 sm:grid-cols-2 dark:border-slate-800"
+              (submit)="$event.preventDefault(); save()"
+            >
+              <div>
+                <span class="field-label">Valor</span>
+                <app-money-input
+                  ariaLabel="Valor"
+                  [value]="edit.amountCents"
+                  (valueChange)="update({ amountCents: $event })"
+                />
+              </div>
+              <div>
+                <span class="field-label">Em emergência</span>
+                <app-money-input
+                  ariaLabel="Valor em emergência"
+                  [value]="edit.emergencyAmountCents"
+                  (valueChange)="update({ emergencyAmountCents: $event })"
+                />
+              </div>
+              <fieldset class="text-sm sm:col-span-2">
+                <legend class="sr-only">Vale para</legend>
+                <label class="mr-4 inline-flex items-center gap-2">
+                  <input
+                    type="radio"
+                    name="scope"
+                    [checked]="edit.scope === 'from'"
+                    (change)="update({ scope: 'from' })"
+                  />
+                  A partir deste mês
+                </label>
+                <label class="inline-flex items-center gap-2">
+                  <input
+                    type="radio"
+                    name="scope"
+                    [checked]="edit.scope === 'month'"
+                    (change)="update({ scope: 'month' })"
+                  />
+                  Só neste mês
+                </label>
+              </fieldset>
+              <div class="flex flex-wrap gap-2 sm:col-span-2">
+                <button class="btn-secondary" type="submit" [disabled]="busy()">Salvar</button>
+                <button class="btn-ghost" type="button" (click)="editing.set(null)">
+                  Cancelar
+                </button>
+              </div>
+            </form>
+          } @else {
+            <div class="mt-2 flex flex-wrap gap-2">
+              <button class="btn-ghost" type="button" [disabled]="busy()" (click)="edit(category)">
+                {{ category.budgetedCents === null ? 'Definir orçamento' : 'Editar' }}
+              </button>
+              @if (category.source === Source.OVERRIDE) {
+                <button
+                  class="btn-ghost"
+                  type="button"
+                  [disabled]="busy()"
+                  (click)="undoOverride(category)"
+                >
+                  Desfazer ajuste
+                </button>
+              }
+              @if (category.source === Source.LINE) {
+                <button class="btn-ghost" type="button" [disabled]="busy()" (click)="end(category)">
+                  Tirar orçamento
+                </button>
+              }
+            </div>
+          }
+        }
+      </li>
+    }
+  </ul>
+
+  @if (data.incomes.length > 0) {
+    <h2 class="mt-6 text-sm font-semibold text-slate-500">Receitas: previstas × recebidas</h2>
+    <ul class="card mt-2 divide-y divide-slate-200 dark:divide-slate-800">
+      @for (income of data.incomes; track income.categoryId) {
+        <li class="flex flex-wrap items-baseline justify-between gap-2 px-4 py-3 text-sm">
+          <span>{{ income.name }}</span>
+          <span class="tabular-nums">
+            {{ income.receivedCents | money }} de {{ income.expectedCents | money }}
+          </span>
+        </li>
+      }
+    </ul>
+  }
+} @else if (store.isLoading()) {
+  <p class="mt-6 text-sm text-slate-500">Carregando…</p>
+}

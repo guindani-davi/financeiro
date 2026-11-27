@@ -159,3 +159,19 @@ export type {
   UpdateCommitmentBody,
   UpdateOccurrenceBody,
 } from './commitments/dtos/commitment.dto.js';
+
+export { BudgetMode, BudgetSource } from './budget/models/budget.model.js';
+export type {
+  BudgetCategoryMonth,
+  BudgetIncomeMonth,
+  BudgetLine,
+  BudgetMonth,
+  BudgetSubcategoryRealized,
+  BudgetTotals,
+  UpcomingBill,
+} from './budget/models/budget.model.js';
+export type {
+  SaveBudgetLineBody,
+  SaveBudgetOverrideBody,
+  SetBudgetModeBody,
+} from './budget/dtos/budget.dto.js';
