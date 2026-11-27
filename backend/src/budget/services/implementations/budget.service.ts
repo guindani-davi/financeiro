@@ -1,5 +1,8 @@
 import type {
+  AllowanceSummary,
+  AllowanceVersion,
   BudgetLine,
+  SaveAllowanceBody,
   BudgetMonth,
   SaveBudgetLineBody,
   SaveBudgetOverrideBody,
@@ -9,10 +12,12 @@ import { Injectable } from '@nestjs/common';
 import type { RequestContext } from '../../../auth/models/request-context.js';
 import { ICategoriesService } from '../../../categories/services/i.categories.service.js';
 import { IClock } from '../../../clock/i.clock.js';
+import { EntityNotFoundException } from '../../../common/exceptions/domain/implementations/entity-not-found/entity-not-found.exception.js';
 import { ValidationFailedException } from '../../../common/exceptions/domain/implementations/validation-failed/validation-failed.exception.js';
 import { addDaysTo, todayInSaoPaulo } from '../../../commitments/policies/months.js';
 import { IIdGenerator } from '../../../ids/i.id-generator.js';
 import { IUsersService } from '../../../users/services/i.users.service.js';
+import { allowanceSummary, monthlyAllowance } from '../../policies/allowances.js';
 import { budgetMonth } from '../../policies/budget-month.js';
 import { IBudgetRepository } from '../../repositories/i.budget.repository.js';
 import { IBudgetService, type PlanningSummary } from '../i.budget.service.js';
@@ -44,7 +49,7 @@ export class BudgetService extends IBudgetService {
   }
 
   public async getMonth(referenceMonth: string, context: RequestContext): Promise<BudgetMonth> {
-    const [mode, lines, overrides, totals, unclassified, occurrences, categories, users] =
+    const [mode, lines, overrides, totals, unclassified, occurrences, categories, users, versions] =
       await Promise.all([
         this.repository.mode(referenceMonth),
         this.repository.lines(),
@@ -54,6 +59,7 @@ export class BudgetService extends IBudgetService {
         this.repository.occurrences(referenceMonth, this.audit(context)),
         this.categoriesService.listTree(),
         this.usersService.listActiveSafe(),
+        this.repository.allowances(),
       ]);
     const nameOf = (userId: string) => users.find((user) => user.id === userId)?.name ?? 'Outro';
     return budgetMonth({
@@ -67,6 +73,60 @@ export class BudgetService extends IBudgetService {
       unclassifiedExpenseCents: unclassified,
       occurrences,
       privateLabel: (ownerId) => `Mesada — ${nameOf(ownerId)}`,
+      allowanceBudget: {
+        amountCents: users.reduce(
+          (sum, user) => sum + monthlyAllowance(versions, user.id, referenceMonth, false),
+          0,
+        ),
+        emergencyAmountCents: users.reduce(
+          (sum, user) => sum + monthlyAllowance(versions, user.id, referenceMonth, true),
+          0,
+        ),
+      },
+    });
+  }
+
+  public allowances(): Promise<AllowanceVersion[]> {
+    return this.repository.allowances();
+  }
+
+  public async saveAllowance(body: SaveAllowanceBody, context: RequestContext): Promise<void> {
+    if (!(await this.usersService.findActiveById(body.userId))) {
+      throw new EntityNotFoundException('a pessoa');
+    }
+    await this.repository.saveAllowance(
+      this.idGenerator.generate(),
+      {
+        userId: body.userId,
+        kind: body.kind,
+        validFrom: body.validFrom,
+        amountCents: body.amountCents,
+      },
+      this.audit(context),
+    );
+  }
+
+  public async allowanceSummary(
+    referenceMonth: string,
+    context: RequestContext,
+  ): Promise<AllowanceSummary> {
+    const [versions, users] = await Promise.all([
+      this.repository.allowances(),
+      this.usersService.listActiveSafe(),
+    ]);
+    const first = versions.map((version) => version.validFrom).sort()[0] ?? referenceMonth;
+    const from = first < referenceMonth ? first : referenceMonth;
+    const [spending, emergencyMonths] = await Promise.all([
+      this.repository.allowanceSpending(from, referenceMonth),
+      this.repository.emergencyMonths(from, referenceMonth),
+    ]);
+    return allowanceSummary({
+      referenceMonth,
+      viewerId: context.userId,
+      people: users.map((user) => ({ id: user.id, name: user.name })),
+      versions,
+      spending,
+      emergencyMonths,
     });
   }
 

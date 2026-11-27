@@ -1,7 +1,7 @@
 import { Component } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 
-/** Abas de Planejamento (fase 3). A Mesada entra no próximo PR. */
+/** Abas de Planejamento (fase 3). */
 @Component({
   selector: 'app-planning-nav',
   imports: [RouterLink, RouterLinkActive],
@@ -26,5 +26,6 @@ export class PlanningNav {
   protected readonly items = [
     { path: '/planning/commitments', label: 'Contas da casa' },
     { path: '/planning/budget', label: 'Orçamento' },
+    { path: '/planning/allowance', label: 'Mesada' },
   ];
 }

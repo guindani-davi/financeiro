@@ -71,6 +71,19 @@ Em **Planejamento › Orçamento**, por mês e **por categoria de despesa**:
 
 O botão **Emergência** troca o modo do mês (qualquer um dos dois, fica no log): valem os valores de emergência e as contas da casa **não essenciais** saem do "a pagar" e aparecem como "a cortar".
 
+## Mesada
+
+Em **Planejamento › Mesada**, mês a mês:
+
+- **A sua mesada**: o valor do mês (básica + extra), quanto você gastou (por subcategoria), quanto falta ou quanto estourou, e o **acumulado**.
+- **A do outro**: só o total gasto contra o valor e o acumulado (a privacidade da mesada).
+- **Gasto da mesada** = lançamentos nas subcategorias privadas (Mesada básica, Mesada extra), nas contas da própria pessoa, pela competência.
+- **Sobra do mês** = mesada − gasto; se estourou, a sobra é zero. O **acumulado** soma as sobras desde o primeiro mês com mesada (o estouro não desconta).
+- **Alterar valores**: qualquer um dos dois altera a mesada básica e a extra de qualquer um, a partir de um mês (fica no log). Os meses anteriores não mudam.
+- No **modo Emergência**, vale só a básica.
+- No **Orçamento**, a categoria Mesada orça a soma das mesadas dos dois.
+- Destinar a sobra a uma reserva chega na fase 5, com as reservas.
+
 ## Início
 
 O Início mostra o resumo do orçamento (nas categorias com orçamento: gasto + a pagar de quanto foi orçado) e as **contas a vencer** nos próximos 7 dias, inclusive as atrasadas.

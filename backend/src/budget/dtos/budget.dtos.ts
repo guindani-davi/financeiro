@@ -1,5 +1,7 @@
 import {
+  AllowanceKind,
   BudgetMode,
+  type SaveAllowanceBody,
   type SaveBudgetLineBody,
   type SaveBudgetOverrideBody,
   type SetBudgetModeBody,
@@ -53,6 +55,29 @@ export class SaveBudgetOverrideBodyDTO implements SaveBudgetOverrideBody {
   @Min(0)
   @Max(MAX_CENTS)
   public emergencyAmountCents!: number;
+}
+
+export class AllowanceSummaryQueryDTO {
+  @Matches(FIRST_OF_MONTH, { message: `referenceMonth ${MONTH_MESSAGE}` })
+  @IsISO8601({ strict: true })
+  public referenceMonth!: string;
+}
+
+export class SaveAllowanceBodyDTO implements SaveAllowanceBody {
+  @IsUUID('all')
+  public userId!: string;
+
+  @IsEnum(AllowanceKind)
+  public kind!: AllowanceKind;
+
+  @Matches(FIRST_OF_MONTH, { message: `validFrom ${MONTH_MESSAGE}` })
+  @IsISO8601({ strict: true })
+  public validFrom!: string;
+
+  @IsInt()
+  @Min(0)
+  @Max(MAX_CENTS)
+  public amountCents!: number;
 }
 
 export class SetBudgetModeBodyDTO implements SetBudgetModeBody {

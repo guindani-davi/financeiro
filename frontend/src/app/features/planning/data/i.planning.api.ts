@@ -1,5 +1,7 @@
 import type {
   Account,
+  AllowanceSummary,
+  SaveAllowanceBody,
   BudgetMonth,
   SaveBudgetLineBody,
   SaveBudgetOverrideBody,
@@ -66,6 +68,11 @@ export abstract class IPlanningApi {
     referenceMonth: string,
     categoryId: string,
   ): Observable<void>;
+
+  /** Mesada de cada um no mês (UC-36). */
+  public abstract getAllowanceSummary(referenceMonth: string): Observable<AllowanceSummary>;
+
+  public abstract saveAllowance(body: SaveAllowanceBody): Observable<void>;
 
   public abstract listAccounts(): Observable<Account[]>;
 

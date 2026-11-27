@@ -118,6 +118,7 @@ const input = (overrides: Partial<BudgetMonthInput> = {}): BudgetMonthInput => (
     },
   ],
   privateLabel: (ownerId) => `Mesada — ${ownerId}`,
+  allowanceBudget: null,
   ...overrides,
 });
 
@@ -216,5 +217,23 @@ describe('budgetMonth', () => {
       budgetedCents: null,
       balanceCents: null,
     });
+  });
+
+  it('mesada: o orçado vem da soma das mesadas', () => {
+    const allowance = budgetMonth(
+      input({ allowanceBudget: { amountCents: 120_000, emergencyAmountCents: 90_000 } }),
+    ).categories.find((item) => item.categoryId === 'cat-allow')!;
+    expect(allowance).toMatchObject({
+      source: BudgetSource.ALLOWANCES,
+      budgetedCents: 120_000,
+      balanceCents: 120_000 - 7_000,
+    });
+    const emergency = budgetMonth(
+      input({
+        mode: BudgetMode.EMERGENCY,
+        allowanceBudget: { amountCents: 120_000, emergencyAmountCents: 90_000 },
+      }),
+    ).categories.find((item) => item.categoryId === 'cat-allow')!;
+    expect(emergency.budgetedCents).toBe(90_000);
   });
 });

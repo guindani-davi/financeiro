@@ -139,7 +139,11 @@
           </details>
         }
 
-        @if (!category.isAllowance) {
+        @if (category.isAllowance) {
+          <a class="btn-ghost mt-2 inline-flex" routerLink="/planning/allowance">
+            Valores na Mesada
+          </a>
+        } @else {
           @if (isEditing(category); as edit) {
             <form
               class="mt-3 grid gap-3 border-t border-slate-200 pt-3 sm:grid-cols-2 dark:border-slate-800"

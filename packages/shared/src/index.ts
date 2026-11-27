@@ -175,3 +175,13 @@ export type {
   SaveBudgetOverrideBody,
   SetBudgetModeBody,
 } from './budget/dtos/budget.dto.js';
+
+export { AllowanceKind } from './allowances/models/allowance.model.js';
+export type {
+  AllowanceMonth,
+  AllowanceSpending,
+  AllowanceSummary,
+  AllowanceVersion,
+  PersonAllowance,
+} from './allowances/models/allowance.model.js';
+export type { SaveAllowanceBody } from './allowances/dtos/allowance.dto.js';
