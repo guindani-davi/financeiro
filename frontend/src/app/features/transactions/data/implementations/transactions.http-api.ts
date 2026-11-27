@@ -1,6 +1,12 @@
 import { HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import type {
+  OpenShare,
+  RefundDetail,
+  RefundPurchaseItem,
+  RefundSuggestion,
+  RefundSuggestionBody,
+  SaveRefundLinksBody,
   AcceptMatchBody,
   DismissOccurrenceSuggestionBody,
   OccurrenceSuggestion,
@@ -186,4 +192,50 @@ export class TransactionsHttpApi extends ITransactionsApi {
       .get<SafeUser[]>('/users')
       .pipe(map((users) => users.map(TransactionsMapper.toUser)));
   }
+
+  public getRefund(id: Transaction['id']): Observable<RefundDetail> {
+    return this.api.get<RefundDetail>(`/refunds/${id}`).pipe(map(toRefundDetail));
+  }
+
+  public saveRefundLinks(
+    id: Transaction['id'],
+    body: SaveRefundLinksBody,
+  ): Observable<RefundDetail> {
+    return this.api.put<RefundDetail>(`/refunds/${id}/links`, body).pipe(map(toRefundDetail));
+  }
+
+  public listOpenShares(personId: string): Observable<OpenShare[]> {
+    return this.api.get<OpenShare[]>(
+      `/refunds/open-shares?personId=${encodeURIComponent(personId)}`,
+    );
+  }
+
+  public listRefundPurchaseItems(id: Transaction['id']): Observable<RefundPurchaseItem[]> {
+    return this.api.get<RefundPurchaseItem[]>(`/refunds/${id}/purchase-items`);
+  }
+
+  public listRefundSuggestions(): Observable<RefundSuggestion[]> {
+    return this.api.get<RefundSuggestion[]>('/refunds/suggestions').pipe(
+      map((suggestions) =>
+        suggestions.map((suggestion) => ({
+          ...suggestion,
+          refund: TransactionsMapper.toTransaction(suggestion.refund),
+        })),
+      ),
+    );
+  }
+
+  public acceptRefundSuggestion(body: RefundSuggestionBody): Observable<RefundDetail> {
+    return this.api
+      .post<RefundDetail>('/refunds/suggestions/accept', body)
+      .pipe(map(toRefundDetail));
+  }
+
+  public dismissRefundSuggestion(body: RefundSuggestionBody): Observable<void> {
+    return this.api.postWithoutContent('/refunds/suggestions/dismiss', body);
+  }
+}
+
+function toRefundDetail(detail: RefundDetail): RefundDetail {
+  return { ...detail, transaction: TransactionsMapper.toTransaction(detail.transaction) };
 }

@@ -32,6 +32,11 @@ export const TRANSACTIONS_ROUTES: Routes = [
           import('./pages/transaction-review/transaction-review').then((m) => m.TransactionReview),
       },
       {
+        path: ':transactionId/refund',
+        title: 'Distribuir reembolso · Financeiro',
+        loadComponent: () => import('./pages/refund-links/refund-links').then((m) => m.RefundLinks),
+      },
+      {
         path: 'transfers/new',
         title: 'Nova transferência · Financeiro',
         loadComponent: () =>

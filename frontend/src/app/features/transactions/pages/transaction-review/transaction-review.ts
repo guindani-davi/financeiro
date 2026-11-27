@@ -23,6 +23,8 @@ import { TransactionAttachments } from '../transaction-form/transaction-attachme
 
 interface ItemRow {
   readonly key: number;
+  /** Item que já existe: mantém o id e os reembolsos vinculados a ele. */
+  readonly id?: string;
   readonly subcategoryId: string;
   readonly amountCents: number | null;
   readonly notes: string;
@@ -63,13 +65,14 @@ export class TransactionReview {
   protected readonly items = signal<ItemRow[]>([]);
   private nextKey = 1;
 
-  /** Despesa só para saídas, receita só para entradas; os outros tipos servem aos dois. */
+  /** Despesa só para saídas, receita e reembolso só para entradas; os outros servem aos dois. */
   protected readonly typeOptions = computed(() => {
     const amount = this.original()?.amountCents ?? 0;
     return REVIEW_TRANSACTION_TYPES.filter(
       (type) =>
         (type !== TransactionType.EXPENSE || amount < 0) &&
-        (type !== TransactionType.INCOME || amount > 0),
+        (type !== TransactionType.INCOME || amount > 0) &&
+        (type !== TransactionType.REFUND || amount > 0),
     );
   });
 
@@ -207,6 +210,7 @@ export class TransactionReview {
         description,
         items: this.takesItems()
           ? this.items().map((item) => ({
+              ...(item.id && { id: item.id }),
               subcategoryId: item.subcategoryId,
               amountCents: item.amountCents ?? 0,
               notes: item.notes.trim() || null,
@@ -215,8 +219,13 @@ export class TransactionReview {
           : [],
         updatedAt: original.updatedAt,
       });
+      // Reembolso: em seguida, para onde vai o valor (UC-42).
       await this.router.navigateByUrl(
-        original.reviewStatus === ReviewStatus.PENDING ? '/transactions/inbox' : '/transactions',
+        this.type() === TransactionType.REFUND
+          ? `/transactions/${original.id}/refund`
+          : original.reviewStatus === ReviewStatus.PENDING
+            ? '/transactions/inbox'
+            : '/transactions',
       );
     } catch (error) {
       this.serverError.set(errorMessageOf(error));
@@ -243,6 +252,7 @@ export class TransactionReview {
         transaction.items.length > 0
           ? transaction.items.map((item) => ({
               key: this.nextKey++,
+              id: item.id,
               subcategoryId: item.subcategoryId,
               amountCents: item.amountCents,
               notes: item.notes ?? '',

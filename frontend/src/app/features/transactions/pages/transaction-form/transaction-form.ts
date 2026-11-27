@@ -22,6 +22,7 @@ import {
   formToBody,
   type ItemRow,
   itemsProblem,
+  takesItems,
   type TransactionFormModel,
   transactionToForm,
 } from '../../forms/transaction.form';
@@ -62,6 +63,7 @@ export class TransactionForm {
       value: TransactionType.ADJUSTMENT,
       label: TRANSACTION_TYPE_LABELS[TransactionType.ADJUSTMENT],
     },
+    { value: TransactionType.REFUND, label: TRANSACTION_TYPE_LABELS[TransactionType.REFUND] },
   ];
   protected readonly directions = AdjustmentDirection;
 
@@ -82,6 +84,10 @@ export class TransactionForm {
   protected readonly isEdit = computed(() => this.transactionId() !== undefined);
   protected readonly isAdjustment = computed(
     () => this.model().type === TransactionType.ADJUSTMENT,
+  );
+  protected readonly hasItems = computed(() => takesItems(this.model().type));
+  protected readonly isSavedRefund = computed(
+    () => this.original()?.type === TransactionType.REFUND,
   );
 
   /** Transferências e lançamentos de contas de outro dono abrem só para leitura. */
@@ -113,7 +119,7 @@ export class TransactionForm {
 
   protected readonly subcategoryOptions = computed(() => {
     const type = this.model().type;
-    if (type === TransactionType.ADJUSTMENT) return [];
+    if (type !== TransactionType.EXPENSE && type !== TransactionType.INCOME) return [];
     const account = this.store.account(this.model().accountId);
     const keep = this.original()?.items.map((item) => item.subcategoryId) ?? [];
     return this.store.subcategoryOptions(
@@ -225,6 +231,7 @@ export class TransactionForm {
       this.items.set(
         transaction.items.map((item) => ({
           key: this.nextKey++,
+          id: item.id,
           subcategoryId: item.subcategoryId,
           amountCents: item.amountCents,
           notes: item.notes ?? '',

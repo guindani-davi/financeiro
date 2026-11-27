@@ -205,3 +205,15 @@ export {
 export type { Person } from './people/models/person.model.js';
 export type { CreatePersonBody, UpdatePersonBody } from './people/dtos/person.dto.js';
 export type { SplitShare } from './transactions/models/transaction.model.js';
+
+export { RefundLinkKind, RefundSuggestionKind } from './refunds/models/refund.model.js';
+export type {
+  OpenShare,
+  RefundDetail,
+  RefundLink,
+  RefundLinkBody,
+  RefundPurchaseItem,
+  RefundSuggestion,
+} from './refunds/models/refund.model.js';
+export { REFUND_LINKS_MAX } from './refunds/dtos/refund.dto.js';
+export type { RefundSuggestionBody, SaveRefundLinksBody } from './refunds/dtos/refund.dto.js';

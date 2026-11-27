@@ -46,6 +46,7 @@ const MANUAL_TYPES: ManualTransactionType[] = [
   TransactionType.EXPENSE,
   TransactionType.INCOME,
   TransactionType.ADJUSTMENT,
+  TransactionType.REFUND,
 ];
 
 const trim = ({ value }: { value: unknown }): unknown =>
@@ -62,6 +63,10 @@ export class SplitShareBodyDTO implements SplitShare {
 }
 
 export class TransactionItemBodyDTO implements TransactionItemBody {
+  @IsOptional()
+  @IsUUID('all')
+  public id?: TransactionItemBody['id'];
+
   @IsUUID('all')
   public subcategoryId!: TransactionItemBody['subcategoryId'];
 

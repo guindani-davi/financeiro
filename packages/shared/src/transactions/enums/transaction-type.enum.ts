@@ -13,9 +13,15 @@ export enum TransactionType {
   REFUND = 'refund',
 }
 
-/** Tipos lançados pelo formulário de transação (a transferência tem o seu, na fase 1, PR 5). */
+/**
+ * Tipos lançados pelo formulário de transação (a transferência tem o seu, na fase 1, PR 5). O
+ * reembolso (UC-42) entra na conta e não tem itens: os vínculos dizem para onde vai.
+ */
 export type ManualTransactionType =
-  TransactionType.EXPENSE | TransactionType.INCOME | TransactionType.ADJUSTMENT;
+  | TransactionType.EXPENSE
+  | TransactionType.INCOME
+  | TransactionType.ADJUSTMENT
+  | TransactionType.REFUND;
 
 /** Tipos que uma transação importada pode receber na revisão (UC-23). */
 export type ReviewTransactionType = Exclude<

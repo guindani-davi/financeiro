@@ -118,7 +118,7 @@
         </div>
       </div>
 
-      @if (!isAdjustment()) {
+      @if (hasItems()) {
         <section aria-labelledby="items-title">
           <div class="flex items-baseline justify-between">
             <h2 id="items-title" class="field-label mb-0">Itens</h2>
@@ -224,6 +224,15 @@
       </div>
     }
   </form>
+
+  @if (isSavedRefund() && original(); as transaction) {
+    <a
+      class="btn-secondary mt-4 sm:w-auto"
+      [routerLink]="['/transactions', transaction.id, 'refund']"
+    >
+      Distribuir o reembolso
+    </a>
+  }
 
   @if (original(); as transaction) {
     <app-transaction-attachments

@@ -1,4 +1,11 @@
 import {
+  type OpenShare,
+  type RefundDetail,
+  type RefundLink,
+  type RefundPurchaseItem,
+  type RefundSuggestion,
+  type RefundSuggestionBody,
+  type SaveRefundLinksBody,
   type Person,
   Account,
   type AcceptMatchBody,
@@ -330,5 +337,62 @@ export class FakeTransactionsApi extends ITransactionsApi {
       ),
       AT,
     );
+  }
+
+  public refundLinks = new Map<string, RefundLink[]>();
+  public openShares: OpenShare[] = [];
+  public purchaseItems: RefundPurchaseItem[] = [];
+  public refundSuggestions: RefundSuggestion[] = [];
+  public savedRefundLinks: { id: string; body: SaveRefundLinksBody }[] = [];
+  public acceptedRefundSuggestions: RefundSuggestionBody[] = [];
+  public dismissedRefundSuggestions: RefundSuggestionBody[] = [];
+
+  public getRefund(id: string): Observable<RefundDetail> {
+    return of(this.refundDetail(id));
+  }
+
+  public saveRefundLinks(id: string, body: SaveRefundLinksBody): Observable<RefundDetail> {
+    this.savedRefundLinks.push({ id, body });
+    this.refundLinks.set(
+      id,
+      body.links.map((link, index) => ({ ...link, id: `link-${index}`, label: link.kind })),
+    );
+    return of(this.refundDetail(id));
+  }
+
+  public listOpenShares(personId: string): Observable<OpenShare[]> {
+    return of(this.openShares.filter((share) => share.personId === personId));
+  }
+
+  public listRefundPurchaseItems(): Observable<RefundPurchaseItem[]> {
+    return of([...this.purchaseItems]);
+  }
+
+  public listRefundSuggestions(): Observable<RefundSuggestion[]> {
+    return of([...this.refundSuggestions]);
+  }
+
+  public acceptRefundSuggestion(body: RefundSuggestionBody): Observable<RefundDetail> {
+    this.acceptedRefundSuggestions.push(body);
+    this.refundSuggestions = this.refundSuggestions.filter(
+      (item) => item.refund.id !== body.refundId || item.targetKey !== body.targetKey,
+    );
+    return of(this.refundDetail(body.refundId));
+  }
+
+  public dismissRefundSuggestion(body: RefundSuggestionBody): Observable<void> {
+    this.dismissedRefundSuggestions.push(body);
+    this.refundSuggestions = this.refundSuggestions.filter(
+      (item) => item.refund.id !== body.refundId || item.targetKey !== body.targetKey,
+    );
+    return of(undefined);
+  }
+
+  private refundDetail(id: string): RefundDetail {
+    return {
+      transaction: this.stored.get(id)!,
+      links: this.refundLinks.get(id) ?? [],
+      canEdit: true,
+    };
   }
 }

@@ -1,7 +1,6 @@
 import { BankStatus, ReviewStatus, TransactionSource } from '../enums/transaction-status.enum.js';
 import { TransactionType } from '../enums/transaction-type.enum.js';
 
-/** Parte de uma despesa ou receita, numa subcategoria. */
 /** Parte de uma pessoa num item de despesa (UC-41). */
 export interface SplitShare {
   personId: string;
@@ -9,6 +8,7 @@ export interface SplitShare {
   expectedAmountCents: number;
 }
 
+/** Parte de uma despesa ou receita, numa subcategoria. */
 export class TransactionItem {
   public constructor(
     public readonly id: string,
