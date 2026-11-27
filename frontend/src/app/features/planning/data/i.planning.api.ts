@@ -1,0 +1,46 @@
+import type {
+  Account,
+  Category,
+  Commitment,
+  CommitmentOccurrence,
+  CreateCommitmentBody,
+  ReopenOccurrenceBody,
+  SafeUser,
+  SettleOccurrenceBody,
+  SkipOccurrenceBody,
+  Transaction,
+  UpdateCommitmentBody,
+  UpdateOccurrenceBody,
+} from '@financeiro/shared';
+import type { Observable } from 'rxjs';
+
+/** Rotas de compromissos e ocorrências (fase 3) e os dados de apoio dos formulários. */
+export abstract class IPlanningApi {
+  public abstract listCommitments(): Observable<Commitment[]>;
+
+  public abstract createCommitment(body: CreateCommitmentBody): Observable<Commitment>;
+
+  public abstract updateCommitment(id: string, body: UpdateCommitmentBody): Observable<Commitment>;
+
+  /** `referenceMonth` = `AAAA-MM-01`. */
+  public abstract listOccurrences(referenceMonth: string): Observable<CommitmentOccurrence[]>;
+
+  public abstract updateOccurrence(
+    id: string,
+    body: UpdateOccurrenceBody,
+  ): Observable<CommitmentOccurrence>;
+
+  public abstract settle(id: string, body: SettleOccurrenceBody): Observable<CommitmentOccurrence>;
+
+  public abstract skip(id: string, body: SkipOccurrenceBody): Observable<CommitmentOccurrence>;
+
+  public abstract reopen(id: string, body: ReopenOccurrenceBody): Observable<CommitmentOccurrence>;
+
+  public abstract candidates(id: string): Observable<Transaction[]>;
+
+  public abstract listAccounts(): Observable<Account[]>;
+
+  public abstract listCategories(): Observable<Category[]>;
+
+  public abstract listUsers(): Observable<SafeUser[]>;
+}

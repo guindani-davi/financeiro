@@ -4,7 +4,7 @@ import { InstitutionsModule } from '../institutions/institutions.module.js';
 import { RulesModule } from '../rules/rules.module.js';
 import { OpenFinanceJobsController } from './controllers/implementations/open-finance-jobs.controller.js';
 import { OpenFinanceController } from './controllers/implementations/open-finance.controller.js';
-import { CronSecretGuard } from './guards/cron-secret.guard.js';
+import { CronSecretGuard } from '../common/guards/cron-secret.guard.js';
 import { IOpenFinanceRepository } from './repositories/i.open-finance.repository.js';
 import { OpenFinanceRepository } from './repositories/implementations/open-finance.repository.js';
 import { IOpenFinanceSyncService } from './services/i.open-finance-sync.service.js';

@@ -603,7 +603,7 @@ As cargas iniciais por migration (instituições e categorias) rodam antes de ex
 | PR | Entrega | Migration |
 |---|---|---|
 | 1 | Este documento, os casos de uso e o diagrama do job diário | — |
-| 2 | Compromissos e ocorrências: cadastro, geração, ligar/pular/informar valor, tela Contas da casa, job diário só com a geração | `create_commitments`: `commitment_amount_type`, `commitment_kind`, `payment_method`, `occurrence_status`, `commitments`, `commitment_amounts`, `commitment_occurrences`, `ensure_commitment_occurrences()`, `settle_occurrence()` |
+| 2 | Compromissos e ocorrências: cadastro, geração, ligar/pular/informar valor, tela Contas da casa, job diário só com a geração | `create_commitments`: `commitment_recurrence`, `commitment_amount_type`, `payment_method`, `occurrence_status` (o tipo usa `category_kind`), `commitments`, `commitment_amounts`, `commitment_occurrences`, triggers de integridade (17.3), `ensure_commitment_occurrences()` |
 | 3 | Sugestões de vínculo, ação "ligar ao compromisso" nas regras, valor estimado pela média | `create_occurrence_suggestions`: `occurrence_dismissals`, `find_occurrence_suggestions()`; `rules.action_commitment_id`; o upsert do Open Finance liga pela regra; `accept_match` passa o vínculo para a importada |
 | 4 | Orçamento, modo Emergência, previsto x realizado e o resumo no painel | `create_budget`: `budget_mode`, `budget_lines`, `budget_month_overrides`, `budget_months`, `get_budget_month()` |
 | 5 | Mesadas, tela Mesada e a mesada no orçamento | `create_allowances`: `allowance_kind`, `allowances`, `get_allowance_summary()`; `get_budget_month()` passa a somar as mesadas |
@@ -631,7 +631,9 @@ Todas com as colunas de auditoria, RLS sem políticas e o trigger de log (6), ex
 
 ### 17.3 Integridade
 
-- **Ocorrência ligada** (trigger de restrição adiado, como os da 14.4): a transação existe, não está arquivada nem `canceled`, tem a direção do compromisso (saída para despesa, entrada para receita) e não é só de itens privados.
+- **Ocorrência ligada** (trigger de restrição adiado, como os da 14.4): a transação existe, não está arquivada nem `canceled`, é despesa (num compromisso de despesa) ou receita (num de receita), com o sinal certo, e não é só de itens privados. Ajuste e transferência não pagam conta.
+- **Subcategoria do compromisso**: do mesmo tipo e não privada (trigger `before`); e a subcategoria de um compromisso ativo não pode virar privada.
+- **Geração pelo job**: sem usuário na requisição, as ocorrências ficam em nome de quem alterou o compromisso por último (`updated_by`), porque as colunas de auditoria exigem um usuário.
 - **Transação que sai de cena**: ao arquivar ou cancelar uma transação ligada, a ocorrência volta a `expected` (trigger em `transactions`). No `accept_match` de lançamento repetido, o vínculo passa para a importada antes de arquivar o manual.
 - **Privacidade**: o compromisso não aceita subcategoria privada, então nenhuma ocorrência revela mesada. A ocorrência mostra a transação ligada pelo mesmo caminho de leitura das transações (UC-17).
 
@@ -639,8 +641,8 @@ Todas com as colunas de auditoria, RLS sem políticas e o trigger de log (6), ex
 
 | Função | Faz |
 |---|---|
-| `ensure_commitment_occurrences(p_from_month, p_to_month, p_today, p_audit)` | Cria as ocorrências que faltam dos compromissos ativos no intervalo, com vencimento e valor previsto (`fixed`: versão vigente; `estimated`: média das 3 últimas pagas, senão a versão; `monthly_input`: null). Também atualiza o previsto das ainda `expected` quando a versão vigente mudou. Devolve quantas criou |
-| `settle_occurrence(p_id, p_transaction_id, p_expected_updated_at, p_audit)` | Liga (ou, com null, desfaz) com optimistic locking; `false` se mudou |
+| `ensure_commitment_occurrences(p_from_month, p_to_month, p_today, p_audit)` | Cria as ocorrências que faltam dos compromissos ativos no intervalo, com vencimento e valor previsto (`fixed`: versão vigente; `estimated`: média das 3 últimas pagas, senão a versão (a média entra no PR 3; no PR 2, a versão); `monthly_input`: null; o previsto digitado numa ocorrência, `is_amount_manual`, não é sobrescrito). Também atualiza o previsto das ainda `expected` quando a versão vigente mudou. Devolve quantas criou |
+| Ligar, pular, desfazer e informar o previsto | `update` simples com `updated_at` esperado (optimistic locking), sem função: o trigger adiado da 17.3 confere a transação ligada e o único em `transaction_id` impede pagar duas ocorrências com ela |
 | `find_occurrence_suggestions(p_viewer)` | Pares ocorrência prevista × transação visível para quem vê, pelos critérios do UC-32, menos os ignorados por ela |
 | `get_budget_month(p_viewer, p_reference_month)` | Por categoria de despesa: orçado (conforme o modo, com ajuste do mês; na mesada, a soma das mesadas), realizado (itens com competência no mês; ignora arquivadas e `canceled`), a pagar (ocorrências `expected` e, no modo Emergência, só essenciais). Mais o "a classificar" e as receitas previstas x recebidas. A mesada vem só em totais por pessoa |
 | `get_allowance_summary(p_viewer, p_user_id, p_until_month)` | Por mês, desde a primeira mesada: valor (básica + extra; só básica em Emergência), gasto, sobra (`greatest(0, valor − gasto)`) e acumulado. Para quem não é o dono, só os totais |

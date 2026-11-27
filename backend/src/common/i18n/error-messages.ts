@@ -75,6 +75,10 @@ export const ERROR_MESSAGES: Readonly<Record<DomainExceptionCode, MessageBuilder
     'Esse vínculo não é possível: a conta precisa ser sua, estar ativa, ser do mesmo tipo e não estar ligada a outra conta do banco.',
   [DomainExceptionCode.ACCOUNT_LINK_OWNER_MISMATCH]: () =>
     'Só dá para vincular contas suas às suas conexões.',
+  [DomainExceptionCode.COMMITMENT_SUBCATEGORY_INVALID]: () =>
+    'O compromisso é do casal: escolha uma subcategoria do mesmo tipo (despesa ou receita) e que não seja privada.',
+  [DomainExceptionCode.OCCURRENCE_TRANSACTION_INVALID]: () =>
+    'Esse lançamento não pode pagar esta conta: ele precisa estar ativo, ser uma saída (ou entrada, numa receita), não ser só de mesada e não estar ligado a outra conta.',
   [DomainExceptionCode.DATABASE_ERROR]: () =>
     'Não foi possível concluir a operação. Tente de novo.',
   [DomainExceptionCode.INTERNAL_ERROR]: () => 'Ocorreu um erro inesperado. Tente de novo.',

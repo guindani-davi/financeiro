@@ -35,6 +35,10 @@
     {
       "path": "/api/jobs/open-finance-sync",
       "schedule": "0 9 * * *"
+    },
+    {
+      "path": "/api/jobs/daily-planning",
+      "schedule": "0 10 * * *"
     }
   ],
   "headers": [

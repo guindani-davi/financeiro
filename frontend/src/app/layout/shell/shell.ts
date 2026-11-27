@@ -46,7 +46,7 @@ import { SessionStore } from '../../core/session/session.store';
     </main>
 
     <nav
-      class="fixed inset-x-0 bottom-0 z-10 grid grid-cols-4 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur sm:hidden dark:border-slate-800 dark:bg-slate-900/95"
+      class="fixed inset-x-0 bottom-0 z-10 grid grid-cols-5 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur sm:hidden dark:border-slate-800 dark:bg-slate-900/95"
       aria-label="Principal"
     >
       @for (item of navigation; track item.path) {
@@ -76,6 +76,7 @@ export class Shell {
       exact: false,
     },
     { path: '/accounts', label: 'Contas', shortLabel: 'Contas', exact: false },
+    { path: '/planning', label: 'Planejamento', shortLabel: 'Plano', exact: false },
     {
       path: '/settings',
       label: 'Configurações',

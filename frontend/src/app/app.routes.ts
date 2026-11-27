@@ -25,6 +25,11 @@ export const routes: Routes = [
         loadChildren: () =>
           import('./features/transactions/transactions.routes').then((m) => m.TRANSACTIONS_ROUTES),
       },
+      {
+        path: 'planning',
+        loadChildren: () =>
+          import('./features/planning/planning.routes').then((m) => m.PLANNING_ROUTES),
+      },
       { path: 'settings', pathMatch: 'full', redirectTo: 'settings/categories' },
       {
         path: 'settings/categories',

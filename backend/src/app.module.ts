@@ -6,6 +6,7 @@ import { AttachmentsModule } from './attachments/attachments.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { CardsModule } from './cards/cards.module.js';
 import { CategoriesModule } from './categories/categories.module.js';
+import { CommitmentsModule } from './commitments/commitments.module.js';
 import { ClockModule } from './clock/clock.module.js';
 import { validateEnvironment } from './common/config/environment-variables.js';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter.js';
@@ -59,6 +60,7 @@ import { UsersModule } from './users/users.module.js';
     MatchesModule,
     RulesModule,
     OpenFinanceModule,
+    CommitmentsModule,
   ],
   providers: [
     { provide: APP_PIPE, useFactory: createValidationPipe },
