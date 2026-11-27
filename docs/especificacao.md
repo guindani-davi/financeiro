@@ -6,6 +6,7 @@
 > - 0.3: decisões da revisão: privacidade da mesada só pelo total mensal, e-mail como canal externo, ambientes local + produção, backups, domínio da Vercel, código e banco em inglês, autenticação no modelo do `base-saas` (2FA adiado), bcrypt + pepper, sem ESLint.
 >
 > - 0.4 (2026-11-26, início da fase 3): orçamento só por categoria, com valor em emergência por linha; sobra da mesada não desconta estouro; os dois alteram as mesadas; vínculo de pagamento com compromisso por sugestão; destinar sobra da mesada passa para a fase 5.
+> - 0.5 (2026-11-27, início da fase 4): Caju manual com lançamento rápido; rateio de compra parcelada vale para todas as parcelas; excedente de reembolso escolhido na hora (crédito da pessoa ou receita); estorno sem pessoa abate o gasto no mês dele.
 >
 > Decisões ainda em aberto aparecem como **⚠️ Pendência** ao longo do texto e estão reunidas na [seção 13](#13-pendências-e-decisões).
 
@@ -245,7 +246,7 @@ Exemplos de receita: salários (estimado), venda de VA (fixo), aulas (fixo, mas 
 - Os gastos no Caju são despesas comuns (ex.: Alimentação › Mercado) na conta Caju.
 - Relatórios de categoria mostram a **composição por tipo de conta**: "Alimentação: R$ 2.300 = Caju R$ 2.000 + bolso R$ 300".
 - O orçamento pode ser analisado sobre o **total** ou sobre o **valor do bolso**.
-- ⚠️ Pendência: verificar se o Caju está disponível pelo Open Finance/Pluggy. Se não estiver: lançamento manual rápido (mobile) ou importação de extrato.
+- Por enquanto **manual**, com lançamento rápido no celular (decidido em 2026-11-27). Se o Caju aparecer no Meu Pluggy, a conta pode ser ligada depois.
 
 ### 5.11 Reembolsos, estornos e cashback
 
@@ -461,8 +462,9 @@ Convenções:
 | `transactions` | account_id, transaction_date, reference_month, amount_cents, type, original_description, description, counterparty (jsonb), source, external_id, bank_status ('pending'/'posted'/'canceled'), review_status, transfer_id, card_bill_id, installment_purchase_id, installment_number, archived_at · `UNIQUE(source, external_id)` |
 | `transaction_items` | transaction_id, subcategory_id, amount_cents, notes |
 | `split_shares` | transaction_item_id, person_id, expected_amount_cents · `UNIQUE(transaction_item_id, person_id)` |
-| `refund_links` | refund_transaction_id, split_share_id **ou** transaction_item_id (estorno sem pessoa), amount_cents |
-| `refund_write_offs` | split_share_id, amount_cents, target_subcategory_id, reason |
+| `refund_links` | refund_transaction_id, kind (share/item/credit/income), split_share_id, transaction_item_id, person_id (crédito), income_subcategory_id (excedente como receita), amount_cents |
+| `refund_dismissals` | user_id, refund_transaction_id, target_key (sugestões de vínculo ignoradas) |
+| `refund_write_offs` | split_share_id, amount_cents, subcategory_id, reference_month, reason, archived_at |
 | `attachments` | transaction_id (ou outra entidade), storage_path, file_name, mime_type, size_bytes |
 | `card_bills` | account_id, reference_month, closing_date, due_date, total_cents, status |
 | `installment_purchases` | account_id, description, total_cents, installment_count, purchase_date |
@@ -550,7 +552,7 @@ Convenções:
 | **1 — Núcleo** | Contas, categorias, transações manuais com itens, transferências, anexos, privacidade da mesada, painel simples |
 | **2 — Open Finance** | Meu Pluggy (inspeção dos dados reais primeiro), sync diário, caixa de entrada, regras automáticas, cartões/faturas/parcelas |
 | **3 — Planejamento** | Compromissos e ocorrências, lembretes, orçamento com vigência, modo Emergência, mesada básica/extra, previsto x realizado ([casos de uso](arquitetura/diagramas/casos-de-uso.md#fase-3--especificação-dos-casos-de-uso), [modelo](arquitetura/04-banco-de-dados.md#17-fase-3-planejamento)) |
-| **4 — Terceiros e benefícios** | Pessoas, reembolsos/baixas, área "A receber", Caju |
+| **4 — Terceiros e benefícios** | Pessoas, reembolsos/baixas, área "A receber", Caju ([casos de uso](arquitetura/diagramas/casos-de-uso.md#fase-4--especificação-dos-casos-de-uso), [modelo](arquitetura/04-banco-de-dados.md#18-fase-4-terceiros-e-benefícios)) |
 | **5 — Patrimônio** | Investimentos (snapshots, movimentos, rendimento), reservas (com a destinação da sobra da mesada), financiamento |
 | **6 — Relatórios e refinamentos** | Relatórios completos, exportação, avisos por e-mail completos, PWA |
 | **7 — Segurança reforçada** | 2FA (TOTP) com códigos de recuperação |

@@ -658,3 +658,56 @@ Todas com as colunas de auditoria, RLS sem políticas e o trigger de log (6), ex
 - `111_budget`: categoria de despesa e não da mesada, uma versão por mês, os dois valores juntos (ou nulos para encerrar). O cálculo do mês tem teste unitário (`budget-month.spec.ts`) e e2e.
 - `112_allowances`: uma versão por pessoa, tipo e mês; vigência no dia 1; o gasto conta só itens privados, por subcategoria e no intervalo. Sobra, acumulado, Emergência e a visão do outro têm teste unitário (`allowances.spec.ts`) e e2e.
 - `113_notifications`: um aviso por pessoa, tipo e referência (o job roda de novo sem repetir). As regras de cada aviso têm teste unitário (`notification-rules.spec.ts`) e o job, e2e (com o e-mail falso).
+
+## 18. Fase 4: Terceiros e benefícios
+
+> Escrito no início da fase 4 (2026-11-27). Casos de uso em [casos de uso, fase 4](diagramas/casos-de-uso.md#fase-4--especificação-dos-casos-de-uso).
+
+### 18.1 PRs e migrations
+
+| PR | Entrega | Migration |
+|---|---|---|
+| 1 | Este documento e os casos de uso | — |
+| 2 | Pessoas e rateio (lançamento, edição e revisão), propagação às parcelas da mesma compra, parte do casal nos totais (painel, orçamento, mesada) | `create_people_and_splits`: `people`, `split_shares`; `create/update_transaction_with_items` e o upsert do Open Finance gravam as partes; `get_month_totals` passa a devolver a parte do casal |
+| 3 | Reembolsos: vincular a partes, itens, crédito ou receita; sugestões (Pix da pessoa, estorno do cartão); despesa líquida nos totais | `create_refunds`: `refund_link_kind`, `refund_links`, `refund_dismissals`, `save_refund_links()`, `find_refund_suggestions()`; `get_month_totals` abate os estornos e soma o excedente que virou receita |
+| 4 | A receber por pessoa, baixas, crédito e o total no Início | `create_write_offs`: `refund_write_offs`, `get_receivables()`; `get_month_totals` soma as baixas como despesa |
+| 5 | Caju: lançamento rápido, renda × benefícios, composição por tipo de conta, orçamento total ou bolso | — (só leitura nova sobre `accounts.type = 'benefit'`) |
+
+### 18.2 Tabelas
+
+| Tabela | Colunas e restrições |
+|---|---|
+| `people` | `name` (1–80, único entre as ativas, `lower`), `document` (só dígitos, 11 ou 14, nulo), `pix_key` (nulo), `notes`, `archived_at` |
+| `split_shares` | `transaction_item_id`, `person_id`, `expected_amount_cents` (> 0). Único `(transaction_item_id, person_id)`. Apagável (recriada com os itens, como `transaction_items`). Trigger adiado: a soma das partes de um item não passa do item; item só de despesa e não privado (G23) |
+| `refund_links` | `refund_transaction_id`, `kind` (`share`/`item`/`credit`/`income`), `split_share_id` (em `share`), `transaction_item_id` (em `item`), `person_id` (em `credit`), `income_subcategory_id` (em `income`), `amount_cents` (> 0). Check: só o alvo do tipo preenchido. Trigger adiado: transação `refund` de entrada, ativa; soma dos vínculos ≤ valor; parte em `share` com recebido ≤ esperado; item em `item` de despesa e não privado |
+| `refund_dismissals` | `user_id`, `refund_transaction_id`, `target_key`, `dismissed_at`. Como `match_dismissals` |
+| `refund_write_offs` | `split_share_id`, `amount_cents` (> 0), `subcategory_id` (despesa, não privada), `reference_month`, `reason`, `archived_at` (desfazer = arquivar). Trigger: recebido + baixado ≤ esperado |
+
+Todas com auditoria, RLS sem políticas e log (6). Crédito de uma pessoa = soma dos vínculos `credit` dela − o crédito já aplicado (aplicar crédito move o valor de um vínculo `credit` para vínculos `share` do mesmo reembolso).
+
+### 18.3 Totais (parte do casal e despesa líquida)
+
+`get_month_totals` passa a devolver, por subcategoria e dono da conta:
+
+- despesa = itens − partes de pessoas (G22) − estornos sem pessoa ligados ao item (G26, no mês do item) + baixas (G27, no mês da baixa, na subcategoria escolhida);
+- receita = itens + o excedente de reembolso que virou receita (na subcategoria escolhida, no mês do reembolso).
+
+Painel, orçamento, mesada e previsto × realizado passam a usar esses valores sem mudar o próprio código. O "A classificar" continua igual.
+
+### 18.4 Funções SQL
+
+| Função | Faz |
+|---|---|
+| `save_refund_links(p_refund_id, p_links, p_expected_updated_at, p_audit)` | Troca todos os vínculos de um reembolso numa transação (optimistic locking pelo `updated_at` do reembolso) |
+| `find_refund_suggestions(p_viewer)` | Reembolsos com valor a distribuir × alvos: partes em aberto da pessoa com o documento da contraparte (as mais antigas primeiro); compra do mesmo cartão e valor até 90 dias antes. Menos as ignoradas |
+| `get_receivables()` | Por pessoa: esperado, recebido, baixado, crédito e o saldo em aberto; e as partes em aberto |
+
+### 18.5 Parcelas (decisão de 2026-11-27)
+
+A compra parcelada é reconhecida como no UC-18 (cartão + data da compra + nº de parcelas + valor da parcela). Ao salvar o rateio de uma parcela, o back-end copia itens e partes, na mesma proporção, para as outras parcelas já importadas da compra. Na sincronização, a parcela nova de uma compra cuja parcela anterior está revisada entra com os itens e as partes da última editada e `review_status = reviewed`. Uma regra automática, quando casa, tem prioridade sobre a cópia.
+
+### 18.6 Testes pgTAP novos
+
+- `114_splits`: soma das partes ≤ item; sem rateio em item privado ou de receita; parte do casal em `get_month_totals`.
+- `115_refunds`: alvos por tipo; soma dos vínculos; recebido ≤ esperado; despesa líquida no mês do item; excedente como receita; sugestões.
+- `116_write_offs`: recebido + baixado ≤ esperado; baixa como despesa no mês dela; desfazer.
