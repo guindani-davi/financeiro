@@ -699,8 +699,12 @@ Painel, orçamento, mesada e previsto × realizado passam a usar esses valores s
 | Função | Faz |
 |---|---|
 | `save_refund_links(p_refund_id, p_links, p_expected_updated_at, p_audit)` | Troca todos os vínculos de um reembolso numa transação (optimistic locking pelo `updated_at` do reembolso) |
+| `get_open_shares(p_person_id)` | Partes com recebido < esperado (só reembolsos ativos contam), das mais antigas para as mais novas |
+| `find_refund_purchases(p_viewer, p_refund_id)` | Itens de despesa visíveis, fora da mesada, até 90 dias antes do reembolso, com a parte do casal e o já estornado por outros reembolsos; mesma conta e mesmo valor primeiro |
 | `find_refund_suggestions(p_viewer)` | Reembolsos com valor a distribuir × alvos: partes em aberto da pessoa com o documento da contraparte (as mais antigas primeiro); compra do mesmo cartão e valor até 90 dias antes. Menos as ignoradas |
 | `get_receivables()` | Por pessoa: esperado, recebido, baixado, crédito e o saldo em aberto; e as partes em aberto |
+
+Ids estáveis (PR 3): editar ou revisar uma transação mantém o id do item que vem com `items[].id` e o da parte da mesma pessoa no mesmo item, para os vínculos de reembolso continuarem valendo (as chaves de `refund_links` para itens e partes são adiadas). O back-end recusa (`REFUND_LINKED`) a edição que apagaria um item vinculado, tiraria o tipo despesa dele ou o tipo reembolso de uma transação com vínculos. Os vínculos de um reembolso arquivado ou cancelado deixam de contar.
 
 ### 18.5 Parcelas (decisão de 2026-11-27)
 

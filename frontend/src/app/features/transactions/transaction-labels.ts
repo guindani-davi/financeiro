@@ -8,7 +8,7 @@ export const TRANSACTION_TYPE_LABELS: Readonly<Record<TransactionType, string>> 
   [TransactionType.CARD_BILL_PAYMENT]: 'Pagamento de fatura',
   [TransactionType.INVESTMENT_DEPOSIT]: 'Aplicação',
   [TransactionType.INVESTMENT_WITHDRAWAL]: 'Resgate',
-  [TransactionType.REFUND]: 'Estorno',
+  [TransactionType.REFUND]: 'Reembolso',
 };
 
 const DATE_FORMATTER = new Intl.DateTimeFormat('pt-BR', {

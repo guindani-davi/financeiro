@@ -7,6 +7,7 @@ import {
   type ReviewBatchBody,
   type ReviewBatchResponse,
   type ReviewTransactionBody,
+  type SplitShare,
   type Transaction,
   type TransactionItemBody,
   TransactionSource,
@@ -25,6 +26,8 @@ import { EntityNotFoundException } from '../../../common/exceptions/domain/imple
 import { ValidationFailedException } from '../../../common/exceptions/domain/implementations/validation-failed/validation-failed.exception.js';
 import { IIdGenerator } from '../../../ids/i.id-generator.js';
 import { IPeopleService } from '../../../people/services/i.people.service.js';
+import { RefundLinkedException } from '../../../refunds/exceptions/refund-linked/refund-linked.exception.js';
+import { RefundLinksInvalidException } from '../../../refunds/exceptions/refund-links-invalid/refund-links-invalid.exception.js';
 import { SplitSharesInvalidException } from '../../exceptions/split-shares-invalid/split-shares-invalid.exception.js';
 import { ImportedTransactionLockedException } from '../../exceptions/imported-transaction-locked/imported-transaction-locked.exception.js';
 import { PrivateItemOnSharedAccountException } from '../../exceptions/private-item-on-shared-account/private-item-on-shared-account.exception.js';
@@ -32,7 +35,11 @@ import { SubcategoryKindMismatchException } from '../../exceptions/subcategory-k
 import { TransactionBeforeOpeningBalanceException } from '../../exceptions/transaction-before-opening-balance/transaction-before-opening-balance.exception.js';
 import { TransactionItemsNotAllowedException } from '../../exceptions/transaction-items-not-allowed/transaction-items-not-allowed.exception.js';
 import { TransactionItemsSumMismatchException } from '../../exceptions/transaction-items-sum-mismatch/transaction-items-sum-mismatch.exception.js';
-import type { TransactionData, TransactionItemData } from '../../mappers/transaction.mapper.js';
+import type {
+  ShareData,
+  TransactionData,
+  TransactionItemData,
+} from '../../mappers/transaction.mapper.js';
 import type { TransactionRecord } from '../../models/transaction-record.js';
 import { AllowancePrivacyPolicy } from '../../policies/allowance-privacy.policy.js';
 import { TransactionWritePolicy } from '../../policies/transaction-write.policy.js';
@@ -148,6 +155,7 @@ export class TransactionsService extends ITransactionsService {
     );
 
     const data = await this.prepare(id, body, context, current);
+    await this.assertKeepsRefundLinks(current, data);
     if (!(await this.repository.update(data, body.updatedAt, context.userId))) {
       throw new ConcurrentModificationException();
     }
@@ -161,6 +169,7 @@ export class TransactionsService extends ITransactionsService {
   ): Promise<Transaction> {
     const current = await this.findVisibleRecord(id, context);
     const data = await this.prepareReview(current, body, context);
+    await this.assertKeepsRefundLinks(current, data);
     if (!(await this.repository.update(data, body.updatedAt, context.userId))) {
       throw new ConcurrentModificationException();
     }
@@ -208,6 +217,7 @@ export class TransactionsService extends ITransactionsService {
         },
         context,
       );
+      await this.assertKeepsRefundLinks(record, data);
       prepared.push({ data, updatedAt: entry.updatedAt });
     }
 
@@ -277,7 +287,8 @@ export class TransactionsService extends ITransactionsService {
     this.writePolicy.assertCanWrite(current.accountOwnerId, transaction.type, context.userId);
     if (
       (body.type === TransactionType.EXPENSE && transaction.amountCents > 0) ||
-      (body.type === TransactionType.INCOME && transaction.amountCents < 0)
+      ((body.type === TransactionType.INCOME || body.type === TransactionType.REFUND) &&
+        transaction.amountCents < 0)
     ) {
       throw new ValidationFailedException([
         'type: despesa sai da conta e receita entra; o valor do banco não combina com o tipo',
@@ -309,7 +320,7 @@ export class TransactionsService extends ITransactionsService {
       referenceMonth: body.referenceMonth,
       amountCents: transaction.amountCents,
       description: body.description.trim(),
-      items: this.toItems(body.items),
+      items: this.toItems(body.items, current),
     };
   }
 
@@ -335,7 +346,11 @@ export class TransactionsService extends ITransactionsService {
     await this.assertShares(body.type, body.items, infos, current);
 
     const itemsTotal = body.items.reduce((sum, item) => sum + item.amountCents, 0);
-    if (body.type !== TransactionType.ADJUSTMENT && itemsTotal !== body.amountCents) {
+    if (
+      body.type !== TransactionType.ADJUSTMENT &&
+      body.type !== TransactionType.REFUND &&
+      itemsTotal !== body.amountCents
+    ) {
       throw new TransactionItemsSumMismatchException();
     }
 
@@ -347,11 +362,20 @@ export class TransactionsService extends ITransactionsService {
       referenceMonth: body.referenceMonth,
       amountCents: this.signedAmount(body),
       description: body.description.trim(),
-      items: this.toItems(body.items),
+      items: this.toItems(body.items, current),
     };
   }
 
   private assertItemsShape(body: CreateTransactionBody): void {
+    if (body.type === TransactionType.REFUND) {
+      if (body.items.length > 0) {
+        throw new TransactionItemsNotAllowedException();
+      }
+      if (body.adjustmentDirection !== undefined) {
+        throw new ValidationFailedException(['adjustmentDirection: só existe no ajuste']);
+      }
+      return;
+    }
     if (body.type === TransactionType.ADJUSTMENT) {
       if (body.items.length > 0) {
         throw new TransactionItemsNotAllowedException();
@@ -442,18 +466,68 @@ export class TransactionsService extends ITransactionsService {
     }
   }
 
-  private toItems(items: readonly TransactionItemBody[]): TransactionItemData[] {
-    return items.map((item) => ({
-      id: this.idGenerator.generate(),
-      subcategoryId: item.subcategoryId,
-      amountCents: item.amountCents,
-      notes: item.notes?.trim() || null,
-      shares: (item.shares ?? []).map((share) => ({
-        id: this.idGenerator.generate(),
-        personId: share.personId,
-        expectedAmountCents: share.expectedAmountCents,
-      })),
+  /**
+   * Itens e partes a gravar. Na edição, o item que veio com o id de um item atual o mantém, e a
+   * parte da mesma pessoa no mesmo item também: os reembolsos vinculados continuam valendo.
+   */
+  private toItems(
+    items: readonly TransactionItemBody[],
+    current: TransactionRecord | null,
+  ): TransactionItemData[] {
+    const currentItems = new Map(current?.transaction.items.map((item) => [item.id, item]));
+    const used = new Set<string>();
+    return items.map((item) => {
+      const kept =
+        item.id !== undefined && !used.has(item.id) ? currentItems.get(item.id) : undefined;
+      if (kept) used.add(kept.id);
+      return {
+        id: kept?.id ?? this.idGenerator.generate(),
+        subcategoryId: item.subcategoryId,
+        amountCents: item.amountCents,
+        notes: item.notes?.trim() || null,
+        shares: this.toShares(item.shares ?? [], kept?.id, current),
+      };
+    });
+  }
+
+  private toShares(
+    shares: readonly SplitShare[],
+    keptItemId: string | undefined,
+    current: TransactionRecord | null,
+  ): ShareData[] {
+    return shares.map((share) => ({
+      id:
+        (keptItemId && current?.shareIds?.get(`${keptItemId}:${share.personId}`)) ||
+        this.idGenerator.generate(),
+      personId: share.personId,
+      expectedAmountCents: share.expectedAmountCents,
     }));
+  }
+
+  /**
+   * Reembolsos vinculados (UC-42): o reembolso com vínculos não muda de tipo, e o item que um
+   * estorno abate não some nem deixa de ser despesa. Os valores o banco confere.
+   */
+  private async assertKeepsRefundLinks(
+    current: TransactionRecord,
+    data: TransactionData,
+  ): Promise<void> {
+    const before = current.transaction;
+    const linked = await this.repository.refundLinkedIds(
+      before.id,
+      before.items.map((item) => item.id),
+    );
+    if (linked.hasRefundLinks && data.type !== TransactionType.REFUND) {
+      throw new RefundLinkedException();
+    }
+    const kept = new Set(data.items.map((item) => item.id));
+    if (
+      linked.linkedItemIds.length > 0 &&
+      (data.type !== TransactionType.EXPENSE ||
+        linked.linkedItemIds.some((itemId) => !kept.has(itemId)))
+    ) {
+      throw new RefundLinkedException();
+    }
   }
 
   /**
@@ -480,24 +554,36 @@ export class TransactionsService extends ITransactionsService {
     }
     for (const record of siblings) {
       const sibling = record.transaction;
-      await this.repository.update(
-        {
-          id: sibling.id,
-          accountId: sibling.accountId,
-          type: saved.type,
-          transactionDate: sibling.transactionDate,
-          referenceMonth: sibling.referenceMonth,
-          amountCents: sibling.amountCents,
-          description: sibling.description,
-          items: saved.items.map((item) => ({
+      const data: TransactionData = {
+        id: sibling.id,
+        accountId: sibling.accountId,
+        type: saved.type,
+        transactionDate: sibling.transactionDate,
+        referenceMonth: sibling.referenceMonth,
+        amountCents: sibling.amountCents,
+        description: sibling.description,
+        // O item na mesma posição e a parte da mesma pessoa mantêm os ids da parcela.
+        items: saved.items.map((item, index) => {
+          const kept = sibling.items[index];
+          return {
             ...item,
-            id: this.idGenerator.generate(),
-            shares: item.shares.map((share) => ({ ...share, id: this.idGenerator.generate() })),
-          })),
-        },
-        sibling.updatedAt,
-        context.userId,
-      );
+            id: kept?.id ?? this.idGenerator.generate(),
+            shares: this.toShares(item.shares, kept?.id, record),
+          };
+        }),
+      };
+      try {
+        await this.assertKeepsRefundLinks(record, data);
+        await this.repository.update(data, sibling.updatedAt, context.userId);
+      } catch (error) {
+        // Parcela com reembolso que a cópia quebraria: fica como está.
+        if (
+          !(error instanceof RefundLinkedException) &&
+          !(error instanceof RefundLinksInvalidException)
+        ) {
+          throw error;
+        }
+      }
     }
   }
 
@@ -507,6 +593,7 @@ export class TransactionsService extends ITransactionsService {
       case TransactionType.EXPENSE:
         return -body.amountCents;
       case TransactionType.INCOME:
+      case TransactionType.REFUND:
         return body.amountCents;
       case TransactionType.ADJUSTMENT:
         return body.adjustmentDirection === AdjustmentDirection.DECREASE

@@ -1412,6 +1412,168 @@ export type Database = {
           },
         ];
       };
+      refund_dismissals: {
+        Row: {
+          created_at: string;
+          created_by: string;
+          dismissed_at: string;
+          id: string;
+          refund_transaction_id: string;
+          target_key: string;
+          updated_at: string;
+          updated_by: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at: string;
+          created_by: string;
+          dismissed_at: string;
+          id: string;
+          refund_transaction_id: string;
+          target_key: string;
+          updated_at: string;
+          updated_by: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string;
+          dismissed_at?: string;
+          id?: string;
+          refund_transaction_id?: string;
+          target_key?: string;
+          updated_at?: string;
+          updated_by?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'refund_dismissals_created_by_fkey';
+            columns: ['created_by'];
+            isOneToOne: false;
+            referencedRelation: 'users';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'refund_dismissals_refund_transaction_id_fkey';
+            columns: ['refund_transaction_id'];
+            isOneToOne: false;
+            referencedRelation: 'transactions';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'refund_dismissals_updated_by_fkey';
+            columns: ['updated_by'];
+            isOneToOne: false;
+            referencedRelation: 'users';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'refund_dismissals_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'users';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      refund_links: {
+        Row: {
+          amount_cents: number;
+          created_at: string;
+          created_by: string;
+          id: string;
+          income_subcategory_id: string | null;
+          kind: Database['public']['Enums']['refund_link_kind'];
+          person_id: string | null;
+          refund_transaction_id: string;
+          split_share_id: string | null;
+          transaction_item_id: string | null;
+          updated_at: string;
+          updated_by: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_cents: number;
+          created_at: string;
+          created_by: string;
+          id: string;
+          income_subcategory_id?: string | null;
+          kind: Database['public']['Enums']['refund_link_kind'];
+          person_id?: string | null;
+          refund_transaction_id: string;
+          split_share_id?: string | null;
+          transaction_item_id?: string | null;
+          updated_at: string;
+          updated_by: string;
+        };
+        Update: {
+          amount_cents?: number;
+          created_at?: string;
+          created_by?: string;
+          id?: string;
+          income_subcategory_id?: string | null;
+          kind?: Database['public']['Enums']['refund_link_kind'];
+          person_id?: string | null;
+          refund_transaction_id?: string;
+          split_share_id?: string | null;
+          transaction_item_id?: string | null;
+          updated_at?: string;
+          updated_by?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'refund_links_created_by_fkey';
+            columns: ['created_by'];
+            isOneToOne: false;
+            referencedRelation: 'users';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'refund_links_income_subcategory_id_fkey';
+            columns: ['income_subcategory_id'];
+            isOneToOne: false;
+            referencedRelation: 'subcategories';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'refund_links_person_id_fkey';
+            columns: ['person_id'];
+            isOneToOne: false;
+            referencedRelation: 'people';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'refund_links_refund_transaction_id_fkey';
+            columns: ['refund_transaction_id'];
+            isOneToOne: false;
+            referencedRelation: 'transactions';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'refund_links_split_share_id_fkey';
+            columns: ['split_share_id'];
+            isOneToOne: false;
+            referencedRelation: 'split_shares';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'refund_links_transaction_item_id_fkey';
+            columns: ['transaction_item_id'];
+            isOneToOne: false;
+            referencedRelation: 'transaction_items';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'refund_links_updated_by_fkey';
+            columns: ['updated_by'];
+            isOneToOne: false;
+            referencedRelation: 'users';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       rules: {
         Row: {
           account_id: string | null;
@@ -1986,6 +2148,29 @@ export type Database = {
           transaction_id: string;
         }[];
       };
+      find_refund_purchases: {
+        Args: { p_refund_id: string; p_viewer_id: string };
+        Returns: {
+          couple_amount_cents: number;
+          description: string;
+          refunded_amount_cents: number;
+          subcategory_name: string;
+          transaction_amount_cents: number;
+          transaction_date: string;
+          transaction_id: string;
+          transaction_item_id: string;
+        }[];
+      };
+      find_refund_suggestions: {
+        Args: { p_viewer_id: string };
+        Returns: {
+          kind: string;
+          person_id: string;
+          purchase_id: string;
+          refund_id: string;
+          target_key: string;
+        }[];
+      };
       get_account_balances: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -2018,6 +2203,20 @@ export type Database = {
           total_cents: number;
         }[];
       };
+      get_open_shares: {
+        Args: { p_person_id: string };
+        Returns: {
+          description: string;
+          expected_amount_cents: number;
+          person_id: string;
+          received_amount_cents: number;
+          split_share_id: string;
+          subcategory_name: string;
+          transaction_date: string;
+          transaction_id: string;
+          transaction_item_id: string;
+        }[];
+      };
       get_unclassified_totals: {
         Args: { p_reference_month: string };
         Returns: {
@@ -2040,6 +2239,10 @@ export type Database = {
           p_updated_by: string;
         };
         Returns: number;
+      };
+      save_refund_links: {
+        Args: { p_audit: Json; p_expected_updated_at: string; p_links: Json; p_refund_id: string };
+        Returns: boolean;
       };
       update_transaction_with_items: {
         Args: { p_expected_updated_at: string; p_items: Json; p_transaction: Json };
@@ -2076,6 +2279,7 @@ export type Database = {
         | 'review_pending';
       occurrence_status: 'expected' | 'settled' | 'skipped';
       payment_method: 'boleto' | 'pix' | 'card' | 'auto_debit' | 'other';
+      refund_link_kind: 'share' | 'item' | 'credit' | 'income';
       review_status: 'reviewed' | 'pending';
       rule_direction: 'in' | 'out';
       sync_status: 'running' | 'success' | 'error';
@@ -2218,6 +2422,7 @@ export const Constants = {
       ],
       occurrence_status: ['expected', 'settled', 'skipped'],
       payment_method: ['boleto', 'pix', 'card', 'auto_debit', 'other'],
+      refund_link_kind: ['share', 'item', 'credit', 'income'],
       review_status: ['reviewed', 'pending'],
       rule_direction: ['in', 'out'],
       sync_status: ['running', 'success', 'error'],

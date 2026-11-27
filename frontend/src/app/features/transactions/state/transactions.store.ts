@@ -1,6 +1,11 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import {
+  type OpenShare,
+  type RefundDetail,
+  type RefundLinkBody,
+  type RefundPurchaseItem,
+  type RefundSuggestion,
   type AcceptMatchBody,
   type Account,
   type ApplyRulesResponse,
@@ -168,6 +173,50 @@ export class TransactionsStore {
       this.api.dismissOccurrenceSuggestion({
         occurrenceId: suggestion.occurrence.id,
         transactionId: suggestion.transaction.id,
+      }),
+    );
+  }
+
+  public refund(id: Transaction['id']): Promise<RefundDetail> {
+    return firstValueFrom(this.api.getRefund(id));
+  }
+
+  public saveRefundLinks(
+    refund: Transaction,
+    links: readonly RefundLinkBody[],
+  ): Promise<RefundDetail> {
+    return firstValueFrom(
+      this.api.saveRefundLinks(refund.id, { links: [...links], updatedAt: refund.updatedAt }),
+    );
+  }
+
+  public openShares(personId: string): Promise<OpenShare[]> {
+    return firstValueFrom(this.api.listOpenShares(personId));
+  }
+
+  public refundPurchaseItems(id: Transaction['id']): Promise<RefundPurchaseItem[]> {
+    return firstValueFrom(this.api.listRefundPurchaseItems(id));
+  }
+
+  public refundSuggestions(): Promise<RefundSuggestion[]> {
+    return firstValueFrom(this.api.listRefundSuggestions());
+  }
+
+  public acceptRefundSuggestion(suggestion: RefundSuggestion): Promise<RefundDetail> {
+    return firstValueFrom(
+      this.api.acceptRefundSuggestion({
+        refundId: suggestion.refund.id,
+        targetKey: suggestion.targetKey,
+        updatedAt: suggestion.refund.updatedAt,
+      }),
+    );
+  }
+
+  public dismissRefundSuggestion(suggestion: RefundSuggestion): Promise<void> {
+    return firstValueFrom(
+      this.api.dismissRefundSuggestion({
+        refundId: suggestion.refund.id,
+        targetKey: suggestion.targetKey,
       }),
     );
   }

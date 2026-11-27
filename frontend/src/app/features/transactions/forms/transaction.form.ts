@@ -28,6 +28,8 @@ export interface TransactionFormModel {
 export interface ItemRow {
   /** Só para o `track` do template. */
   readonly key: number;
+  /** Item que já existe (edição): mantém o id e os reembolsos vinculados a ele. */
+  id?: string;
   subcategoryId: string;
   amountCents: number | null;
   notes: string;
@@ -60,12 +62,17 @@ export function transactionToForm(transaction: Transaction): TransactionFormMode
   };
 }
 
+/** Ajuste e reembolso não têm itens (o reembolso tem vínculos, UC-42). */
+export function takesItems(type: ManualTransactionType): boolean {
+  return type === TransactionType.EXPENSE || type === TransactionType.INCOME;
+}
+
 /** Problema nos itens, para mostrar abaixo deles; `null` = tudo certo. */
 export function itemsProblem(
   model: TransactionFormModel,
   items: readonly ItemRow[],
 ): string | null {
-  if (model.type === TransactionType.ADJUSTMENT) return null;
+  if (!takesItems(model.type)) return null;
   if (items.length === 0) return 'Adicione pelo menos um item.';
   if (items.some((item) => !item.subcategoryId)) return 'Escolha a subcategoria de cada item.';
   if (items.some((item) => item.amountCents === null || item.amountCents <= 0)) {
@@ -96,9 +103,10 @@ export function formToBody(
     amountCents: model.amountCents ?? 0,
     description: model.description.trim(),
     ...(isAdjustment && { adjustmentDirection: model.adjustmentDirection }),
-    items: isAdjustment
+    items: !takesItems(model.type)
       ? []
       : items.map((item) => ({
+          ...(item.id && { id: item.id }),
           subcategoryId: item.subcategoryId,
           amountCents: item.amountCents ?? 0,
           notes: item.notes.trim() || null,

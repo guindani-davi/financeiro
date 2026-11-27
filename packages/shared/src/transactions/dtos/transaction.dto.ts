@@ -13,6 +13,8 @@ export const TRANSACTIONS_PAGE_LIMIT_MAX = 100;
 export const REVIEW_BATCH_MAX = 100;
 
 export interface TransactionItemBody {
+  /** Na edição, o id de um item que já existe: ele mantém o id (e os reembolsos vinculados). */
+  id?: TransactionItem['id'];
   subcategoryId: TransactionItem['subcategoryId'];
   /** Maior que zero. */
   amountCents: TransactionItem['amountCents'];

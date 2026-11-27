@@ -6,6 +6,8 @@ import {
   MatchKind,
   OccurrenceDisplayStatus,
   OccurrenceStatus,
+  RefundLinkKind,
+  RefundSuggestionKind,
   TransactionType,
 } from '@financeiro/shared';
 import { Session } from '../../../../core/session/session';
@@ -179,5 +181,40 @@ describe('Inbox', () => {
       { occurrenceId: 'o-light', body: { transactionId: 'm1', updatedAt: 'v-o' } },
     ]);
     expect(root.textContent).toContain('ficou paga');
+  });
+
+  it('sugere o reembolso de uma pessoa e aceita', async () => {
+    const pix = imported('pix', TransactionType.INCOME, 30_000);
+    api.stored.set(pix.id, pix);
+    api.refundSuggestions = [
+      {
+        kind: RefundSuggestionKind.PERSON,
+        refund: pix,
+        targetKey: 'person:pai',
+        targetLabel: 'Pai',
+        links: [
+          {
+            kind: RefundLinkKind.SHARE,
+            amountCents: 30_000,
+            splitShareId: 'parte',
+            transactionItemId: null,
+            personId: null,
+            incomeSubcategoryId: null,
+          },
+        ],
+      },
+    ];
+    const root = await render();
+    expect(root.textContent).toMatch(/De Pai: quita 1 parte em aberto \(R\$\s*300,00\)/);
+
+    const section = root.querySelector('section[aria-labelledby="refunds-title"]')!;
+    [...section.querySelectorAll('button')]
+      .find((button) => button.textContent?.trim() === 'Aceitar')!
+      .click();
+    await settle();
+    expect(api.acceptedRefundSuggestions).toEqual([
+      { refundId: 'pix', targetKey: 'person:pai', updatedAt: 'v-pix' },
+    ]);
+    expect(root.textContent).toContain('Reembolso vinculado.');
   });
 });

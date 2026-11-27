@@ -20,6 +20,14 @@ export interface TransactionPage {
   readonly total: number;
 }
 
+/** O que de uma transação está ligado a reembolsos (UC-42). */
+export interface RefundLinkedIds {
+  /** A transação é um reembolso com vínculos. */
+  readonly hasRefundLinks: boolean;
+  /** Os itens pedidos que algum reembolso abate. */
+  readonly linkedItemIds: readonly string[];
+}
+
 export abstract class ITransactionsRepository {
   /** Só as linhas visíveis para `viewerId` (UC-17); os itens ainda vêm completos. */
   public abstract list(
@@ -37,6 +45,8 @@ export abstract class ITransactionsRepository {
    * valor. Sem data da compra, nenhuma.
    */
   public abstract installmentSiblingIds(id: string): Promise<string[]>;
+
+  public abstract refundLinkedIds(id: string, itemIds: readonly string[]): Promise<RefundLinkedIds>;
 
   public abstract create(data: TransactionData, actorId: string): Promise<void>;
 

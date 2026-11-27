@@ -83,6 +83,10 @@ export const ERROR_MESSAGES: Readonly<Record<DomainExceptionCode, MessageBuilder
     'O orçamento é por categoria de despesa; a da mesada vem do valor das mesadas.',
   [DomainExceptionCode.SPLIT_SHARES_INVALID]: () =>
     'Rateio inválido: só itens de despesa fora da mesada, com pessoas ativas, e as partes não podem passar do valor do item.',
+  [DomainExceptionCode.REFUND_LINKS_INVALID]: () =>
+    'Vínculos do reembolso inválidos: a soma não pode passar do reembolso, cada parte não recebe mais que o esperado e o estorno não passa da parte do casal no item.',
+  [DomainExceptionCode.REFUND_LINKED]: () =>
+    'Há reembolso vinculado a este lançamento. Desvincule o reembolso antes de remover o item ou mudar o tipo.',
   [DomainExceptionCode.DATABASE_ERROR]: () =>
     'Não foi possível concluir a operação. Tente de novo.',
   [DomainExceptionCode.INTERNAL_ERROR]: () => 'Ocorreu um erro inesperado. Tente de novo.',

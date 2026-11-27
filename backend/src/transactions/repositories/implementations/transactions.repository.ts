@@ -4,6 +4,7 @@ import { SubcategoryKindMismatchException } from '../../exceptions/subcategory-k
 import { SplitSharesInvalidException } from '../../exceptions/split-shares-invalid/split-shares-invalid.exception.js';
 import { TransactionItemsNotAllowedException } from '../../exceptions/transaction-items-not-allowed/transaction-items-not-allowed.exception.js';
 import { TransactionItemsSumMismatchException } from '../../exceptions/transaction-items-sum-mismatch/transaction-items-sum-mismatch.exception.js';
+import { RefundLinksInvalidException } from '../../../refunds/exceptions/refund-links-invalid/refund-links-invalid.exception.js';
 import { IClock } from '../../../clock/i.clock.js';
 import type { AuditStamp } from '../../../common/models/audit-stamp.js';
 import { IDatabaseClient } from '../../../database/clients/i.database.client.js';
@@ -19,6 +20,7 @@ import {
 } from '../../mappers/transaction.mapper.js';
 import type { TransactionRecord } from '../../models/transaction-record.js';
 import {
+  type RefundLinkedIds,
   type TransactionFilters,
   type TransactionPage,
   ITransactionsRepository,
@@ -31,6 +33,7 @@ const FUNCTION_ERRORS = {
   TRANSACTION_ITEMS_SUM_MISMATCH: () => new TransactionItemsSumMismatchException(),
   TRANSACTION_ITEMS_NOT_ALLOWED: () => new TransactionItemsNotAllowedException(),
   SPLIT_SHARES_INVALID: () => new SplitSharesInvalidException(),
+  REFUND_LINKS_INVALID: () => new RefundLinksInvalidException(),
   SUBCATEGORY_KIND_MISMATCH: () => new SubcategoryKindMismatchException(),
   PRIVATE_ITEM_ON_SHARED_ACCOUNT: () => new PrivateItemOnSharedAccountException(),
 };
@@ -96,6 +99,7 @@ export class TransactionsRepository extends ITransactionsRepository {
           shares: [...item.split_shares]
             .sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id))
             .map((share) => ({
+              id: share.id,
               person_id: share.person_id,
               expected_amount_cents: share.expected_amount_cents,
             })),
@@ -123,6 +127,33 @@ export class TransactionsRepository extends ITransactionsRepository {
       .is('archived_at', null);
     if (error) throw toDomainException(error, LABELS);
     return data.map((row) => row.id);
+  }
+
+  public async refundLinkedIds(id: string, itemIds: readonly string[]): Promise<RefundLinkedIds> {
+    const [asRefund, asItems] = await Promise.all([
+      this.database.client
+        .from('refund_links')
+        .select('id', { count: 'exact', head: true })
+        .eq('refund_transaction_id', id),
+      itemIds.length === 0
+        ? Promise.resolve({ data: [], error: null })
+        : this.database.client
+            .from('refund_links')
+            .select('transaction_item_id')
+            .in('transaction_item_id', [...itemIds]),
+    ]);
+    if (asRefund.error) throw toDomainException(asRefund.error, LABELS);
+    if (asItems.error) throw toDomainException(asItems.error, LABELS);
+    return {
+      hasRefundLinks: (asRefund.count ?? 0) > 0,
+      linkedItemIds: [
+        ...new Set(
+          asItems.data
+            .map((row) => row.transaction_item_id)
+            .filter((itemId): itemId is string => itemId !== null),
+        ),
+      ],
+    };
   }
 
   public async create(data: TransactionData, actorId: string): Promise<void> {

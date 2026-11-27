@@ -145,6 +145,59 @@
   </section>
 }
 
+@if (refundSuggestions().length > 0) {
+  <section class="mt-4" aria-labelledby="refunds-title">
+    <h2 id="refunds-title" class="mb-2 text-sm font-semibold text-slate-500">Reembolsos</h2>
+    <ul class="grid gap-3">
+      @for (suggestion of refundSuggestions(); track suggestion.refund.id + suggestion.targetKey) {
+        <li class="card p-4">
+          <div class="flex flex-wrap items-baseline justify-between gap-2">
+            <span class="font-medium">{{ suggestion.refund.description }}</span>
+            <span class="text-sm text-slate-500">
+              {{ formatDay(suggestion.refund.transactionDate) }} ·
+              {{ accountLabel(suggestion.refund) }} ·
+              <span class="tabular-nums">{{ suggestion.refund.amountCents | money }}</span>
+            </span>
+          </div>
+          <p class="mt-2 text-sm text-slate-600 dark:text-slate-300">
+            @if (suggestion.kind === RefundSuggestionKind.PERSON) {
+              De {{ suggestion.targetLabel }}: quita
+              {{ suggestion.links.length === 1 ? '1 parte' : suggestion.links.length + ' partes' }}
+              em aberto ({{ refundSuggestionTotal(suggestion) | money }}).
+            } @else {
+              Estorno da compra “{{ suggestion.targetLabel }}”: abate
+              {{ refundSuggestionTotal(suggestion) | money }} da despesa.
+            }
+          </p>
+          <div class="mt-3 flex flex-wrap gap-2">
+            <button
+              class="btn-primary w-auto"
+              type="button"
+              [disabled]="busy()"
+              (click)="acceptRefund(suggestion)"
+            >
+              Aceitar
+            </button>
+            <a
+              class="btn-secondary w-auto"
+              [routerLink]="['/transactions', suggestion.refund.id, 'refund']"
+              >Distribuir à mão</a
+            >
+            <button
+              class="btn-ghost"
+              type="button"
+              [disabled]="busy()"
+              (click)="dismissRefund(suggestion)"
+            >
+              Ignorar
+            </button>
+          </div>
+        </li>
+      }
+    </ul>
+  </section>
+}
+
 @if (loading() && items().length === 0) {
   <p class="mt-6 text-sm text-slate-500">Carregando…</p>
 } @else if (items().length === 0) {

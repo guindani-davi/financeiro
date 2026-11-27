@@ -42,7 +42,7 @@ export interface TransactionItemRow {
   readonly amount_cents: number;
   readonly notes: string | null;
   readonly is_private: boolean;
-  readonly shares?: readonly { person_id: string; expected_amount_cents: number }[];
+  readonly shares?: readonly { id?: string; person_id: string; expected_amount_cents: number }[];
 }
 
 export interface TransactionData {
@@ -116,6 +116,13 @@ export class TransactionMapper {
       ),
       accountOwnerId: row.account_owner_id,
       archivedAt: row.archived_at,
+      shareIds: new Map(
+        row.items.flatMap((item) =>
+          (item.shares ?? []).flatMap((share) =>
+            share.id ? [[`${item.id}:${share.person_id}`, share.id] as const] : [],
+          ),
+        ),
+      ),
     };
   }
 

@@ -26,6 +26,7 @@ import { NotificationsModule } from './notifications/notifications.module.js';
 import { OpenFinanceModule } from './open-finance/open-finance.module.js';
 import { PeopleModule } from './people/people.module.js';
 import { PluggyModule } from './pluggy/pluggy.module.js';
+import { RefundsModule } from './refunds/refunds.module.js';
 import { RulesModule } from './rules/rules.module.js';
 import { StorageModule } from './storage/storage.module.js';
 import { TransactionsModule } from './transactions/transactions.module.js';
@@ -67,6 +68,7 @@ import { UsersModule } from './users/users.module.js';
     BudgetModule,
     NotificationsModule,
     PeopleModule,
+    RefundsModule,
   ],
   providers: [
     { provide: APP_PIPE, useFactory: createValidationPipe },

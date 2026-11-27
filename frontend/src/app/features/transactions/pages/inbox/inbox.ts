@@ -6,6 +6,8 @@ import {
   MatchKind,
   type MatchSuggestion,
   type OccurrenceSuggestion,
+  type RefundSuggestion,
+  RefundSuggestionKind,
   type Transaction,
   TransactionType,
 } from '@financeiro/shared';
@@ -47,6 +49,8 @@ export class Inbox implements OnInit {
   protected readonly suggestions = signal<MatchSuggestion[]>([]);
   protected readonly MatchKind = MatchKind;
   protected readonly billSuggestions = signal<OccurrenceSuggestion[]>([]);
+  protected readonly refundSuggestions = signal<RefundSuggestion[]>([]);
+  protected readonly RefundSuggestionKind = RefundSuggestionKind;
 
   protected readonly selectedItems = computed(() =>
     this.items().filter((item) => this.selected().has(item.id)),
@@ -143,6 +147,24 @@ export class Inbox implements OnInit {
     return this.runMatch(() => this.store.dismissOccurrence(suggestion), 'Sugestão ignorada.');
   }
 
+  /** Total que a sugestão distribui. */
+  protected refundSuggestionTotal(suggestion: RefundSuggestion): number {
+    return suggestion.links.reduce((sum, link) => sum + link.amountCents, 0);
+  }
+
+  protected acceptRefund(suggestion: RefundSuggestion): Promise<void> {
+    return this.runMatch(async () => {
+      await this.store.acceptRefundSuggestion(suggestion);
+    }, 'Reembolso vinculado.');
+  }
+
+  protected dismissRefund(suggestion: RefundSuggestion): Promise<void> {
+    return this.runMatch(
+      () => this.store.dismissRefundSuggestion(suggestion),
+      'Sugestão ignorada.',
+    );
+  }
+
   private async runMatch(action: () => Promise<void>, message: string): Promise<void> {
     this.busy.set(true);
     this.error.set(null);
@@ -208,13 +230,15 @@ export class Inbox implements OnInit {
   private async load(): Promise<void> {
     this.loading.set(true);
     try {
-      const [page, suggestions, bills] = await Promise.all([
+      const [page, suggestions, bills, refunds] = await Promise.all([
         this.store.inbox(),
         this.store.matches(),
         this.store.occurrenceSuggestions(),
+        this.store.refundSuggestions(),
       ]);
       this.suggestions.set(suggestions);
       this.billSuggestions.set(bills);
+      this.refundSuggestions.set(refunds);
       this.items.set(page.items);
       this.total.set(page.total);
       this.selected.set(new Set());

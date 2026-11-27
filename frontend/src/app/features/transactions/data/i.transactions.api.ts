@@ -1,4 +1,10 @@
 import type {
+  OpenShare,
+  RefundDetail,
+  RefundPurchaseItem,
+  RefundSuggestion,
+  RefundSuggestionBody,
+  SaveRefundLinksBody,
   AcceptMatchBody,
   DismissOccurrenceSuggestionBody,
   OccurrenceSuggestion,
@@ -109,4 +115,24 @@ export abstract class ITransactionsApi {
 
   /** Pessoas para o rateio (UC-41). */
   public abstract listPeople(): Observable<Person[]>;
+
+  /** Reembolso e os vínculos dele (UC-42). */
+  public abstract getRefund(id: Transaction['id']): Observable<RefundDetail>;
+
+  public abstract saveRefundLinks(
+    id: Transaction['id'],
+    body: SaveRefundLinksBody,
+  ): Observable<RefundDetail>;
+
+  /** Partes em aberto de uma pessoa, das mais antigas para as mais novas. */
+  public abstract listOpenShares(personId: string): Observable<OpenShare[]>;
+
+  /** Itens de compra que um estorno pode abater. */
+  public abstract listRefundPurchaseItems(id: Transaction['id']): Observable<RefundPurchaseItem[]>;
+
+  public abstract listRefundSuggestions(): Observable<RefundSuggestion[]>;
+
+  public abstract acceptRefundSuggestion(body: RefundSuggestionBody): Observable<RefundDetail>;
+
+  public abstract dismissRefundSuggestion(body: RefundSuggestionBody): Observable<void>;
 }
