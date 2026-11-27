@@ -47,6 +47,8 @@ export interface BudgetCategoryMonth {
   emergencyAmountCents: number | null;
   /** Itens de despesa da categoria com competência no mês (positivo). */
   realizedCents: number;
+  /** Parte do realizado paga com contas de benefício (0 no escopo bolso). */
+  benefitRealizedCents: number;
   /** Contas da casa ainda previstas no mês (no modo Emergência, só as essenciais). */
   pendingCents: number;
   /** Previstas sem valor ("a informar"): não somam em `pendingCents`. */
@@ -77,11 +79,18 @@ export interface BudgetTotals {
   budgetedPendingCents: number;
 }
 
+/** Como o orçamento é visto (UC-45): tudo, ou só o que sai do bolso (sem contas de benefício). */
+export enum BudgetScope {
+  TOTAL = 'total',
+  POCKET = 'pocket',
+}
+
 /** Orçamento e previsto × realizado de um mês (UC-35). */
 export interface BudgetMonth {
   /** `AAAA-MM-01`. */
   referenceMonth: string;
   mode: BudgetMode;
+  scope: BudgetScope;
   /** Despesas por categoria, na ordem das categorias. */
   categories: BudgetCategoryMonth[];
   /** Importadas de despesa ainda sem itens (de todos): ficam fora das categorias. */

@@ -2,6 +2,7 @@ import type { BudgetLine, BudgetMonth } from '@financeiro/shared';
 import type { RequestContext } from '../../auth/models/request-context.js';
 import type {
   BudgetMonthParamsDTO,
+  BudgetMonthQueryDTO,
   BudgetOverrideParamsDTO,
   SaveBudgetLineBodyDTO,
   SaveBudgetOverrideBodyDTO,
@@ -11,6 +12,7 @@ import type {
 export abstract class IBudgetController {
   public abstract getMonth(
     params: BudgetMonthParamsDTO,
+    query: BudgetMonthQueryDTO,
     context: RequestContext,
   ): Promise<BudgetMonth>;
 

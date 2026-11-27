@@ -7,6 +7,7 @@ import type {
   AllowanceSummary,
   SaveAllowanceBody,
   BudgetMonth,
+  BudgetScope,
   SaveBudgetLineBody,
   SaveBudgetOverrideBody,
   SetBudgetModeBody,
@@ -56,7 +57,7 @@ export abstract class IPlanningApi {
   public abstract dismissSuggestion(body: DismissOccurrenceSuggestionBody): Observable<void>;
 
   /** Orçamento do mês (UC-35). */
-  public abstract getBudget(referenceMonth: string): Observable<BudgetMonth>;
+  public abstract getBudget(referenceMonth: string, scope?: BudgetScope): Observable<BudgetMonth>;
 
   public abstract setBudgetMode(referenceMonth: string, body: SetBudgetModeBody): Observable<void>;
 

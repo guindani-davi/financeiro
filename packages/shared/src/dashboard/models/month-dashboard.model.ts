@@ -15,6 +15,8 @@ export interface CategoryTotal {
   categoryId: string | null;
   name: string;
   totalCents: number;
+  /** Parte do total que passou por contas de benefício (Caju); o resto é do bolso (UC-45). */
+  benefitCents: number;
   subcategories: SubcategoryTotal[];
   /** Linha que junta os itens privados de outro usuário. */
   isPrivateSummary: boolean;
@@ -53,4 +55,6 @@ export interface MonthDashboard {
   upcomingBills: UpcomingBill[];
   /** Quanto as pessoas devem ao casal, somado (UC-44). */
   receivableOpenCents: number;
+  /** Receitas em contas de benefício (Caju). Renda = `incomeCents` − isto (UC-45). */
+  benefitIncomeCents: number;
 }

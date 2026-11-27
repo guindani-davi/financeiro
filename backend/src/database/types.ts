@@ -2266,6 +2266,7 @@ export type Database = {
           category_id: string;
           category_name: string;
           category_order: number;
+          is_benefit: boolean;
           is_private: boolean;
           kind: Database['public']['Enums']['category_kind'];
           owner_id: string;

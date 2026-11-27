@@ -1,12 +1,23 @@
 import {
   AllowanceKind,
   BudgetMode,
+  BudgetScope,
   type SaveAllowanceBody,
   type SaveBudgetLineBody,
   type SaveBudgetOverrideBody,
   type SetBudgetModeBody,
 } from '@financeiro/shared';
-import { IsEnum, IsInt, IsISO8601, IsUUID, Matches, Max, Min, ValidateIf } from 'class-validator';
+import {
+  IsEnum,
+  IsInt,
+  IsISO8601,
+  IsOptional,
+  IsUUID,
+  Matches,
+  Max,
+  Min,
+  ValidateIf,
+} from 'class-validator';
 
 /** Até R$ 100 bilhões, como nas contas. */
 const MAX_CENTS = 10_000_000_000_000;
@@ -17,6 +28,13 @@ export class BudgetMonthParamsDTO {
   @Matches(FIRST_OF_MONTH, { message: `referenceMonth ${MONTH_MESSAGE}` })
   @IsISO8601({ strict: true })
   public referenceMonth!: string;
+}
+
+/** Escopo do orçamento (UC-45); sem ele, o total. */
+export class BudgetMonthQueryDTO {
+  @IsOptional()
+  @IsEnum(BudgetScope)
+  public scope?: BudgetScope;
 }
 
 export class BudgetOverrideParamsDTO extends BudgetMonthParamsDTO {

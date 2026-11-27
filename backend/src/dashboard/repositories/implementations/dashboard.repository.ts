@@ -10,6 +10,7 @@ import {
   type KindedMonthTotalRow,
   type UnclassifiedTotalRow,
 } from '../i.dashboard.repository.js';
+import { mergeBenefitRows } from '../../../transactions/policies/allowance-privacy.policy.js';
 
 const LABELS: EntityLabels = { definite: 'o painel', indefinite: 'um painel' };
 
@@ -27,18 +28,21 @@ export class DashboardRepository extends IDashboardRepository {
       p_reference_month: referenceMonth,
     });
     if (error) throw toDomainException(error, LABELS);
-    return data.map((row) => ({
-      kind: row.kind as CategoryKind,
-      categoryId: row.category_id,
-      categoryName: row.category_name,
-      categoryOrder: row.category_order,
-      subcategoryId: row.subcategory_id,
-      subcategoryName: row.subcategory_name,
-      subcategoryOrder: row.subcategory_order,
-      isPrivate: row.is_private,
-      ownerId: row.owner_id,
-      totalCents: row.total_cents,
-    }));
+    return mergeBenefitRows(
+      data.map((row) => ({
+        kind: row.kind as CategoryKind,
+        categoryId: row.category_id,
+        categoryName: row.category_name,
+        categoryOrder: row.category_order,
+        subcategoryId: row.subcategory_id,
+        subcategoryName: row.subcategory_name,
+        subcategoryOrder: row.subcategory_order,
+        isPrivate: row.is_private,
+        ownerId: row.owner_id,
+        isBenefit: row.is_benefit,
+        totalCents: row.total_cents,
+      })),
+    );
   }
 
   public async unclassifiedTotals(referenceMonth: string): Promise<UnclassifiedTotalRow[]> {

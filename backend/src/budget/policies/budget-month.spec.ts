@@ -1,5 +1,6 @@
 import {
   BudgetMode,
+  BudgetScope,
   BudgetSource,
   Category,
   CategoryKind,
@@ -38,6 +39,7 @@ const row = (overrides: Partial<BudgetTotalRow>): BudgetTotalRow => ({
   subcategoryOrder: 1,
   isPrivate: false,
   ownerId: null,
+  benefitCents: 0,
   totalCents: 0,
   ...overrides,
 });
@@ -158,6 +160,22 @@ describe('budgetMonth', () => {
         receivedCents: 900_000,
       },
     ]);
+  });
+
+  it('benefícios: composição no total e só o bolso no escopo bolso (UC-45)', () => {
+    const totals = [row({ totalCents: 18_000, benefitCents: 12_000 })];
+    const total = budgetMonth(input({ totals }));
+    expect(total.scope).toBe(BudgetScope.TOTAL);
+    expect(total.categories.find((item) => item.categoryId === 'cat-house')).toMatchObject({
+      realizedCents: 18_000,
+      benefitRealizedCents: 12_000,
+    });
+
+    const pocket = budgetMonth(input({ totals, scope: BudgetScope.POCKET }));
+    expect(pocket.categories.find((item) => item.categoryId === 'cat-house')).toMatchObject({
+      realizedCents: 6_000,
+      benefitRealizedCents: 0,
+    });
   });
 
   it('modo Emergência: valor em emergência e contas não essenciais "a cortar"', () => {

@@ -1,4 +1,5 @@
 import { inject, Injectable } from '@angular/core';
+import { BudgetScope } from '@financeiro/shared';
 import type {
   ApplyCreditResponse,
   CreateWriteOffBody,
@@ -84,8 +85,11 @@ export class PlanningHttpApi extends IPlanningApi {
     return this.api.postWithoutContent('/commitment-occurrences/suggestions/dismiss', body);
   }
 
-  public getBudget(referenceMonth: string): Observable<BudgetMonth> {
-    return this.api.get<BudgetMonth>(`/budget/months/${referenceMonth}`);
+  public getBudget(
+    referenceMonth: string,
+    scope: BudgetScope = BudgetScope.TOTAL,
+  ): Observable<BudgetMonth> {
+    return this.api.get<BudgetMonth>(`/budget/months/${referenceMonth}?scope=${scope}`);
   }
 
   public setBudgetMode(referenceMonth: string, body: SetBudgetModeBody): Observable<void> {

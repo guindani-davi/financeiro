@@ -25,6 +25,7 @@ function withUnclassified(
     categoryId: null,
     name: label(row.ownerId),
     totalCents: row.totalCents,
+    benefitCents: 0,
     subcategories: [],
     isPrivateSummary: false,
     isUnclassified: true,
@@ -108,6 +109,9 @@ export class DashboardService extends IDashboardService {
       budget: planning.budget,
       upcomingBills: planning.upcomingBills,
       receivableOpenCents: receivables.totalOpenCents,
+      benefitIncomeCents: rows
+        .filter((row) => row.kind === CategoryKind.INCOME)
+        .reduce((sum, row) => sum + row.benefitCents, 0),
       accounts: accounts
         .filter((account) => account.isActive())
         .map((account) => ({

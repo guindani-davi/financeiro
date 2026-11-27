@@ -44,6 +44,28 @@
     }
   </div>
 
+  <div class="mt-3 flex flex-wrap items-center gap-2" role="group" aria-label="Escopo">
+    <button
+      type="button"
+      [attr.aria-pressed]="data.scope === Scope.TOTAL"
+      [class]="data.scope === Scope.TOTAL ? 'btn-secondary' : 'btn-ghost'"
+      (click)="store.setScope(Scope.TOTAL)"
+    >
+      Total
+    </button>
+    <button
+      type="button"
+      [attr.aria-pressed]="data.scope === Scope.POCKET"
+      [class]="data.scope === Scope.POCKET ? 'btn-secondary' : 'btn-ghost'"
+      (click)="store.setScope(Scope.POCKET)"
+    >
+      Só o bolso
+    </button>
+    @if (data.scope === Scope.POCKET) {
+      <span class="text-sm text-slate-500"> Sem o que foi pago com benefícios (Caju). </span>
+    }
+  </div>
+
   <dl class="mt-4 grid grid-cols-2 gap-2 text-center sm:grid-cols-4">
     <div class="card p-3">
       <dt class="text-xs text-slate-500">Orçado</dt>
@@ -98,6 +120,13 @@
 
         <p class="mt-2 text-sm text-slate-600 dark:text-slate-300">
           <span class="tabular-nums">{{ category.realizedCents | money }}</span> gasto
+          @if (category.benefitRealizedCents > 0) {
+            (benefícios
+            <span class="tabular-nums">{{ category.benefitRealizedCents | money }}</span> + bolso
+            <span class="tabular-nums">{{
+              category.realizedCents - category.benefitRealizedCents | money
+            }}</span>)
+          }
           @if (category.pendingCents > 0) {
             + <span class="tabular-nums">{{ category.pendingCents | money }}</span> a pagar
           }

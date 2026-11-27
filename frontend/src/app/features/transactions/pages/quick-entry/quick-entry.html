@@ -1,0 +1,101 @@
+<a class="link text-sm" routerLink="/transactions">← Lançamentos</a>
+<h1 class="mt-2 text-xl font-semibold">Lançamento rápido</h1>
+
+<form class="card mt-4 space-y-4 p-4" novalidate (submit)="$event.preventDefault(); save()">
+  <div>
+    <label class="field-label" for="quick-account">Conta</label>
+    <select
+      id="quick-account"
+      class="field-input"
+      (change)="selectAccount($any($event.target).value)"
+    >
+      @for (item of accounts(); track item.id) {
+        <option [value]="item.id" [selected]="item.id === accountId()">
+          {{ item.nickname }} · {{ store.ownerName(item) }}
+        </option>
+      }
+    </select>
+  </div>
+
+  <div>
+    <label class="field-label" for="quick-amount">Valor</label>
+    <app-money-input
+      inputId="quick-amount"
+      [value]="amountCents()"
+      (valueChange)="amountCents.set($event)"
+    />
+  </div>
+
+  <div>
+    <span class="field-label">Subcategoria</span>
+    <div class="flex flex-wrap gap-2" role="group" aria-label="Subcategorias mais usadas">
+      @for (option of chips(); track option.subcategory.id) {
+        <button
+          type="button"
+          class="rounded-full border px-3 py-1.5 text-sm"
+          [class.border-brand-600]="option.subcategory.id === subcategoryId()"
+          [class.bg-brand-600]="option.subcategory.id === subcategoryId()"
+          [class.text-white]="option.subcategory.id === subcategoryId()"
+          [class.border-slate-300]="option.subcategory.id !== subcategoryId()"
+          [attr.aria-pressed]="option.subcategory.id === subcategoryId()"
+          (click)="subcategoryId.set(option.subcategory.id)"
+        >
+          {{ option.subcategory.name }}
+        </button>
+      }
+    </div>
+    <select
+      class="field-input mt-2"
+      aria-label="Outra subcategoria"
+      (change)="subcategoryId.set($any($event.target).value)"
+    >
+      <option value="" [selected]="subcategoryId() === ''">Outra…</option>
+      @for (option of options(); track option.subcategory.id) {
+        <option
+          [value]="option.subcategory.id"
+          [selected]="option.subcategory.id === subcategoryId()"
+        >
+          {{ option.categoryName }} › {{ option.subcategory.name }}
+        </option>
+      }
+    </select>
+  </div>
+
+  <div class="grid gap-4 sm:grid-cols-2">
+    <div>
+      <label class="field-label" for="quick-date">Data</label>
+      <input
+        id="quick-date"
+        class="field-input"
+        type="date"
+        [value]="date()"
+        (input)="date.set($any($event.target).value)"
+      />
+    </div>
+    <div>
+      <label class="field-label" for="quick-description">Descrição (opcional)</label>
+      <input
+        id="quick-description"
+        class="field-input"
+        maxlength="200"
+        [placeholder]="selectedLabel() || 'Ex.: Padaria'"
+        [value]="description()"
+        (input)="description.set($any($event.target).value)"
+      />
+    </div>
+  </div>
+
+  @if (error(); as message) {
+    <p class="alert-error" role="alert">{{ message }}</p>
+  }
+  @if (notice(); as message) {
+    <p class="text-sm text-emerald-700 dark:text-emerald-300" role="status">{{ message }}</p>
+  }
+
+  <button class="btn-primary" type="submit" [disabled]="busy() || problem() !== null">
+    {{ busy() ? 'Salvando…' : 'Salvar despesa' }}
+  </button>
+  @if (problem(); as message) {
+    <p class="text-center text-xs text-slate-500">{{ message }}</p>
+  }
+</form>
