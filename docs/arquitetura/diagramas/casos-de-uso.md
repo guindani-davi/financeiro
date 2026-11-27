@@ -351,7 +351,11 @@ flowchart LR
 | UC-36 | Gerenciar mesadas | 3 | — (regras abaixo) |
 | UC-37 | Destinar sobra da mesada a reserva | 5 | junto com as reservas |
 | UC-38 | Enviar lembretes e avisos | 3 | [plan-job-diario](sequencia/plan-job-diario.md) |
-| UC-40 a UC-46 | Terceiros e benefícios | 4 | a fazer no início da fase 4 |
+| UC-40 | Gerenciar pessoas | 4 | — (CRUD; regras na fase 4, abaixo) |
+| UC-41 | Ratear item com pessoas | 4 | — (regras abaixo) |
+| UC-42, UC-46 | Registrar reembolso, estorno ou cashback | 4 | — (sugestões como os casamentos da fase 2) |
+| UC-43, UC-44 | Baixa e valores a receber | 4 | — (regras abaixo) |
+| UC-45 | Registrar benefício Caju | 4 | — (regras abaixo) |
 | UC-50 a UC-56 | Patrimônio | 5 | a fazer no início da fase 5 |
 | UC-61 a UC-64 (e UC-60 completo) | Relatórios e configurações | 6 | a fazer no início da fase 6 |
 
@@ -543,3 +547,69 @@ Falta conferir os bancos da Josy (Itaú, Santander, Mercado Pago). Se algum vier
 - Cada aviso é gerado **uma vez** por referência (ex.: ocorrência + tipo): o job pode rodar de novo sem repetir.
 - **Central de avisos** no app (sino no topo): lista, não lidos, marcar como lido, link para a tela do assunto. Avisos de algo já resolvido (ocorrência paga, fatura paga) saem da lista de não lidos sozinhos.
 - **Preferências** (Configurações › Avisos): por tipo, receber ou não por e-mail. A central mostra sempre.
+
+## Fase 4 — especificação dos casos de uso
+
+> Escrita no início da fase 4 (2026-11-27). Tabelas e funções em [04, seção 18](../04-banco-de-dados.md#18-fase-4-terceiros-e-benefícios). Decisões do Davi nesta data: o **Caju entra manual**, com um lançamento rápido no celular (o Pluggy fica para depois); o **rateio de uma compra parcelada vale para todas as parcelas**, inclusive as próximas que o banco mandar; quando a pessoa devolve **mais** que o esperado, o app **pergunta na hora** se o excedente vira crédito dela ou receita.
+
+### Regras gerais da fase 4
+
+| # | Regra |
+|---|---|
+| G21 | **Pessoas são do casal.** Os dois veem e alteram pessoas, rateios, reembolsos e baixas, com auditoria. Quem altera a transação continua seguindo G1 (o rateio é parte dela) |
+| G22 | **Parte do casal.** Num item com rateio, a parte do casal é o valor do item menos as partes das pessoas. Relatórios, orçamento, painel e mesada contam só a parte do casal; as partes das pessoas vão para "A receber" |
+| G23 | **Rateio não toca a mesada.** Item em subcategoria privada não tem rateio (a pessoa veria a mesada) |
+| G24 | **Arredondamento em centavos.** Na divisão igual, o centavo que sobra fica com o casal (R$ 100,00 ÷ 3 = 33,34 + 33,33 + 33,33) |
+| G25 | **Reembolso nunca é receita.** Uma transação `refund` (entrada) é distribuída em vínculos: partes de pessoas, itens de despesa (estorno sem pessoa), crédito de uma pessoa ou receita. A soma dos vínculos não passa do valor; o que falta vincular aparece como "a distribuir" |
+| G26 | **Despesa líquida no mês do gasto.** O estorno sem pessoa abate o item no mês de competência dele (não no mês do estorno). A baixa (G27) entra no mês escolhido ao dar baixa |
+| G27 | **Baixa.** O que uma pessoa não vai devolver pode virar despesa do casal: valor, subcategoria (de despesa, não privada) e mês. A parte da pessoa fica quitada |
+
+### UC-40 Gerenciar pessoas
+
+- Nome (único entre as ativas), documento e chave Pix (opcionais; servem às regras e às sugestões de reembolso), observação. Arquivar esconde dos formulários; o histórico continua.
+- Tela Pessoas (Configurações › Pessoas) e o atalho "Nova pessoa" no rateio.
+
+### UC-41 Ratear item com pessoas
+
+- Em qualquer item de despesa não privado (lançamento manual, edição ou revisão de importada): **Dividir** abre as partes, cada uma com pessoa e valor esperado.
+- Atalhos: **100% para uma pessoa**, **dividir igualmente** entre o casal e N pessoas (G24), por **percentual** ou por **valor**. A soma das partes não passa do item.
+- **Compra parcelada** (decisão de 2026-11-27): o rateio definido numa parcela vale para as outras parcelas da mesma compra (mesmo cartão, data da compra, número de parcelas e valor da parcela, como no UC-18), já recebidas ou não:
+  - as que já chegaram recebem os mesmos itens e partes (a proporção de cada parte é a mesma);
+  - a próxima parcela que a sincronização trouxer já entra com os itens e as partes da anterior e **revisada** (a compra já foi classificada).
+  - Dá para mudar uma parcela isolada depois; a próxima segue a última editada.
+- A lista de lançamentos e a revisão mostram "R$ 300 de R$ 900 é do casal".
+
+### UC-42 Registrar reembolso
+
+- Um reembolso é uma transação `refund` de entrada (o Pix do pai, o estorno do marketplace), lançada à mão ou importada (o tipo é sugerido pelo `ESTORNO` ou escolhido na revisão).
+- **Vincular** (na revisão ou no detalhe): distribuir o valor entre
+  - partes de **uma pessoa** em aberto (as mais antigas primeiro, sugerido), com o valor de cada uma;
+  - **itens de despesa** (estorno sem pessoa), com o valor;
+  - **excedente** (decisão de 2026-11-27, escolha na hora): **crédito da pessoa** (abate os próximos valores dela) ou **receita** (Outras receitas › Outros, ou outra subcategoria de receita).
+- Um reembolso pode cobrir várias partes, e uma parte pode receber vários reembolsos parciais.
+- **Sugestões** (no topo de A revisar, com Aceitar/Ignorar, como os casamentos):
+  - entrada de quem tem o documento da contraparte cadastrado numa pessoa → as partes em aberto dela, das mais antigas para as mais novas, até o valor;
+  - estorno no cartão → a compra do mesmo cartão com o mesmo valor (até 90 dias antes).
+
+### UC-43 Dar baixa em valor não reembolsado
+
+- Numa parte em aberto: **Manter pendente** (nada muda) ou **Dar baixa** (G27): o que falta vira despesa do casal na subcategoria e no mês escolhidos (padrão: a subcategoria do item e o mês atual), com o motivo. Auditado.
+- Desfazer a baixa volta a parte para em aberto.
+
+### UC-44 Consultar valores a receber
+
+- **A receber** (menu Planejamento ou Lançamentos): por pessoa, o total em aberto (esperado − recebido − baixado − crédito), as partes em aberto (data, descrição e item da transação, esperado, recebido), o crédito disponível e o histórico (reembolsos e baixas).
+- **Aplicar crédito**: usa o crédito da pessoa para quitar partes em aberto.
+- O Início ganha "A receber: R$ X" com o link.
+
+### UC-45 Registrar benefício Caju
+
+- O Caju é uma conta do tipo `benefit` da Josy, **manual** (decisão de 2026-11-27).
+- **Lançamento rápido** (celular): conta já escolhida (a última usada), valor, subcategoria (as mais usadas primeiro), data de hoje e descrição opcional. Salva e já deixa pronto o próximo.
+- O crédito mensal entra como receita em **Benefícios › Caju** (pode ser uma conta da casa de receita, fase 3).
+- **Renda × benefícios**: o painel separa "Renda" (receitas fora de Benefícios) de "Benefícios"; o orçamento e o painel mostram a composição por tipo de conta ("Alimentação: R$ 2.300 = Caju R$ 2.000 + bolso R$ 300"); o orçamento pode ser visto pelo **total** ou só pelo **bolso** (sem as contas de benefício).
+
+### UC-46 Registrar estorno ou cashback
+
+- **Estorno** é reembolso (UC-42): sem pessoa, abate o item da compra (G26).
+- **Cashback** é receita (Outras receitas › Cashback): uma regra resolve os recorrentes.
