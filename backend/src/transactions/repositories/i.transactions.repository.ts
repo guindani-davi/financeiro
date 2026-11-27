@@ -32,6 +32,12 @@ export abstract class ITransactionsRepository {
   /** Inclusive arquivada; `null` se não existe. */
   public abstract findById(id: string): Promise<TransactionRecord | null>;
 
+  /**
+   * As outras parcelas da mesma compra (UC-18): mesma conta, data da compra, nº de parcelas e
+   * valor. Sem data da compra, nenhuma.
+   */
+  public abstract installmentSiblingIds(id: string): Promise<string[]>;
+
   public abstract create(data: TransactionData, actorId: string): Promise<void>;
 
   /** `false` = alguém alterou (ou arquivou) desde `expectedUpdatedAt`. */

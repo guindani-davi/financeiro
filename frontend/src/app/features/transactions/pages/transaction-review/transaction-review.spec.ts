@@ -84,8 +84,8 @@ describe('TransactionReview', () => {
           referenceMonth: '2026-11-01',
           description: 'BANCO m1',
           items: [
-            { subcategoryId: 'sub-market', amountCents: 3_000, notes: null },
-            { subcategoryId: 'sub-delivery', amountCents: 2_000, notes: null },
+            { subcategoryId: 'sub-market', amountCents: 3_000, notes: null, shares: [] },
+            { subcategoryId: 'sub-delivery', amountCents: 2_000, notes: null, shares: [] },
           ],
           updatedAt: 'v-m1',
         },

@@ -42,6 +42,7 @@ export interface TransactionItemRow {
   readonly amount_cents: number;
   readonly notes: string | null;
   readonly is_private: boolean;
+  readonly shares?: readonly { person_id: string; expected_amount_cents: number }[];
 }
 
 export interface TransactionData {
@@ -61,7 +62,20 @@ export interface TransactionItemData {
   readonly subcategoryId: string;
   readonly amountCents: number;
   readonly notes: string | null;
+  /** Rateio (UC-41). */
+  readonly shares: readonly ShareData[];
 }
+
+export interface ShareData {
+  readonly id: string;
+  readonly personId: string;
+  readonly expectedAmountCents: number;
+}
+
+/** Item para as funções de gravação: as colunas do item e as partes (`shares`). */
+export type ItemInsert = TablesInsert<'transaction_items'> & {
+  shares: { id: string; person_id: string; expected_amount_cents: number }[];
+};
 
 @Injectable()
 export class TransactionMapper {
@@ -85,6 +99,10 @@ export class TransactionMapper {
               item.amount_cents,
               item.notes,
               item.is_private,
+              (item.shares ?? []).map((share) => ({
+                personId: share.person_id,
+                expectedAmountCents: share.expected_amount_cents,
+              })),
             ),
         ),
         row.updated_at,
@@ -118,10 +136,7 @@ export class TransactionMapper {
     return this.toInsert(data, audit);
   }
 
-  public toItemInserts(
-    data: TransactionData,
-    audit: AuditStamp,
-  ): TablesInsert<'transaction_items'>[] {
+  public toItemInserts(data: TransactionData, audit: AuditStamp): ItemInsert[] {
     return data.items.map((item) => ({
       id: item.id,
       transaction_id: data.id,
@@ -132,6 +147,11 @@ export class TransactionMapper {
       created_by: audit.by,
       updated_at: audit.at,
       updated_by: audit.by,
+      shares: item.shares.map((share) => ({
+        id: share.id,
+        person_id: share.personId,
+        expected_amount_cents: share.expectedAmountCents,
+      })),
     }));
   }
 

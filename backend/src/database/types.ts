@@ -1236,6 +1236,61 @@ export type Database = {
           },
         ];
       };
+      people: {
+        Row: {
+          archived_at: string | null;
+          created_at: string;
+          created_by: string;
+          document: string | null;
+          id: string;
+          name: string;
+          notes: string | null;
+          pix_key: string | null;
+          updated_at: string;
+          updated_by: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          archived_at?: string | null;
+          created_at: string;
+          created_by: string;
+          document?: string | null;
+          id: string;
+          name: string;
+          notes?: string | null;
+          pix_key?: string | null;
+          updated_at: string;
+          updated_by: string;
+        };
+        Update: {
+          archived_at?: string | null;
+          created_at?: string;
+          created_by?: string;
+          document?: string | null;
+          id?: string;
+          name?: string;
+          notes?: string | null;
+          pix_key?: string | null;
+          updated_at?: string;
+          updated_by?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'people_created_by_fkey';
+            columns: ['created_by'];
+            isOneToOne: false;
+            referencedRelation: 'users';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'people_updated_by_fkey';
+            columns: ['updated_by'];
+            isOneToOne: false;
+            referencedRelation: 'users';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       provider_credentials: {
         Row: {
           archived_at: string | null;
@@ -1466,6 +1521,69 @@ export type Database = {
           },
           {
             foreignKeyName: 'rules_updated_by_fkey';
+            columns: ['updated_by'];
+            isOneToOne: false;
+            referencedRelation: 'users';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      split_shares: {
+        Row: {
+          created_at: string;
+          created_by: string;
+          expected_amount_cents: number;
+          id: string;
+          person_id: string;
+          transaction_item_id: string;
+          updated_at: string;
+          updated_by: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at: string;
+          created_by: string;
+          expected_amount_cents: number;
+          id: string;
+          person_id: string;
+          transaction_item_id: string;
+          updated_at: string;
+          updated_by: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string;
+          expected_amount_cents?: number;
+          id?: string;
+          person_id?: string;
+          transaction_item_id?: string;
+          updated_at?: string;
+          updated_by?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'split_shares_created_by_fkey';
+            columns: ['created_by'];
+            isOneToOne: false;
+            referencedRelation: 'users';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'split_shares_person_id_fkey';
+            columns: ['person_id'];
+            isOneToOne: false;
+            referencedRelation: 'people';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'split_shares_transaction_item_id_fkey';
+            columns: ['transaction_item_id'];
+            isOneToOne: false;
+            referencedRelation: 'transaction_items';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'split_shares_updated_by_fkey';
             columns: ['updated_by'];
             isOneToOne: false;
             referencedRelation: 'users';

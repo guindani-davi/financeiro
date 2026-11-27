@@ -100,8 +100,8 @@ describe('TransactionForm', () => {
         amountCents: 15_000,
         description: 'Mercado do mês',
         items: [
-          { subcategoryId: 'sub-market', amountCents: 10_000, notes: null },
-          { subcategoryId: 'sub-allowance', amountCents: 5_000, notes: null },
+          { subcategoryId: 'sub-market', amountCents: 10_000, notes: null, shares: [] },
+          { subcategoryId: 'sub-allowance', amountCents: 5_000, notes: null, shares: [] },
         ],
       },
     ]);

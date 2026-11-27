@@ -26,6 +26,7 @@ export class SettingsNav {
   protected readonly items = [
     { path: '/settings/categories', label: 'Categorias' },
     { path: '/settings/rules', label: 'Regras' },
+    { path: '/settings/people', label: 'Pessoas' },
     { path: '/settings/open-finance', label: 'Open Finance' },
     { path: '/settings/notifications', label: 'Avisos' },
   ];

@@ -121,6 +121,22 @@
                   [value]="item.notes"
                   (input)="updateItem(item.key, { notes: $any($event.target).value })"
                 />
+                @if (canSplit(item)) {
+                  <div class="sm:col-span-3">
+                    <app-split-editor
+                      [amountCents]="item.amountCents"
+                      [shares]="item.shares"
+                      [people]="store.people()"
+                      (sharesChange)="updateItem(item.key, { shares: $event })"
+                    />
+                    @if (isInstallment() && item.shares.length > 0) {
+                      <p class="mt-1 text-xs text-slate-500">
+                        Parcela de compra: o rateio vale para as outras parcelas, inclusive as
+                        próximas que o banco mandar.
+                      </p>
+                    }
+                  </div>
+                }
               </li>
             }
           </ul>

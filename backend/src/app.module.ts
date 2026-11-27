@@ -24,6 +24,7 @@ import { InstitutionsModule } from './institutions/institutions.module.js';
 import { MatchesModule } from './matches/matches.module.js';
 import { NotificationsModule } from './notifications/notifications.module.js';
 import { OpenFinanceModule } from './open-finance/open-finance.module.js';
+import { PeopleModule } from './people/people.module.js';
 import { PluggyModule } from './pluggy/pluggy.module.js';
 import { RulesModule } from './rules/rules.module.js';
 import { StorageModule } from './storage/storage.module.js';
@@ -65,6 +66,7 @@ import { UsersModule } from './users/users.module.js';
     CommitmentsModule,
     BudgetModule,
     NotificationsModule,
+    PeopleModule,
   ],
   providers: [
     { provide: APP_PIPE, useFactory: createValidationPipe },

@@ -40,6 +40,14 @@ export const routes: Routes = [
       },
       { path: 'settings', pathMatch: 'full', redirectTo: 'settings/categories' },
       {
+        path: 'settings/people',
+        title: 'Pessoas · Financeiro',
+        loadComponent: () =>
+          import('./features/people/pages/people-settings/people-settings').then(
+            (m) => m.PeopleSettings,
+          ),
+      },
+      {
         path: 'settings/notifications',
         title: 'Avisos · Financeiro',
         loadComponent: () =>

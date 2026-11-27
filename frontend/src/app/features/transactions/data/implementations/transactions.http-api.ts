@@ -19,6 +19,7 @@ import type {
   ReviewBatchBody,
   ReviewBatchResponse,
   ReviewTransactionBody,
+  Person,
   SafeUser,
   Transaction,
   Transfer,
@@ -174,6 +175,10 @@ export class TransactionsHttpApi extends ITransactionsApi {
     return this.api
       .get<Category[]>('/categories')
       .pipe(map((categories) => categories.map(TransactionsMapper.toCategory)));
+  }
+
+  public listPeople(): Observable<Person[]> {
+    return this.api.get<Person[]>('/people');
   }
 
   public listUsers(): Observable<SafeUser[]> {

@@ -15,6 +15,7 @@ import { ApiError, errorMessageOf } from '../../../../core/http/api-error';
 import { SessionStore } from '../../../../core/session/session.store';
 import { FieldError } from '../../../../ui/field-error/field-error';
 import { MoneyInput } from '../../../../ui/money-input/money-input';
+import { SplitEditor } from '../../../../ui/split-editor/split-editor';
 import {
   createTransactionForm,
   emptyTransactionForm,
@@ -35,7 +36,15 @@ function todayInSaoPaulo(): string {
 /** Lançamento manual (rota `new`) e edição (rota `:transactionId`), com divisão em itens. */
 @Component({
   selector: 'app-transaction-form',
-  imports: [FormField, FormRoot, RouterLink, FieldError, MoneyInput, TransactionAttachments],
+  imports: [
+    FormField,
+    FormRoot,
+    RouterLink,
+    FieldError,
+    MoneyInput,
+    SplitEditor,
+    TransactionAttachments,
+  ],
   templateUrl: './transaction-form.html',
 })
 export class TransactionForm {
@@ -219,6 +228,7 @@ export class TransactionForm {
           subcategoryId: item.subcategoryId,
           amountCents: item.amountCents,
           notes: item.notes ?? '',
+          shares: item.shares.map((share) => ({ ...share })),
         })),
       );
     } catch (error) {
@@ -256,6 +266,15 @@ export class TransactionForm {
   }
 
   private newItem(): ItemRow {
-    return { key: this.nextKey++, subcategoryId: '', amountCents: null, notes: '' };
+    return { key: this.nextKey++, subcategoryId: '', amountCents: null, notes: '', shares: [] };
+  }
+
+  /** Rateio só em despesa e fora da mesada (G23). */
+  protected canSplit(item: ItemRow): boolean {
+    if (this.model().type !== TransactionType.EXPENSE || !item.subcategoryId) return false;
+    const option = this.subcategoryOptions().find(
+      (candidate) => candidate.subcategory.id === item.subcategoryId,
+    );
+    return option !== undefined && !option.subcategory.isPrivate;
   }
 }

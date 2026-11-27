@@ -1,0 +1,119 @@
+<app-settings-nav />
+<div class="flex flex-wrap items-center justify-between gap-3">
+  <h1 class="text-xl font-semibold">Pessoas</h1>
+  <button class="btn-primary w-auto" type="button" [disabled]="busy()" (click)="startNew()">
+    Nova pessoa
+  </button>
+</div>
+<p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
+  Com quem vocês dividem gastos (pai, mãe, amigos). No lançamento, “Dividir com pessoas” separa a
+  parte de cada uma; só a parte do casal conta no orçamento e no painel. O CPF ajuda a reconhecer o
+  Pix de volta.
+</p>
+
+@if (error(); as message) {
+  <p class="alert-error mt-4" role="alert">{{ message }}</p>
+}
+
+@if (draft(); as edit) {
+  <form class="card mt-4 grid gap-3 p-4 sm:grid-cols-2" (submit)="$event.preventDefault(); save()">
+    <label class="block">
+      <span class="field-label">Nome</span>
+      <input
+        class="field-input"
+        type="text"
+        maxlength="80"
+        [value]="edit.name"
+        (input)="change({ name: $any($event.target).value })"
+      />
+    </label>
+    <label class="block">
+      <span class="field-label">CPF ou CNPJ (opcional)</span>
+      <input
+        class="field-input"
+        type="text"
+        inputmode="numeric"
+        maxlength="20"
+        [value]="edit.document"
+        (input)="change({ document: $any($event.target).value })"
+      />
+    </label>
+    <label class="block">
+      <span class="field-label">Chave Pix (opcional)</span>
+      <input
+        class="field-input"
+        type="text"
+        maxlength="100"
+        [value]="edit.pixKey"
+        (input)="change({ pixKey: $any($event.target).value })"
+      />
+    </label>
+    <label class="block">
+      <span class="field-label">Observação (opcional)</span>
+      <input
+        class="field-input"
+        type="text"
+        maxlength="500"
+        [value]="edit.notes"
+        (input)="change({ notes: $any($event.target).value })"
+      />
+    </label>
+    <div class="flex flex-wrap gap-2 sm:col-span-2">
+      <button class="btn-secondary" type="submit" [disabled]="busy()">Salvar</button>
+      <button class="btn-ghost" type="button" (click)="draft.set(null)">Cancelar</button>
+    </div>
+  </form>
+}
+
+<ul class="mt-4 grid gap-2">
+  @for (person of active(); track person.id) {
+    <li class="card flex flex-wrap items-center justify-between gap-2 p-3">
+      <span>
+        <span class="font-medium">{{ person.name }}</span>
+        @if (person.document) {
+          <span class="text-sm text-slate-500"> · documento {{ person.document }}</span>
+        }
+      </span>
+      <span class="flex gap-2">
+        <button class="btn-ghost" type="button" [disabled]="busy()" (click)="edit(person)">
+          Editar
+        </button>
+        <button
+          class="btn-ghost"
+          type="button"
+          [disabled]="busy()"
+          (click)="setArchived(person, true)"
+        >
+          Arquivar
+        </button>
+      </span>
+    </li>
+  } @empty {
+    <li
+      class="rounded-xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500 dark:border-slate-700"
+    >
+      Nenhuma pessoa ainda.
+    </li>
+  }
+</ul>
+
+@if (archived().length > 0) {
+  <details class="mt-4 text-sm">
+    <summary class="cursor-pointer text-slate-500">Arquivadas ({{ archived().length }})</summary>
+    <ul class="mt-2 grid gap-2">
+      @for (person of archived(); track person.id) {
+        <li class="flex items-center justify-between gap-2">
+          <span>{{ person.name }}</span>
+          <button
+            class="btn-ghost"
+            type="button"
+            [disabled]="busy()"
+            (click)="setArchived(person, false)"
+          >
+            Reativar
+          </button>
+        </li>
+      }
+    </ul>
+  </details>
+}

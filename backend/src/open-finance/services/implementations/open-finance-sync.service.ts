@@ -4,6 +4,7 @@ import {
   ConnectionStatus,
   DomainExceptionCode,
   ReviewStatus,
+  TransactionType,
   type SyncRunSummary,
   SyncStatus,
 } from '@financeiro/shared';
@@ -240,10 +241,53 @@ export class OpenFinanceSyncService extends IOpenFinanceSyncService {
         (row): row is ImportedTransactionRow => row !== null && row.transaction_date >= windowStart,
       )
       .map((row) => this.withRules(row, account, rules));
-    return this.repository.upsertTransactions(account.id, rows, windowStart, {
+    const withInstallments = await Promise.all(
+      rows.map((row) => this.withInstallment(row, account.id)),
+    );
+    return this.repository.upsertTransactions(account.id, withInstallments, windowStart, {
       at: this.clock.nowIso(),
       by: record.userId,
     });
+  }
+
+  /**
+   * Parcela nova de uma compra já classificada (decisão de 2026-11-27): sem regra que case, entra
+   * com os itens e as partes da última parcela revisada da mesma compra, e já revisada.
+   */
+  private async withInstallment(
+    row: ImportedTransactionRow,
+    accountId: string,
+  ): Promise<ImportedTransactionRow> {
+    if (
+      row.items.length > 0 ||
+      row.installment_count === null ||
+      row.purchase_date === null ||
+      row.amount_cents >= 0
+    ) {
+      return row;
+    }
+    const template = await this.repository.installmentTemplate(
+      accountId,
+      row.purchase_date,
+      row.installment_count,
+      row.amount_cents,
+    );
+    if (!template) return row;
+    return {
+      ...row,
+      type: TransactionType.EXPENSE,
+      review_status: ReviewStatus.REVIEWED,
+      items: template.map((item) => ({
+        id: this.idGenerator.generate(),
+        subcategory_id: item.subcategoryId,
+        amount_cents: item.amountCents,
+        shares: item.shares.map((share) => ({
+          id: this.idGenerator.generate(),
+          person_id: share.personId,
+          expected_amount_cents: share.expectedAmountCents,
+        })),
+      })),
+    };
   }
 
   /** UC-22: a primeira regra que casa define tipo, subcategoria e se já sai revisada. */

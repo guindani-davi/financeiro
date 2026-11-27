@@ -6,6 +6,7 @@ import {
   Money,
   REVIEW_TRANSACTION_TYPES,
   type ReviewTransactionType,
+  type SplitShare,
   ReviewStatus,
   type Transaction,
   TransactionSource,
@@ -15,6 +16,7 @@ import { MoneyPipe } from '../../../../core/formatting/money.pipe';
 import { ApiError, errorMessageOf } from '../../../../core/http/api-error';
 import { SessionStore } from '../../../../core/session/session.store';
 import { MoneyInput } from '../../../../ui/money-input/money-input';
+import { SplitEditor, sharesProblem } from '../../../../ui/split-editor/split-editor';
 import { TransactionsStore } from '../../state/transactions.store';
 import { formatDay, TRANSACTION_TYPE_LABELS } from '../../transaction-labels';
 import { TransactionAttachments } from '../transaction-form/transaction-attachments';
@@ -24,6 +26,8 @@ interface ItemRow {
   readonly subcategoryId: string;
   readonly amountCents: number | null;
   readonly notes: string;
+  /** Rateio com pessoas (UC-41). */
+  readonly shares: SplitShare[];
 }
 
 /**
@@ -32,7 +36,7 @@ interface ItemRow {
  */
 @Component({
   selector: 'app-transaction-review',
-  imports: [RouterLink, MoneyPipe, MoneyInput, TransactionAttachments],
+  imports: [RouterLink, MoneyPipe, MoneyInput, SplitEditor, TransactionAttachments],
   templateUrl: './transaction-review.html',
 })
 export class TransactionReview {
@@ -102,8 +106,24 @@ export class TransactionReview {
         ? `Faltam ${this.remainderLabel()} para fechar o valor do banco.`
         : `Os itens passam ${this.remainderLabel()} do valor do banco.`;
     }
+    for (const item of this.items()) {
+      const problem = sharesProblem(item.amountCents, item.shares);
+      if (problem) return problem;
+    }
     return null;
   });
+
+  /** Rateio só em despesa e fora da mesada (G23). */
+  protected canSplit(item: ItemRow): boolean {
+    if (this.type() !== TransactionType.EXPENSE || !item.subcategoryId) return false;
+    const option = this.subcategoryOptions().find(
+      (candidate) => candidate.subcategory.id === item.subcategoryId,
+    );
+    return option !== undefined && !option.subcategory.isPrivate;
+  }
+
+  /** Parcela de compra: o rateio vale para as outras parcelas (UC-41). */
+  protected readonly isInstallment = computed(() => (this.original()?.installmentCount ?? 0) > 1);
 
   protected readonly account = computed(() => {
     const original = this.original();
@@ -190,6 +210,7 @@ export class TransactionReview {
               subcategoryId: item.subcategoryId,
               amountCents: item.amountCents ?? 0,
               notes: item.notes.trim() || null,
+              shares: this.canSplit(item) ? item.shares : [],
             }))
           : [],
         updatedAt: original.updatedAt,
@@ -225,6 +246,7 @@ export class TransactionReview {
               subcategoryId: item.subcategoryId,
               amountCents: item.amountCents,
               notes: item.notes ?? '',
+              shares: item.shares.map((share) => ({ ...share })),
             }))
           : transaction.hasItems()
             ? [this.newItem(Math.abs(transaction.amountCents))]
@@ -236,6 +258,6 @@ export class TransactionReview {
   }
 
   private newItem(amountCents: number | null): ItemRow {
-    return { key: this.nextKey++, subcategoryId: '', amountCents, notes: '' };
+    return { key: this.nextKey++, subcategoryId: '', amountCents, notes: '', shares: [] };
   }
 }

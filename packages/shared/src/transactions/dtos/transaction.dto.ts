@@ -4,7 +4,7 @@ import type {
   ManualTransactionType,
   ReviewTransactionType,
 } from '../enums/transaction-type.enum.js';
-import type { Transaction, TransactionItem } from '../models/transaction.model.js';
+import type { SplitShare, Transaction, TransactionItem } from '../models/transaction.model.js';
 
 export const TRANSACTION_DESCRIPTION_MAX_LENGTH = 200;
 export const TRANSACTION_ITEM_NOTES_MAX_LENGTH = 500;
@@ -17,6 +17,8 @@ export interface TransactionItemBody {
   /** Maior que zero. */
   amountCents: TransactionItem['amountCents'];
   notes?: string | null;
+  /** Rateio (UC-41): só em despesa e fora da mesada; a soma não passa do item. */
+  shares?: SplitShare[];
 }
 
 /**

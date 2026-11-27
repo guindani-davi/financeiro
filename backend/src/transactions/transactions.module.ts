@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { AccountsModule } from '../accounts/accounts.module.js';
 import { CategoriesModule } from '../categories/categories.module.js';
+import { PeopleModule } from '../people/people.module.js';
 import { TransactionsController } from './controllers/implementations/transactions.controller.js';
 import { TransactionMapper } from './mappers/transaction.mapper.js';
 import { AllowancePrivacyPolicy } from './policies/allowance-privacy.policy.js';
@@ -11,7 +12,7 @@ import { ITransactionsService } from './services/i.transactions.service.js';
 import { TransactionsService } from './services/implementations/transactions.service.js';
 
 @Module({
-  imports: [AccountsModule, CategoriesModule],
+  imports: [AccountsModule, CategoriesModule, PeopleModule],
   controllers: [TransactionsController],
   providers: [
     TransactionMapper,

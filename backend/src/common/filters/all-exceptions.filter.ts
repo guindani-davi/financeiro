@@ -66,6 +66,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
       [DomainExceptionCode.COMMITMENT_SUBCATEGORY_INVALID]: HttpStatus.UNPROCESSABLE_ENTITY,
       [DomainExceptionCode.OCCURRENCE_TRANSACTION_INVALID]: HttpStatus.UNPROCESSABLE_ENTITY,
       [DomainExceptionCode.BUDGET_CATEGORY_INVALID]: HttpStatus.UNPROCESSABLE_ENTITY,
+      [DomainExceptionCode.SPLIT_SHARES_INVALID]: HttpStatus.UNPROCESSABLE_ENTITY,
       [DomainExceptionCode.DATABASE_ERROR]: HttpStatus.INTERNAL_SERVER_ERROR,
       [DomainExceptionCode.INTERNAL_ERROR]: HttpStatus.INTERNAL_SERVER_ERROR,
     };

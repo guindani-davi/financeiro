@@ -17,6 +17,7 @@ import type {
   ReviewBatchBody,
   ReviewBatchResponse,
   ReviewTransactionBody,
+  Person,
   SafeUser,
   Transaction,
   Transfer,
@@ -105,4 +106,7 @@ export abstract class ITransactionsApi {
   public abstract listCategories(): Observable<Category[]>;
 
   public abstract listUsers(): Observable<SafeUser[]>;
+
+  /** Pessoas para o rateio (UC-41). */
+  public abstract listPeople(): Observable<Person[]>;
 }
