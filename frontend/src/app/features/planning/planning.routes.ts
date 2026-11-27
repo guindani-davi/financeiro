@@ -4,6 +4,7 @@ import { PlanningHttpApi } from './data/implementations/planning.http-api';
 import { AllowanceStore } from './state/allowance.store';
 import { BudgetStore } from './state/budget.store';
 import { CommitmentsStore } from './state/commitments.store';
+import { ReceivablesStore } from './state/receivables.store';
 
 export const PLANNING_ROUTES: Routes = [
   {
@@ -13,6 +14,7 @@ export const PLANNING_ROUTES: Routes = [
       CommitmentsStore,
       BudgetStore,
       AllowanceStore,
+      ReceivablesStore,
     ],
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'commitments' },
@@ -33,6 +35,18 @@ export const PLANNING_ROUTES: Routes = [
         title: 'Mesada · Financeiro',
         loadComponent: () =>
           import('./pages/allowance-month/allowance-month').then((m) => m.AllowanceMonthPage),
+      },
+      {
+        path: 'receivables',
+        title: 'A receber · Financeiro',
+        loadComponent: () =>
+          import('./pages/receivables/receivables').then((m) => m.ReceivablesPage),
+      },
+      {
+        path: 'receivables/:personId',
+        title: 'A receber · Financeiro',
+        loadComponent: () =>
+          import('./pages/person-receivable/person-receivable').then((m) => m.PersonReceivablePage),
       },
       {
         path: 'commitments/new',

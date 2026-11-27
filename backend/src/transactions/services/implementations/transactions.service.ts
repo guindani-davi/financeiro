@@ -516,6 +516,7 @@ export class TransactionsService extends ITransactionsService {
     const linked = await this.repository.refundLinkedIds(
       before.id,
       before.items.map((item) => item.id),
+      [...(current.shareIds?.values() ?? [])],
     );
     if (linked.hasRefundLinks && data.type !== TransactionType.REFUND) {
       throw new RefundLinkedException();
@@ -527,6 +528,16 @@ export class TransactionsService extends ITransactionsService {
         linked.linkedItemIds.some((itemId) => !kept.has(itemId)))
     ) {
       throw new RefundLinkedException();
+    }
+    // A parte (item + pessoa) que recebeu reembolso ou tem baixa continua existindo.
+    const settled = new Set(linked.settledShareIds);
+    const keptShares = new Set(
+      data.items.flatMap((item) => item.shares.map((share) => `${item.id}:${share.personId}`)),
+    );
+    for (const [key, shareId] of current.shareIds ?? []) {
+      if (settled.has(shareId) && !keptShares.has(key)) {
+        throw new RefundLinkedException();
+      }
     }
   }
 

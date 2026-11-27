@@ -35,6 +35,8 @@ export interface OpenShare {
   personId: string;
   transactionId: string;
   transactionItemId: string;
+  /** Subcategoria do item (padrão da baixa). */
+  subcategoryId: string;
   /** `AAAA-MM-DD`. */
   transactionDate: string;
   description: string;
@@ -42,6 +44,8 @@ export interface OpenShare {
   expectedAmountCents: number;
   /** Já recebido por outros reembolsos. */
   receivedAmountCents: number;
+  /** Já baixado (UC-43). */
+  writtenOffAmountCents: number;
 }
 
 /** Item de compra que um estorno sem pessoa pode abater. */

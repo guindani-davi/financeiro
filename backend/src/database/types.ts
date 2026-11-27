@@ -1574,6 +1574,78 @@ export type Database = {
           },
         ];
       };
+      refund_write_offs: {
+        Row: {
+          amount_cents: number;
+          archived_at: string | null;
+          created_at: string;
+          created_by: string;
+          id: string;
+          reason: string | null;
+          reference_month: string;
+          split_share_id: string;
+          subcategory_id: string;
+          updated_at: string;
+          updated_by: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_cents: number;
+          archived_at?: string | null;
+          created_at: string;
+          created_by: string;
+          id: string;
+          reason?: string | null;
+          reference_month: string;
+          split_share_id: string;
+          subcategory_id: string;
+          updated_at: string;
+          updated_by: string;
+        };
+        Update: {
+          amount_cents?: number;
+          archived_at?: string | null;
+          created_at?: string;
+          created_by?: string;
+          id?: string;
+          reason?: string | null;
+          reference_month?: string;
+          split_share_id?: string;
+          subcategory_id?: string;
+          updated_at?: string;
+          updated_by?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'refund_write_offs_created_by_fkey';
+            columns: ['created_by'];
+            isOneToOne: false;
+            referencedRelation: 'users';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'refund_write_offs_split_share_id_fkey';
+            columns: ['split_share_id'];
+            isOneToOne: false;
+            referencedRelation: 'split_shares';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'refund_write_offs_subcategory_id_fkey';
+            columns: ['subcategory_id'];
+            isOneToOne: false;
+            referencedRelation: 'subcategories';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'refund_write_offs_updated_by_fkey';
+            columns: ['updated_by'];
+            isOneToOne: false;
+            referencedRelation: 'users';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       rules: {
         Row: {
           account_id: string | null;
@@ -2211,10 +2283,22 @@ export type Database = {
           person_id: string;
           received_amount_cents: number;
           split_share_id: string;
+          subcategory_id: string;
           subcategory_name: string;
           transaction_date: string;
           transaction_id: string;
           transaction_item_id: string;
+          written_off_amount_cents: number;
+        }[];
+      };
+      get_receivables: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          credit_amount_cents: number;
+          expected_amount_cents: number;
+          person_id: string;
+          received_amount_cents: number;
+          written_off_amount_cents: number;
         }[];
       };
       get_unclassified_totals: {

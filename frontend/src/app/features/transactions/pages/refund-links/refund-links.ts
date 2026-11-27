@@ -123,7 +123,8 @@ export class RefundLinks {
   protected shareOpen(share: OpenShare): number {
     return (
       share.expectedAmountCents -
-      share.receivedAmountCents +
+      share.receivedAmountCents -
+      share.writtenOffAmountCents +
       (this.savedAmounts().get(share.splitShareId) ?? 0) -
       this.draftAmount(share.splitShareId)
     );

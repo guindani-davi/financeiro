@@ -96,6 +96,15 @@
         </ul>
       }
     </a>
+    @if (data.receivableOpenCents > 0) {
+      <a class="card block p-4" routerLink="/planning/receivables">
+        <p class="text-sm font-semibold text-slate-500">A receber</p>
+        <p class="mt-1 text-sm text-slate-600 dark:text-slate-300">
+          <span class="tabular-nums font-semibold">{{ data.receivableOpenCents | money }}</span>
+          de partes que as pessoas ainda não devolveram
+        </p>
+      </a>
+    }
   </section>
 
   @if (!store.hasMovement()) {

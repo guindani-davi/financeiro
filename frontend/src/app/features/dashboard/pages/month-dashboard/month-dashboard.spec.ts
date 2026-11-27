@@ -16,6 +16,7 @@ const DATA: MonthDashboard = {
     budgetedRealizedCents: 100_000,
     budgetedPendingCents: 20_000,
   },
+  receivableOpenCents: 0,
   upcomingBills: [
     {
       occurrenceId: 'o1',

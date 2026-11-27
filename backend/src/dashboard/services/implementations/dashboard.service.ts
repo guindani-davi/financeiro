@@ -3,6 +3,7 @@ import { Injectable } from '@nestjs/common';
 import { IAccountsService } from '../../../accounts/services/i.accounts.service.js';
 import type { RequestContext } from '../../../auth/models/request-context.js';
 import { IBudgetService } from '../../../budget/services/i.budget.service.js';
+import { IReceivablesService } from '../../../receivables/services/i.receivables.service.js';
 import { AllowancePrivacyPolicy } from '../../../transactions/policies/allowance-privacy.policy.js';
 import { IUsersService } from '../../../users/services/i.users.service.js';
 import {
@@ -38,6 +39,7 @@ export class DashboardService extends IDashboardService {
   private readonly usersService: IUsersService;
   private readonly privacy: AllowancePrivacyPolicy;
   private readonly budgetService: IBudgetService;
+  private readonly receivablesService: IReceivablesService;
 
   public constructor(
     repository: IDashboardRepository,
@@ -45,8 +47,10 @@ export class DashboardService extends IDashboardService {
     usersService: IUsersService,
     privacy: AllowancePrivacyPolicy,
     budgetService: IBudgetService,
+    receivablesService: IReceivablesService,
   ) {
     super();
+    this.receivablesService = receivablesService;
     this.repository = repository;
     this.accountsService = accountsService;
     this.usersService = usersService;
@@ -55,14 +59,16 @@ export class DashboardService extends IDashboardService {
   }
 
   public async getMonth(referenceMonth: string, context: RequestContext): Promise<MonthDashboard> {
-    const [rows, unclassified, reviewPendingCount, accounts, users, planning] = await Promise.all([
-      this.repository.monthTotals(referenceMonth),
-      this.repository.unclassifiedTotals(referenceMonth),
-      this.repository.reviewPendingCount(context.userId),
-      this.accountsService.list(),
-      this.usersService.listActiveSafe(),
-      this.budgetService.summary(referenceMonth, context),
-    ]);
+    const [rows, unclassified, reviewPendingCount, accounts, users, planning, receivables] =
+      await Promise.all([
+        this.repository.monthTotals(referenceMonth),
+        this.repository.unclassifiedTotals(referenceMonth),
+        this.repository.reviewPendingCount(context.userId),
+        this.accountsService.list(),
+        this.usersService.listActiveSafe(),
+        this.budgetService.summary(referenceMonth, context),
+        this.receivablesService.summary(),
+      ]);
     const nameOf = (userId: string | null) =>
       userId === null ? 'Casal' : (users.find((user) => user.id === userId)?.name ?? 'Outro');
 
@@ -101,6 +107,7 @@ export class DashboardService extends IDashboardService {
       reviewPendingCount,
       budget: planning.budget,
       upcomingBills: planning.upcomingBills,
+      receivableOpenCents: receivables.totalOpenCents,
       accounts: accounts
         .filter((account) => account.isActive())
         .map((account) => ({

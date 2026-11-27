@@ -129,30 +129,55 @@ export class TransactionsRepository extends ITransactionsRepository {
     return data.map((row) => row.id);
   }
 
-  public async refundLinkedIds(id: string, itemIds: readonly string[]): Promise<RefundLinkedIds> {
-    const [asRefund, asItems] = await Promise.all([
+  public async refundLinkedIds(
+    id: string,
+    itemIds: readonly string[],
+    shareIds: readonly string[],
+  ): Promise<RefundLinkedIds> {
+    const none = Promise.resolve({ data: [], error: null });
+    const [asRefund, asItems, shareLinks, writeOffs] = await Promise.all([
       this.database.client
         .from('refund_links')
         .select('id', { count: 'exact', head: true })
         .eq('refund_transaction_id', id),
       itemIds.length === 0
-        ? Promise.resolve({ data: [], error: null })
+        ? none
         : this.database.client
             .from('refund_links')
             .select('transaction_item_id')
             .in('transaction_item_id', [...itemIds]),
+      shareIds.length === 0
+        ? none
+        : this.database.client
+            .from('refund_links')
+            .select('split_share_id')
+            .in('split_share_id', [...shareIds]),
+      shareIds.length === 0
+        ? none
+        : this.database.client
+            .from('refund_write_offs')
+            .select('split_share_id')
+            .in('split_share_id', [...shareIds]),
     ]);
-    if (asRefund.error) throw toDomainException(asRefund.error, LABELS);
-    if (asItems.error) throw toDomainException(asItems.error, LABELS);
+    for (const result of [asRefund, asItems, shareLinks, writeOffs]) {
+      if (result.error) throw toDomainException(result.error, LABELS);
+    }
+    const ids = (values: readonly (string | null)[]) => [
+      ...new Set(values.filter((value): value is string => value !== null)),
+    ];
     return {
       hasRefundLinks: (asRefund.count ?? 0) > 0,
-      linkedItemIds: [
-        ...new Set(
-          asItems.data
-            .map((row) => row.transaction_item_id)
-            .filter((itemId): itemId is string => itemId !== null),
+      linkedItemIds: ids(
+        (asItems.data as { transaction_item_id: string | null }[]).map(
+          (row) => row.transaction_item_id,
         ),
-      ],
+      ),
+      settledShareIds: ids([
+        ...(shareLinks.data as { split_share_id: string | null }[]).map(
+          (row) => row.split_share_id,
+        ),
+        ...(writeOffs.data as { split_share_id: string }[]).map((row) => row.split_share_id),
+      ]),
     };
   }
 

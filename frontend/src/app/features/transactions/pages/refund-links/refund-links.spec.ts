@@ -18,11 +18,13 @@ const share = (id: string, date: string, expected: number, received = 0): OpenSh
   personId: FATHER.id,
   transactionId: `t-${id}`,
   transactionItemId: `i-${id}`,
+  subcategoryId: 'sub-market',
   transactionDate: date,
   description: `Farmácia ${id}`,
   subcategoryName: 'Remédios',
   expectedAmountCents: expected,
   receivedAmountCents: received,
+  writtenOffAmountCents: 0,
 });
 
 describe('RefundLinks', () => {

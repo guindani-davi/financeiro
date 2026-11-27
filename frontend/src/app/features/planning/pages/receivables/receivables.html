@@ -1,0 +1,57 @@
+<app-planning-nav />
+<h1 class="text-xl font-semibold">A receber</h1>
+<p class="mt-1 text-sm text-slate-500">
+  Partes de gastos divididos que as pessoas ainda não devolveram, menos o crédito delas.
+</p>
+
+@if (store.error(); as error) {
+  <p class="alert-error mt-6" role="alert">{{ errorMessageOf(error) }}</p>
+} @else if (store.summary(); as summary) {
+  <section class="card mt-4 p-4">
+    <p class="text-sm text-slate-500">Total em aberto</p>
+    <p class="mt-1 text-2xl font-semibold tabular-nums">{{ summary.totalOpenCents | money }}</p>
+  </section>
+
+  @if (summary.people.length === 0) {
+    <p class="mt-6 text-sm text-slate-500">Ninguém deve nada ao casal.</p>
+  } @else {
+    <ul class="mt-4 grid gap-3">
+      @for (item of summary.people; track item.person.id) {
+        <li>
+          <a
+            class="card flex items-center justify-between gap-3 p-4"
+            [routerLink]="[item.person.id]"
+          >
+            <span>
+              <span class="font-medium">{{ item.person.name }}</span>
+              <span class="block text-xs text-slate-500">
+                esperado {{ item.expectedAmountCents | money }} · recebido
+                {{ item.receivedAmountCents | money }}
+                @if (item.writtenOffAmountCents > 0) {
+                  · baixado {{ item.writtenOffAmountCents | money }}
+                }
+              </span>
+            </span>
+            <span class="text-right">
+              @if (item.openAmountCents > 0) {
+                <span class="block font-semibold tabular-nums">{{
+                  item.openAmountCents | money
+                }}</span>
+                <span class="text-xs text-slate-500">em aberto</span>
+              } @else {
+                <span
+                  class="block font-semibold tabular-nums text-emerald-700 dark:text-emerald-300"
+                >
+                  {{ abs(item.openAmountCents) | money }}
+                </span>
+                <span class="text-xs text-slate-500">de crédito</span>
+              }
+            </span>
+          </a>
+        </li>
+      }
+    </ul>
+  }
+} @else {
+  <p class="mt-6 text-sm text-slate-500">Carregando…</p>
+}

@@ -130,6 +130,30 @@ export class RefundsService extends IRefundsService {
     return this.get(refund.id, context);
   }
 
+  public async applyCredit(personId: string, context: RequestContext): Promise<number> {
+    let applied = 0;
+    for (const credit of await this.repository.creditRefunds(personId)) {
+      const refund = await this.transactionsService.getVisible(credit.refundId, context);
+      const access = await this.transactionsService.getAttachmentAccess(refund.id, context);
+      if (!access.canWrite) continue;
+      const shares = await this.repository.openShares(personId);
+      const moved = allocateToShares(credit.amountCents, shares);
+      const total = moved.reduce((sum, link) => sum + link.amountCents, 0);
+      if (total === 0) break;
+
+      const links = (await this.repository.findLinks(refund.id)).flatMap(
+        (link): RefundLinkBody[] => {
+          if (link.kind !== RefundLinkKind.CREDIT || link.personId !== personId) return [link];
+          const left = link.amountCents - total;
+          return left > 0 ? [{ ...link, amountCents: left }] : [];
+        },
+      );
+      await this.save(refund, [...links, ...moved], refund.updatedAt, context);
+      applied += total;
+    }
+    return applied;
+  }
+
   public async dismissSuggestion(
     body: RefundSuggestionBody,
     context: RequestContext,

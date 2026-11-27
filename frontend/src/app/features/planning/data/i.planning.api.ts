@@ -1,4 +1,8 @@
 import type {
+  ApplyCreditResponse,
+  CreateWriteOffBody,
+  PersonReceivableDetail,
+  ReceivablesSummary,
   Account,
   AllowanceSummary,
   SaveAllowanceBody,
@@ -77,6 +81,18 @@ export abstract class IPlanningApi {
   public abstract listAccounts(): Observable<Account[]>;
 
   public abstract listCategories(): Observable<Category[]>;
+
+  /** A receber por pessoa (UC-44). */
+  public abstract getReceivables(): Observable<ReceivablesSummary>;
+
+  public abstract getPersonReceivable(personId: string): Observable<PersonReceivableDetail>;
+
+  /** Dar baixa numa parte (UC-43). */
+  public abstract createWriteOff(body: CreateWriteOffBody): Observable<PersonReceivableDetail>;
+
+  public abstract undoWriteOff(id: string, updatedAt: string): Observable<void>;
+
+  public abstract applyCredit(personId: string): Observable<ApplyCreditResponse>;
 
   public abstract listUsers(): Observable<SafeUser[]>;
 }
