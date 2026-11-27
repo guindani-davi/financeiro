@@ -4,6 +4,7 @@ import {
   COMMITMENT_NAME_MAX_LENGTH,
   CommitmentAmountType,
   type CreateCommitmentBody,
+  type DismissOccurrenceSuggestionBody,
   OCCURRENCE_NOTES_MAX_LENGTH,
   PaymentMethod,
   type ReopenOccurrenceBody,
@@ -121,6 +122,14 @@ export class OccurrencesQueryDTO {
   @Matches(FIRST_OF_MONTH, { message: `referenceMonth ${MONTH_MESSAGE}` })
   @IsISO8601({ strict: true })
   public referenceMonth!: string;
+}
+
+export class DismissOccurrenceSuggestionBodyDTO implements DismissOccurrenceSuggestionBody {
+  @IsUUID('all')
+  public occurrenceId!: string;
+
+  @IsUUID('all')
+  public transactionId!: string;
 }
 
 export class SettleOccurrenceBodyDTO implements SettleOccurrenceBody {

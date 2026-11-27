@@ -1,4 +1,4 @@
-import type { Rule, TransactionType } from '@financeiro/shared';
+import type { CategoryKind, Rule, TransactionType } from '@financeiro/shared';
 import type { AuditStamp } from '../../common/models/audit-stamp.js';
 
 /** Regra como está no banco (sem a privacidade, que depende da subcategoria). */
@@ -29,7 +29,17 @@ export interface InboxCandidateRow {
   readonly updatedAt: string;
 }
 
+/** O que a regra precisa saber do compromisso da ação. */
+export interface RuleCommitmentInfo {
+  readonly id: string;
+  readonly kind: CategoryKind;
+  readonly subcategoryId: string;
+  readonly isActive: boolean;
+}
+
 export abstract class IRulesRepository {
+  public abstract findCommitments(ids: readonly string[]): Promise<RuleCommitmentInfo[]>;
+
   /** Todas as não arquivadas (a visibilidade fica no serviço). */
   public abstract list(): Promise<StoredRule[]>;
 

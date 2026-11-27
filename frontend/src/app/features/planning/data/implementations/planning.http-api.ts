@@ -5,6 +5,8 @@ import type {
   Commitment,
   CommitmentOccurrence,
   CreateCommitmentBody,
+  DismissOccurrenceSuggestionBody,
+  OccurrenceSuggestion,
   ReopenOccurrenceBody,
   SafeUser,
   SettleOccurrenceBody,
@@ -62,6 +64,14 @@ export class PlanningHttpApi extends IPlanningApi {
 
   public candidates(id: string): Observable<Transaction[]> {
     return this.api.get<Transaction[]>(`/commitment-occurrences/${id}/candidates`);
+  }
+
+  public listSuggestions(): Observable<OccurrenceSuggestion[]> {
+    return this.api.get<OccurrenceSuggestion[]>('/commitment-occurrences/suggestions');
+  }
+
+  public dismissSuggestion(body: DismissOccurrenceSuggestionBody): Observable<void> {
+    return this.api.postWithoutContent('/commitment-occurrences/suggestions/dismiss', body);
   }
 
   public listAccounts(): Observable<Account[]> {

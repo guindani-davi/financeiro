@@ -690,6 +690,79 @@ export type Database = {
           },
         ];
       };
+      occurrence_dismissals: {
+        Row: {
+          created_at: string;
+          created_by: string;
+          dismissed_at: string;
+          id: string;
+          occurrence_id: string;
+          transaction_id: string;
+          updated_at: string;
+          updated_by: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at: string;
+          created_by: string;
+          dismissed_at: string;
+          id: string;
+          occurrence_id: string;
+          transaction_id: string;
+          updated_at: string;
+          updated_by: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string;
+          dismissed_at?: string;
+          id?: string;
+          occurrence_id?: string;
+          transaction_id?: string;
+          updated_at?: string;
+          updated_by?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'occurrence_dismissals_created_by_fkey';
+            columns: ['created_by'];
+            isOneToOne: false;
+            referencedRelation: 'users';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'occurrence_dismissals_occurrence_id_fkey';
+            columns: ['occurrence_id'];
+            isOneToOne: false;
+            referencedRelation: 'commitment_occurrences';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'occurrence_dismissals_transaction_id_fkey';
+            columns: ['transaction_id'];
+            isOneToOne: false;
+            referencedRelation: 'transactions';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'occurrence_dismissals_updated_by_fkey';
+            columns: ['updated_by'];
+            isOneToOne: false;
+            referencedRelation: 'users';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'occurrence_dismissals_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'users';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       open_finance_connections: {
         Row: {
           archived_at: string | null;
@@ -957,6 +1030,7 @@ export type Database = {
       rules: {
         Row: {
           account_id: string | null;
+          action_commitment_id: string | null;
           action_subcategory_id: string | null;
           action_type: Database['public']['Enums']['transaction_type'] | null;
           archived_at: string | null;
@@ -980,6 +1054,7 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           account_id?: string | null;
+          action_commitment_id?: string | null;
           action_subcategory_id?: string | null;
           action_type?: Database['public']['Enums']['transaction_type'] | null;
           archived_at?: string | null;
@@ -1002,6 +1077,7 @@ export type Database = {
         };
         Update: {
           account_id?: string | null;
+          action_commitment_id?: string | null;
           action_subcategory_id?: string | null;
           action_type?: Database['public']['Enums']['transaction_type'] | null;
           archived_at?: string | null;
@@ -1028,6 +1104,13 @@ export type Database = {
             columns: ['account_id'];
             isOneToOne: false;
             referencedRelation: 'accounts';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'rules_action_commitment_id_fkey';
+            columns: ['action_commitment_id'];
+            isOneToOne: false;
+            referencedRelation: 'commitments';
             referencedColumns: ['id'];
           },
           {
@@ -1446,6 +1529,13 @@ export type Database = {
           first_id: string;
           kind: string;
           second_id: string;
+        }[];
+      };
+      find_occurrence_suggestions: {
+        Args: { p_viewer_id: string };
+        Returns: {
+          occurrence_id: string;
+          transaction_id: string;
         }[];
       };
       get_account_balances: {

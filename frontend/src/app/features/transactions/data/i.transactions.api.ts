@@ -1,5 +1,8 @@
 import type {
   AcceptMatchBody,
+  DismissOccurrenceSuggestionBody,
+  OccurrenceSuggestion,
+  SettleOccurrenceBody,
   Account,
   ApplyRulesResponse,
   Attachment,
@@ -48,6 +51,18 @@ export abstract class ITransactionsApi {
   public abstract acceptMatch(body: AcceptMatchBody): Observable<void>;
 
   public abstract dismissMatch(ref: MatchRef): Observable<void>;
+
+  /** Contas da casa que um lançamento pode pagar (UC-32). */
+  public abstract listOccurrenceSuggestions(): Observable<OccurrenceSuggestion[]>;
+
+  public abstract settleOccurrence(
+    occurrenceId: string,
+    body: SettleOccurrenceBody,
+  ): Observable<void>;
+
+  public abstract dismissOccurrenceSuggestion(
+    body: DismissOccurrenceSuggestionBody,
+  ): Observable<void>;
 
   /** Aplica as regras automáticas à caixa de entrada (POST /rules/apply). */
   public abstract applyRules(): Observable<ApplyRulesResponse>;

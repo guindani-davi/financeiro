@@ -266,6 +266,7 @@ export class OpenFinanceSyncService extends IOpenFinanceSyncService {
       ...row,
       type: outcome.type,
       review_status: outcome.reviewed ? ReviewStatus.REVIEWED : ReviewStatus.PENDING,
+      commitment_id: outcome.commitmentId,
       items: outcome.subcategoryId
         ? [
             {

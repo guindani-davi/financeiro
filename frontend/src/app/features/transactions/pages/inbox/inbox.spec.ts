@@ -1,6 +1,13 @@
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { MatchKind, TransactionType } from '@financeiro/shared';
+import {
+  CategoryKind,
+  CommitmentAmountType,
+  MatchKind,
+  OccurrenceDisplayStatus,
+  OccurrenceStatus,
+  TransactionType,
+} from '@financeiro/shared';
 import { Session } from '../../../../core/session/session';
 import { SessionStore } from '../../../../core/session/session.store';
 import { FakeTransactionsApi, imported, ME } from '../../../../testing/fake-transactions.api';
@@ -132,5 +139,45 @@ describe('Inbox', () => {
     ]);
     expect(root.textContent).toContain('Sugestão aceita.');
     expect(root.textContent).not.toContain('Já lançado à mão');
+  });
+
+  it('sugere pagar uma conta da casa com o lançamento', async () => {
+    api.occurrenceSuggestions = [
+      {
+        occurrence: {
+          id: 'o-light',
+          commitmentId: 'c-light',
+          name: 'Conta de luz',
+          kind: CategoryKind.EXPENSE,
+          subcategoryId: 'sub-light',
+          amountType: CommitmentAmountType.FIXED,
+          payerId: null,
+          isEssential: true,
+          referenceMonth: '2026-11-01',
+          dueDate: '2026-11-20',
+          expectedAmountCents: 5_000,
+          isAmountManual: false,
+          status: OccurrenceStatus.EXPECTED,
+          displayStatus: OccurrenceDisplayStatus.EXPECTED,
+          notes: null,
+          transaction: null,
+          updatedAt: 'v-o',
+        },
+        transaction: imported('m1', TransactionType.EXPENSE, -5_000),
+      },
+    ];
+    const root = await render();
+    expect(root.textContent).toContain('Contas da casa');
+    expect(root.textContent).toContain('Conta de luz');
+
+    const accept = [...root.querySelectorAll('button')].find(
+      (button) => button.textContent?.trim() === 'Aceitar',
+    )!;
+    accept.click();
+    await settle();
+    expect(api.settledOccurrences).toEqual([
+      { occurrenceId: 'o-light', body: { transactionId: 'm1', updatedAt: 'v-o' } },
+    ]);
+    expect(root.textContent).toContain('ficou paga');
   });
 });

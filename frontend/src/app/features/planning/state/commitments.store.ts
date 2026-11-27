@@ -4,6 +4,7 @@ import {
   CategoryKind,
   type Commitment,
   type CommitmentOccurrence,
+  type OccurrenceSuggestion,
   type CreateCommitmentBody,
   OccurrenceStatus,
   ReferenceMonth,
@@ -38,6 +39,11 @@ export class CommitmentsStore {
     stream: ({ params }) => this.api.listOccurrences(params.month),
   });
   private readonly commitmentsResource = rxResource({ stream: () => this.api.listCommitments() });
+  /** Depois das ocorrências do mês: abrir o mês gera as que faltam, e elas entram nas sugestões. */
+  private readonly suggestionsResource = rxResource({
+    params: () => this.occurrencesResource.value(),
+    stream: () => this.api.listSuggestions(),
+  });
   private readonly accountsResource = rxResource({ stream: () => this.api.listAccounts() });
   private readonly categoriesResource = rxResource({ stream: () => this.api.listCategories() });
   private readonly usersResource = rxResource({ stream: () => this.api.listUsers() });
@@ -69,6 +75,23 @@ export class CommitmentsStore {
 
   public readonly expenses = computed(() => this.byKind(CategoryKind.EXPENSE));
   public readonly incomes = computed(() => this.byKind(CategoryKind.INCOME));
+
+  /** Sugestões de vínculo de uma ocorrência (UC-32). */
+  public suggestionsFor(occurrenceId: string): OccurrenceSuggestion[] {
+    return (this.suggestionsResource.value() ?? []).filter(
+      (item) => item.occurrence.id === occurrenceId,
+    );
+  }
+
+  public async dismissSuggestion(suggestion: OccurrenceSuggestion): Promise<void> {
+    await firstValueFrom(
+      this.api.dismissSuggestion({
+        occurrenceId: suggestion.occurrence.id,
+        transactionId: suggestion.transaction.id,
+      }),
+    );
+    this.suggestionsResource.reload();
+  }
 
   public changeMonth(delta: number): void {
     this.selectedMonth.update((month) => month.plusMonths(delta));
@@ -132,6 +155,7 @@ export class CommitmentsStore {
       this.api.settle(occurrence.id, { transactionId, updatedAt: occurrence.updatedAt }),
     );
     this.occurrencesResource.reload();
+    this.suggestionsResource.reload();
   }
 
   public async skip(occurrence: CommitmentOccurrence, notes: string | null): Promise<void> {
@@ -165,6 +189,7 @@ export class CommitmentsStore {
   public reload(): void {
     this.occurrencesResource.reload();
     this.commitmentsResource.reload();
+    this.suggestionsResource.reload();
   }
 
   private byKind(kind: CategoryKind): CommitmentOccurrence[] {

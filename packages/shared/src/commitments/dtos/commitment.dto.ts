@@ -56,3 +56,9 @@ export interface UpdateOccurrenceBody {
   notes: string | null;
   updatedAt: string;
 }
+
+/** Ignorar uma sugestão de vínculo: não volta para quem ignorou. */
+export interface DismissOccurrenceSuggestionBody {
+  occurrenceId: string;
+  transactionId: string;
+}

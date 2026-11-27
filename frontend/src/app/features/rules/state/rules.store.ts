@@ -24,6 +24,7 @@ export class RulesStore {
   private readonly rulesResource = rxResource({ stream: () => this.api.list() });
   private readonly accountsResource = rxResource({ stream: () => this.api.listAccounts() });
   private readonly categoriesResource = rxResource({ stream: () => this.api.listCategories() });
+  private readonly commitmentsResource = rxResource({ stream: () => this.api.listCommitments() });
 
   public readonly rules = computed(() => this.rulesResource.value() ?? []);
   public readonly isLoading = this.rulesResource.isLoading;
@@ -46,6 +47,17 @@ export class RulesStore {
           })),
       ),
   );
+
+  /** Compromissos ativos, para "ligar ao compromisso". */
+  public readonly commitments = computed(() =>
+    (this.commitmentsResource.value() ?? []).filter((commitment) => !commitment.archived),
+  );
+
+  public commitmentName(id: string | null): string {
+    return (
+      (this.commitmentsResource.value() ?? []).find((item) => item.id === id)?.name ?? 'Compromisso'
+    );
+  }
 
   public rule(id: string): Rule | undefined {
     return this.rules().find((rule) => rule.id === id);

@@ -11,6 +11,7 @@ import {
   type CreateTransferBody,
   type MatchRef,
   type MatchSuggestion,
+  type OccurrenceSuggestion,
   type PaginatedResponse,
   ReferenceMonth,
   type ReviewBatchBody,
@@ -141,6 +142,29 @@ export class TransactionsStore {
       secondId: suggestion.second.id,
     };
     return firstValueFrom(this.api.dismissMatch(ref));
+  }
+
+  public occurrenceSuggestions(): Promise<OccurrenceSuggestion[]> {
+    return firstValueFrom(this.api.listOccurrenceSuggestions());
+  }
+
+  /** Aceitar = ligar o lançamento à conta da casa. */
+  public acceptOccurrence(suggestion: OccurrenceSuggestion): Promise<void> {
+    return firstValueFrom(
+      this.api.settleOccurrence(suggestion.occurrence.id, {
+        transactionId: suggestion.transaction.id,
+        updatedAt: suggestion.occurrence.updatedAt,
+      }),
+    );
+  }
+
+  public dismissOccurrence(suggestion: OccurrenceSuggestion): Promise<void> {
+    return firstValueFrom(
+      this.api.dismissOccurrenceSuggestion({
+        occurrenceId: suggestion.occurrence.id,
+        transactionId: suggestion.transaction.id,
+      }),
+    );
   }
 
   public applyRules(): Promise<ApplyRulesResponse> {

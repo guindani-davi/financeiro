@@ -2,6 +2,7 @@ import type {
   Account,
   ApplyRulesResponse,
   Category,
+  Commitment,
   CreateRuleBody,
   Rule,
   UpdateRuleBody,
@@ -22,4 +23,7 @@ export abstract class IRulesApi {
   public abstract listAccounts(): Observable<Account[]>;
 
   public abstract listCategories(): Observable<Category[]>;
+
+  /** Para a ação "ligar ao compromisso". */
+  public abstract listCommitments(): Observable<Commitment[]>;
 }

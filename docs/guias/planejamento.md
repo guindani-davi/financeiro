@@ -14,7 +14,7 @@ Em **Novo compromisso**:
 - **Vence no dia**: num mês mais curto, vale o último dia (dia 31 em fevereiro vira 28 ou 29).
 - **Como é o valor**:
   - **Fixo**: o mesmo todo mês (internet, condomínio);
-  - **Estimado**: um valor de partida (luz, água); a partir do próximo PR, a média das últimas contas pagas;
+  - **Estimado**: a média das 3 últimas contas pagas (luz, água); sem histórico, o valor de partida;
   - **Informado a cada mês**: aparece como "a informar" até alguém digitar (parcela do apartamento).
 - **Começa em**: o primeiro mês que aparece.
 - **Responsável**, **conta habitual**, **meio de pagamento** e **quantos dias antes lembrar** (os lembretes chegam num PR seguinte).
@@ -34,7 +34,20 @@ A tela mostra as contas do mês por vencimento, com **Previsto**, **Pago** e **A
 - **Pular**: o mês não teve a conta (ex.: isenção), com o motivo.
 - **Desfazer**: paga ou pulada volta a prevista.
 
-Se o lançamento ligado for excluído, ou o banco cancelar a transação, a conta volta a prevista.
+Se o lançamento ligado for excluído, ou o banco cancelar a transação, a conta volta a prevista. Se um lançamento manual que pagava a conta for casado com o que veio do banco (**Já lançado à mão**), a conta passa para o do banco.
+
+### Sugestões
+
+O app sugere o pagamento de cada conta prevista, na própria conta e no topo de **Lançamentos › A revisar** (seção **Contas da casa**):
+
+- lançamento até 10 dias antes ou depois do vencimento, ainda não ligado a outra conta, e
+- com item na subcategoria do compromisso, ou importado do banco ainda sem itens e com valor até 10% do previsto.
+
+**Aceitar** liga; **Ignorar** tira a sugestão só para você.
+
+### Regra automática
+
+Em **Configurações › Regras**, a ação **Pagar a conta da casa do mês** liga o lançamento que chegar do banco à conta prevista do mês dele (pelo mês de competência). Sem tipo e subcategoria na regra, valem os do compromisso. Ex.: descrição contém "enel" → pagar "Conta de luz", já revisada. **Aplicar regras** na caixa de entrada só classifica; o vínculo dos que já estavam lá aparece como sugestão.
 
 ### Arquivar
 

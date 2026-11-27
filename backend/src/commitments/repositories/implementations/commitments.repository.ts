@@ -224,6 +224,39 @@ export class CommitmentsRepository extends ICommitmentsRepository {
     return data !== null;
   }
 
+  public async suggestions(
+    viewerId: string,
+  ): Promise<{ readonly occurrenceId: string; readonly transactionId: string }[]> {
+    const { data, error } = await this.database.client.rpc('find_occurrence_suggestions', {
+      p_viewer_id: viewerId,
+    });
+    if (error) throw toDomainException(error, OCCURRENCES);
+    return data.map((row) => ({
+      occurrenceId: row.occurrence_id,
+      transactionId: row.transaction_id,
+    }));
+  }
+
+  public async dismissSuggestion(
+    id: string,
+    occurrenceId: string,
+    transactionId: string,
+    audit: AuditStamp,
+  ): Promise<void> {
+    const { error } = await this.database.client.from('occurrence_dismissals').upsert(
+      {
+        id,
+        user_id: audit.by,
+        occurrence_id: occurrenceId,
+        transaction_id: transactionId,
+        dismissed_at: audit.at,
+        ...this.created(audit),
+      },
+      { onConflict: 'user_id,occurrence_id,transaction_id', ignoreDuplicates: true },
+    );
+    if (error) throw toDomainException(error, OCCURRENCES);
+  }
+
   public async candidateTransactionIds(
     direction: 'in' | 'out',
     fromDate: string,

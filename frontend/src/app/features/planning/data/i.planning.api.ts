@@ -4,6 +4,8 @@ import type {
   Commitment,
   CommitmentOccurrence,
   CreateCommitmentBody,
+  DismissOccurrenceSuggestionBody,
+  OccurrenceSuggestion,
   ReopenOccurrenceBody,
   SafeUser,
   SettleOccurrenceBody,
@@ -37,6 +39,11 @@ export abstract class IPlanningApi {
   public abstract reopen(id: string, body: ReopenOccurrenceBody): Observable<CommitmentOccurrence>;
 
   public abstract candidates(id: string): Observable<Transaction[]>;
+
+  /** Sugestões de vínculo (UC-32). Aceitar = `settle`. */
+  public abstract listSuggestions(): Observable<OccurrenceSuggestion[]>;
+
+  public abstract dismissSuggestion(body: DismissOccurrenceSuggestionBody): Observable<void>;
 
   public abstract listAccounts(): Observable<Account[]>;
 

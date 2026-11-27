@@ -7,6 +7,7 @@ import {
   type CommitmentOccurrence,
   DomainExceptionCode,
   OccurrenceStatus,
+  type OccurrenceSuggestion,
   type Transaction,
 } from '@financeiro/shared';
 import { MoneyPipe } from '../../../../core/formatting/money.pipe';
@@ -118,6 +119,14 @@ export class CommitmentsMonth {
       await this.store.setExpected(occurrence, cents);
       this.panel.set(null);
     });
+  }
+
+  protected acceptSuggestion(suggestion: OccurrenceSuggestion): Promise<void> {
+    return this.run(() => this.store.settle(suggestion.occurrence, suggestion.transaction.id));
+  }
+
+  protected dismissSuggestion(suggestion: OccurrenceSuggestion): Promise<void> {
+    return this.run(() => this.store.dismissSuggestion(suggestion));
   }
 
   protected skip(occurrence: CommitmentOccurrence): Promise<void> {

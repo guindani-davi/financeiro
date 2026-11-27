@@ -145,6 +145,25 @@
         </select>
       </label>
     }
+    <label class="block sm:col-span-2">
+      <span class="field-label">Pagar a conta da casa do mês</span>
+      <select
+        class="field-input"
+        [value]="actionCommitment()"
+        (change)="actionCommitment.set($any($event.target).value)"
+      >
+        <option value="">Não ligar a nenhuma</option>
+        @for (commitment of store.commitments(); track commitment.id) {
+          <option [value]="commitment.id" [selected]="commitment.id === actionCommitment()">
+            {{ commitment.name }}
+          </option>
+        }
+      </select>
+      <span class="mt-1 block text-xs text-slate-500">
+        O lançamento que casar paga a conta prevista no mês dele. Sem tipo e subcategoria, usa os do
+        compromisso.
+      </span>
+    </label>
     <label class="inline-flex items-center gap-2 text-sm sm:col-span-2">
       <input
         type="checkbox"

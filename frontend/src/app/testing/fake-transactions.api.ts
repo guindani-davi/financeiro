@@ -1,6 +1,9 @@
 import {
   Account,
   type AcceptMatchBody,
+  type DismissOccurrenceSuggestionBody,
+  type OccurrenceSuggestion,
+  type SettleOccurrenceBody,
   AccountType,
   type ApplyRulesResponse,
   Attachment,
@@ -163,6 +166,30 @@ export class FakeTransactionsApi extends ITransactionsApi {
   public dismissMatch(ref: MatchRef): Observable<void> {
     this.dismissed.push(ref);
     this.suggestions = this.suggestions.filter((s) => s.first.id !== ref.firstId);
+    return of(undefined);
+  }
+
+  public occurrenceSuggestions: OccurrenceSuggestion[] = [];
+  public readonly settledOccurrences: { occurrenceId: string; body: SettleOccurrenceBody }[] = [];
+  public readonly dismissedOccurrences: DismissOccurrenceSuggestionBody[] = [];
+
+  public listOccurrenceSuggestions(): Observable<OccurrenceSuggestion[]> {
+    return of([...this.occurrenceSuggestions]);
+  }
+
+  public settleOccurrence(occurrenceId: string, body: SettleOccurrenceBody): Observable<void> {
+    this.settledOccurrences.push({ occurrenceId, body });
+    this.occurrenceSuggestions = this.occurrenceSuggestions.filter(
+      (s) => s.occurrence.id !== occurrenceId,
+    );
+    return of(undefined);
+  }
+
+  public dismissOccurrenceSuggestion(body: DismissOccurrenceSuggestionBody): Observable<void> {
+    this.dismissedOccurrences.push(body);
+    this.occurrenceSuggestions = this.occurrenceSuggestions.filter(
+      (s) => s.occurrence.id !== body.occurrenceId || s.transaction.id !== body.transactionId,
+    );
     return of(undefined);
   }
 

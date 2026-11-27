@@ -53,6 +53,7 @@ export class RuleForm {
   protected readonly actionType = signal<ReviewTransactionType | ''>('');
   protected readonly actionSubcategory = signal('');
   protected readonly markReviewed = signal(true);
+  protected readonly actionCommitment = signal('');
 
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
@@ -104,6 +105,7 @@ export class RuleForm {
         this.actionType.set(rule.actions.type ?? '');
         this.actionSubcategory.set(rule.actions.subcategoryId ?? '');
         this.markReviewed.set(rule.actions.markReviewed);
+        this.actionCommitment.set(rule.actions.commitmentId ?? '');
       });
     });
 
@@ -161,6 +163,7 @@ export class RuleForm {
         type: this.actionType() || null,
         subcategoryId: (this.takesSubcategory() && this.actionSubcategory()) || null,
         markReviewed: this.markReviewed(),
+        commitmentId: this.actionCommitment() || null,
       },
     };
     if (!body.name) {

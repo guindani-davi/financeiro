@@ -4,6 +4,8 @@ import {
   CommitmentAmountType,
   type CommitmentOccurrence,
   type CreateCommitmentBody,
+  type DismissOccurrenceSuggestionBody,
+  type OccurrenceSuggestion,
   OccurrenceStatus,
   type ReopenOccurrenceBody,
   type SettleOccurrenceBody,
@@ -24,6 +26,7 @@ import { EntityNotFoundException } from '../../../common/exceptions/domain/imple
 import { ValidationFailedException } from '../../../common/exceptions/domain/implementations/validation-failed/validation-failed.exception.js';
 import type { AuditStamp } from '../../../common/models/audit-stamp.js';
 import { IIdGenerator } from '../../../ids/i.id-generator.js';
+import { MatchNotAvailableException } from '../../../matches/exceptions/match-not-available/match-not-available.exception.js';
 import { ITransactionsService } from '../../../transactions/services/i.transactions.service.js';
 import { IUsersService } from '../../../users/services/i.users.service.js';
 import { CommitmentSubcategoryInvalidException } from '../../exceptions/commitment-subcategory-invalid/commitment-subcategory-invalid.exception.js';
@@ -257,6 +260,47 @@ export class CommitmentsService extends ICommitmentsService {
       .filter((transaction): transaction is Transaction => transaction !== null)
       .sort((a, b) => distance(a.transactionDate) - distance(b.transactionDate))
       .slice(0, 30);
+  }
+
+  public async listSuggestions(context: RequestContext): Promise<OccurrenceSuggestion[]> {
+    // As contas do mês podem ainda não ter sido geradas (compromisso novo, job ainda não rodou).
+    await this.ensureAround(context.userId);
+    const refs = await this.repository.suggestions(context.userId);
+    const today = this.today();
+    const suggestions: OccurrenceSuggestion[] = [];
+    for (const ref of refs) {
+      const [stored, transaction] = await Promise.all([
+        this.repository.findOccurrence(ref.occurrenceId),
+        this.visibleOrNull(ref.transactionId, context),
+      ]);
+      if (!stored || !transaction) continue;
+      suggestions.push({
+        occurrence: await this.toOccurrence(stored, today, context),
+        transaction,
+      });
+    }
+    return suggestions;
+  }
+
+  public async dismissSuggestion(
+    body: DismissOccurrenceSuggestionBody,
+    context: RequestContext,
+  ): Promise<void> {
+    // Só o que é uma sugestão atual de quem pede (é o que garante que ela vê a transação).
+    const current = await this.repository.suggestions(context.userId);
+    if (
+      !current.some(
+        (ref) => ref.occurrenceId === body.occurrenceId && ref.transactionId === body.transactionId,
+      )
+    ) {
+      throw new MatchNotAvailableException();
+    }
+    await this.repository.dismissSuggestion(
+      this.idGenerator.generate(),
+      body.occurrenceId,
+      body.transactionId,
+      this.audit(context),
+    );
   }
 
   public async runDailyPlanning(): Promise<DailyPlanningResult> {

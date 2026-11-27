@@ -92,6 +92,59 @@
   </section>
 }
 
+@if (billSuggestions().length > 0) {
+  <section class="mt-4" aria-labelledby="bills-title">
+    <h2 id="bills-title" class="mb-2 text-sm font-semibold text-slate-500">Contas da casa</h2>
+    <ul class="grid gap-3">
+      @for (
+        suggestion of billSuggestions();
+        track suggestion.occurrence.id + suggestion.transaction.id
+      ) {
+        <li class="card p-4">
+          <div class="flex flex-wrap items-baseline justify-between gap-2">
+            <span class="font-medium">{{ suggestion.occurrence.name }}</span>
+            <span class="text-sm text-slate-500">
+              vence {{ formatDay(suggestion.occurrence.dueDate) }}
+              @if (suggestion.occurrence.expectedAmountCents !== null) {
+                · previsto {{ suggestion.occurrence.expectedAmountCents | money }}
+              }
+            </span>
+          </div>
+          <p class="mt-2 text-sm text-slate-600 dark:text-slate-300">
+            {{ suggestion.transaction.description }} ·
+            {{ formatDay(suggestion.transaction.transactionDate) }} ·
+            {{ accountLabel(suggestion.transaction) }} ·
+            <span
+              class="tabular-nums"
+              [class.amount-negative]="suggestion.transaction.amountCents < 0"
+              >{{ suggestion.transaction.amountCents | money }}</span
+            >
+          </p>
+          <p class="mt-2 text-xs text-slate-500">Este lançamento paga esta conta do mês?</p>
+          <div class="mt-3 flex gap-2">
+            <button
+              class="btn-primary w-auto"
+              type="button"
+              [disabled]="busy()"
+              (click)="acceptBill(suggestion)"
+            >
+              Aceitar
+            </button>
+            <button
+              class="btn-ghost"
+              type="button"
+              [disabled]="busy()"
+              (click)="dismissBill(suggestion)"
+            >
+              Ignorar
+            </button>
+          </div>
+        </li>
+      }
+    </ul>
+  </section>
+}
+
 @if (loading() && items().length === 0) {
   <p class="mt-6 text-sm text-slate-500">Carregando…</p>
 } @else if (items().length === 0) {

@@ -148,9 +148,11 @@ export type {
   Commitment,
   CommitmentAmount,
   CommitmentOccurrence,
+  OccurrenceSuggestion,
 } from './commitments/models/commitment.model.js';
 export type {
   CreateCommitmentBody,
+  DismissOccurrenceSuggestionBody,
   ReopenOccurrenceBody,
   SettleOccurrenceBody,
   SkipOccurrenceBody,

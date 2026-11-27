@@ -1,6 +1,7 @@
-import type { CommitmentOccurrence, Transaction } from '@financeiro/shared';
+import type { CommitmentOccurrence, OccurrenceSuggestion, Transaction } from '@financeiro/shared';
 import type { RequestContext } from '../../auth/models/request-context.js';
 import type {
+  DismissOccurrenceSuggestionBodyDTO,
   OccurrencesQueryDTO,
   ReopenOccurrenceBodyDTO,
   SettleOccurrenceBodyDTO,
@@ -37,6 +38,13 @@ export abstract class ICommitmentOccurrencesController {
     body: ReopenOccurrenceBodyDTO,
     context: RequestContext,
   ): Promise<CommitmentOccurrence>;
+
+  public abstract suggestions(context: RequestContext): Promise<OccurrenceSuggestion[]>;
+
+  public abstract dismissSuggestion(
+    body: DismissOccurrenceSuggestionBodyDTO,
+    context: RequestContext,
+  ): Promise<void>;
 
   public abstract candidates(id: string, context: RequestContext): Promise<Transaction[]>;
 }

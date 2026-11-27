@@ -2,6 +2,9 @@ import { HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import type {
   AcceptMatchBody,
+  DismissOccurrenceSuggestionBody,
+  OccurrenceSuggestion,
+  SettleOccurrenceBody,
   Account,
   ApplyRulesResponse,
   Attachment,
@@ -85,6 +88,25 @@ export class TransactionsHttpApi extends ITransactionsApi {
 
   public dismissMatch(ref: MatchRef): Observable<void> {
     return this.api.postWithoutContent('/matches/dismiss', ref);
+  }
+
+  public listOccurrenceSuggestions(): Observable<OccurrenceSuggestion[]> {
+    return this.api.get<OccurrenceSuggestion[]>('/commitment-occurrences/suggestions').pipe(
+      map((suggestions) =>
+        suggestions.map((suggestion) => ({
+          ...suggestion,
+          transaction: TransactionsMapper.toTransaction(suggestion.transaction),
+        })),
+      ),
+    );
+  }
+
+  public settleOccurrence(occurrenceId: string, body: SettleOccurrenceBody): Observable<void> {
+    return this.api.postWithoutContent(`/commitment-occurrences/${occurrenceId}/settle`, body);
+  }
+
+  public dismissOccurrenceSuggestion(body: DismissOccurrenceSuggestionBody): Observable<void> {
+    return this.api.postWithoutContent('/commitment-occurrences/suggestions/dismiss', body);
   }
 
   public applyRules(): Observable<ApplyRulesResponse> {
