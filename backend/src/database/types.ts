@@ -94,6 +94,65 @@ export type Database = {
           },
         ];
       };
+      allowances: {
+        Row: {
+          amount_cents: number;
+          created_at: string;
+          created_by: string;
+          id: string;
+          kind: Database['public']['Enums']['allowance_kind'];
+          updated_at: string;
+          updated_by: string;
+          user_id: string;
+          valid_from: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_cents: number;
+          created_at: string;
+          created_by: string;
+          id: string;
+          kind: Database['public']['Enums']['allowance_kind'];
+          updated_at: string;
+          updated_by: string;
+          user_id: string;
+          valid_from: string;
+        };
+        Update: {
+          amount_cents?: number;
+          created_at?: string;
+          created_by?: string;
+          id?: string;
+          kind?: Database['public']['Enums']['allowance_kind'];
+          updated_at?: string;
+          updated_by?: string;
+          user_id?: string;
+          valid_from?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'allowances_created_by_fkey';
+            columns: ['created_by'];
+            isOneToOne: false;
+            referencedRelation: 'users';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'allowances_updated_by_fkey';
+            columns: ['updated_by'];
+            isOneToOne: false;
+            referencedRelation: 'users';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'allowances_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'users';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       attachments: {
         Row: {
           archived_at: string | null;
@@ -1709,6 +1768,16 @@ export type Database = {
           balance_cents: number;
         }[];
       };
+      get_allowance_spending: {
+        Args: { p_from_month: string; p_to_month: string };
+        Returns: {
+          owner_id: string;
+          reference_month: string;
+          subcategory_id: string;
+          subcategory_name: string;
+          total_cents: number;
+        }[];
+      };
       get_month_totals: {
         Args: { p_reference_month: string };
         Returns: {
@@ -1767,6 +1836,7 @@ export type Database = {
     Enums: {
       account_source: 'manual' | 'open_finance';
       account_type: 'checking' | 'credit_card' | 'investment' | 'benefit' | 'financing';
+      allowance_kind: 'basic' | 'extra';
       bank_status: 'posted' | 'pending' | 'canceled';
       budget_mode: 'normal' | 'emergency';
       category_kind: 'expense' | 'income';
@@ -1901,6 +1971,7 @@ export const Constants = {
     Enums: {
       account_source: ['manual', 'open_finance'],
       account_type: ['checking', 'credit_card', 'investment', 'benefit', 'financing'],
+      allowance_kind: ['basic', 'extra'],
       bank_status: ['posted', 'pending', 'canceled'],
       budget_mode: ['normal', 'emergency'],
       category_kind: ['expense', 'income'],

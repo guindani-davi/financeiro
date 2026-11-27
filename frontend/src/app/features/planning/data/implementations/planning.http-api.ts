@@ -1,6 +1,8 @@
 import { inject, Injectable } from '@angular/core';
 import type {
   Account,
+  AllowanceSummary,
+  SaveAllowanceBody,
   BudgetMonth,
   SaveBudgetLineBody,
   SaveBudgetOverrideBody,
@@ -103,6 +105,14 @@ export class PlanningHttpApi extends IPlanningApi {
 
   public deleteBudgetOverride(referenceMonth: string, categoryId: string): Observable<void> {
     return this.api.delete(`/budget/months/${referenceMonth}/overrides/${categoryId}`);
+  }
+
+  public getAllowanceSummary(referenceMonth: string): Observable<AllowanceSummary> {
+    return this.api.get<AllowanceSummary>(`/allowances/summary?referenceMonth=${referenceMonth}`);
+  }
+
+  public saveAllowance(body: SaveAllowanceBody): Observable<void> {
+    return this.api.postWithoutContent('/allowances', body);
   }
 
   public listAccounts(): Observable<Account[]> {

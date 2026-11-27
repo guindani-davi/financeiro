@@ -2,6 +2,8 @@ import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import {
   type Account,
+  type AllowanceSummary,
+  type SaveAllowanceBody,
   BudgetMode,
   type BudgetMonth,
   BudgetSource,
@@ -144,6 +146,14 @@ class FakeBudgetApi extends IPlanningApi {
 
   public dismissSuggestion(_body: DismissOccurrenceSuggestionBody): Observable<void> {
     return unused();
+  }
+
+  public getAllowanceSummary(_month: string): Observable<AllowanceSummary> {
+    throw new Error('não usado');
+  }
+
+  public saveAllowance(_body: SaveAllowanceBody): Observable<void> {
+    throw new Error('não usado');
   }
 
   public listAccounts(): Observable<Account[]> {

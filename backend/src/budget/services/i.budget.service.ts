@@ -1,5 +1,8 @@
 import type {
+  AllowanceSummary,
+  AllowanceVersion,
   BudgetLine,
+  SaveAllowanceBody,
   BudgetMonth,
   BudgetTotals,
   SaveBudgetLineBody,
@@ -24,6 +27,18 @@ export abstract class IBudgetService {
   public abstract getMonth(referenceMonth: string, context: RequestContext): Promise<BudgetMonth>;
 
   public abstract lines(): Promise<BudgetLine[]>;
+
+  /** Mesadas (UC-36): versões de todos. */
+  public abstract allowances(): Promise<AllowanceVersion[]>;
+
+  /** Os dois alteram os valores de qualquer um (decisão de 2026-11-26), com auditoria. */
+  public abstract saveAllowance(body: SaveAllowanceBody, context: RequestContext): Promise<void>;
+
+  /** Mesada de cada um no mês, com sobra e acumulado; da outra pessoa, só totais (P2). */
+  public abstract allowanceSummary(
+    referenceMonth: string,
+    context: RequestContext,
+  ): Promise<AllowanceSummary>;
 
   public abstract saveLine(body: SaveBudgetLineBody, context: RequestContext): Promise<void>;
 

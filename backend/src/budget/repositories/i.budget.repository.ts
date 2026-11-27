@@ -1,8 +1,28 @@
-import type { BudgetLine, BudgetMode, UpcomingBill } from '@financeiro/shared';
+import type { AllowanceVersion, BudgetLine, BudgetMode, UpcomingBill } from '@financeiro/shared';
 import type { AuditStamp } from '../../common/models/audit-stamp.js';
+import type { AllowanceSpendingRow } from '../policies/allowances.js';
 import type { BudgetOccurrence, BudgetOverride, BudgetTotalRow } from '../policies/budget-month.js';
 
 export abstract class IBudgetRepository {
+  /** Todas as versões das mesadas, de todos. */
+  public abstract allowances(): Promise<AllowanceVersion[]>;
+
+  /** Nova versão, ou substitui a do mesmo mês. */
+  public abstract saveAllowance(
+    id: string,
+    version: AllowanceVersion,
+    audit: AuditStamp,
+  ): Promise<void>;
+
+  /** `get_allowance_spending` (a privacidade fica no serviço). */
+  public abstract allowanceSpending(
+    fromMonth: string,
+    toMonth: string,
+  ): Promise<AllowanceSpendingRow[]>;
+
+  /** Meses em modo Emergência no intervalo. */
+  public abstract emergencyMonths(fromMonth: string, toMonth: string): Promise<Set<string>>;
+
   /** Todas as versões de todas as linhas. */
   public abstract lines(): Promise<BudgetLine[]>;
 

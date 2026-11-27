@@ -1,4 +1,6 @@
 import {
+  type AllowanceKind,
+  type AllowanceVersion,
   type BudgetLine,
   BudgetMode,
   CategoryKind,
@@ -13,6 +15,7 @@ import {
   toDomainException,
 } from '../../../database/errors/postgres-error.mapper.js';
 import { BudgetCategoryInvalidException } from '../../exceptions/budget-category-invalid/budget-category-invalid.exception.js';
+import type { AllowanceSpendingRow } from '../../policies/allowances.js';
 import type {
   BudgetOccurrence,
   BudgetOverride,
@@ -21,6 +24,7 @@ import type {
 import { IBudgetRepository } from '../i.budget.repository.js';
 
 const LABELS: EntityLabels = { definite: 'o orçamento', indefinite: 'um orçamento' };
+const ALLOWANCES: EntityLabels = { definite: 'a mesada', indefinite: 'uma mesada' };
 const FUNCTION_ERRORS = { BUDGET_CATEGORY_INVALID: () => new BudgetCategoryInvalidException() };
 
 @Injectable()
@@ -30,6 +34,75 @@ export class BudgetRepository extends IBudgetRepository {
   public constructor(database: IDatabaseClient) {
     super();
     this.database = database;
+  }
+
+  public async allowances(): Promise<AllowanceVersion[]> {
+    const { data, error } = await this.database.client
+      .from('allowances')
+      .select('user_id, kind, valid_from, amount_cents')
+      .order('valid_from');
+    if (error) throw toDomainException(error, ALLOWANCES);
+    return data.map((row) => ({
+      userId: row.user_id,
+      kind: row.kind as AllowanceKind,
+      validFrom: row.valid_from,
+      amountCents: row.amount_cents,
+    }));
+  }
+
+  public async saveAllowance(
+    id: string,
+    version: AllowanceVersion,
+    audit: AuditStamp,
+  ): Promise<void> {
+    // Sem upsert: id e created_* não podem mudar (04, seção 6.3).
+    const { data: updated, error: updateError } = await this.database.client
+      .from('allowances')
+      .update({ amount_cents: version.amountCents, updated_at: audit.at, updated_by: audit.by })
+      .eq('user_id', version.userId)
+      .eq('kind', version.kind)
+      .eq('valid_from', version.validFrom)
+      .select('id');
+    if (updateError) throw toDomainException(updateError, ALLOWANCES);
+    if (updated.length > 0) return;
+    const { error } = await this.database.client.from('allowances').insert({
+      id,
+      user_id: version.userId,
+      kind: version.kind,
+      valid_from: version.validFrom,
+      amount_cents: version.amountCents,
+      ...this.created(audit),
+    });
+    if (error) throw toDomainException(error, ALLOWANCES);
+  }
+
+  public async allowanceSpending(
+    fromMonth: string,
+    toMonth: string,
+  ): Promise<AllowanceSpendingRow[]> {
+    const { data, error } = await this.database.client.rpc('get_allowance_spending', {
+      p_from_month: fromMonth,
+      p_to_month: toMonth,
+    });
+    if (error) throw toDomainException(error, ALLOWANCES);
+    return data.map((row) => ({
+      ownerId: row.owner_id,
+      referenceMonth: row.reference_month,
+      subcategoryId: row.subcategory_id,
+      subcategoryName: row.subcategory_name,
+      totalCents: row.total_cents,
+    }));
+  }
+
+  public async emergencyMonths(fromMonth: string, toMonth: string): Promise<Set<string>> {
+    const { data, error } = await this.database.client
+      .from('budget_months')
+      .select('reference_month')
+      .eq('mode', 'emergency')
+      .gte('reference_month', fromMonth)
+      .lte('reference_month', toMonth);
+    if (error) throw toDomainException(error, LABELS);
+    return new Set(data.map((row) => row.reference_month));
   }
 
   public async lines(): Promise<BudgetLine[]> {

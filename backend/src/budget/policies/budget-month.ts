@@ -44,6 +44,11 @@ export interface BudgetMonthInput {
   readonly occurrences: readonly BudgetOccurrence[];
   /** "Mesada — {nome}" da linha que junta os itens privados de outra pessoa. */
   readonly privateLabel: (ownerId: string) => string;
+  /** Soma das mesadas vigentes dos dois: normal (básica + extra) e em emergência (só básica). */
+  readonly allowanceBudget: {
+    readonly amountCents: number;
+    readonly emergencyAmountCents: number;
+  } | null;
 }
 
 /** Versão vigente no mês (G16): a última com `validFrom` ≤ mês. */
@@ -105,18 +110,29 @@ export function budgetMonth(input: BudgetMonthInput): BudgetMonth {
       continue;
     }
 
-    const override = input.overrides.find((item) => item.categoryId === category.id);
+    // Mesada: o orçado é a soma das mesadas dos dois (UC-36), sem linha nem ajuste.
+    const allowance = isAllowance ? input.allowanceBudget : null;
+    const hasAllowance =
+      allowance !== null && (allowance.amountCents > 0 || allowance.emergencyAmountCents > 0);
+    const override = isAllowance
+      ? undefined
+      : input.overrides.find((item) => item.categoryId === category.id);
     const line = isAllowance ? null : vigentLine(input.lines, category.id, input.referenceMonth);
     const source = isAllowance
-      ? BudgetSource.NONE
+      ? hasAllowance
+        ? BudgetSource.ALLOWANCES
+        : BudgetSource.NONE
       : override
         ? BudgetSource.OVERRIDE
         : line && line.amountCents !== null
           ? BudgetSource.LINE
           : BudgetSource.NONE;
-    const amountCents = override?.amountCents ?? (isAllowance ? null : (line?.amountCents ?? null));
-    const emergencyAmountCents =
-      override?.emergencyAmountCents ?? (isAllowance ? null : (line?.emergencyAmountCents ?? null));
+    const amountCents = isAllowance
+      ? (allowance?.amountCents ?? null)
+      : (override?.amountCents ?? line?.amountCents ?? null);
+    const emergencyAmountCents = isAllowance
+      ? (allowance?.emergencyAmountCents ?? null)
+      : (override?.emergencyAmountCents ?? line?.emergencyAmountCents ?? null);
     const budgetedCents =
       source === BudgetSource.NONE ? null : emergency ? emergencyAmountCents : amountCents;
 
