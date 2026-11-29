@@ -1,6 +1,11 @@
 import { Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { type BudgetCategoryMonth, BudgetMode, BudgetSource } from '@financeiro/shared';
+import {
+  type BudgetCategoryMonth,
+  BudgetMode,
+  BudgetScope,
+  BudgetSource,
+} from '@financeiro/shared';
 import { MoneyPipe } from '../../../../core/formatting/money.pipe';
 import { errorMessageOf } from '../../../../core/http/api-error';
 import { PlanningNav } from '../../../../layout/planning-nav/planning-nav';
@@ -25,6 +30,7 @@ interface Editing {
 export class BudgetMonthPage {
   protected readonly store = inject(BudgetStore);
   protected readonly Mode = BudgetMode;
+  protected readonly Scope = BudgetScope;
   protected readonly Source = BudgetSource;
   protected readonly errorMessageOf = errorMessageOf;
 

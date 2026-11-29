@@ -227,3 +227,5 @@ export type {
 } from './receivables/models/receivable.model.js';
 export { WRITE_OFF_REASON_MAX_LENGTH } from './receivables/dtos/receivable.dto.js';
 export type { ApplyCreditResponse, CreateWriteOffBody } from './receivables/dtos/receivable.dto.js';
+
+export { BudgetScope } from './budget/models/budget.model.js';

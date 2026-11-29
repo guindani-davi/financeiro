@@ -9,11 +9,13 @@ import {
   Param,
   Post,
   Put,
+  Query,
 } from '@nestjs/common';
 import { CurrentUser } from '../../../auth/decorators/current-user/current-user.decorator.js';
 import { RequestContext } from '../../../auth/models/request-context.js';
 import {
   BudgetMonthParamsDTO,
+  BudgetMonthQueryDTO,
   BudgetOverrideParamsDTO,
   SaveBudgetLineBodyDTO,
   SaveBudgetOverrideBodyDTO,
@@ -35,9 +37,10 @@ export class BudgetController extends IBudgetController {
   @Get('months/:referenceMonth')
   public getMonth(
     @Param() params: BudgetMonthParamsDTO,
+    @Query() query: BudgetMonthQueryDTO,
     @CurrentUser() context: RequestContext,
   ): Promise<BudgetMonth> {
-    return this.budgetService.getMonth(params.referenceMonth, context);
+    return this.budgetService.getMonth(params.referenceMonth, context, query.scope);
   }
 
   /** Normal ou Emergência (UC-34). */

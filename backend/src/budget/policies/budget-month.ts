@@ -4,6 +4,7 @@ import {
   type BudgetLine,
   BudgetMode,
   type BudgetMonth,
+  BudgetScope,
   BudgetSource,
   type BudgetSubcategoryRealized,
   type Category,
@@ -34,6 +35,8 @@ export interface BudgetOccurrence {
 export interface BudgetMonthInput {
   readonly referenceMonth: string;
   readonly mode: BudgetMode;
+  /** Bolso: o realizado sem o que passou por contas de benefício (UC-45). */
+  readonly scope?: BudgetScope;
   readonly viewerId: string;
   readonly categories: readonly Category[];
   /** Todas as versões (a vigente é escolhida aqui). */
@@ -65,7 +68,19 @@ export function vigentLine(
 }
 
 /** Previsto × realizado do mês (UC-33 a UC-35). */
-export function budgetMonth(input: BudgetMonthInput): BudgetMonth {
+export function budgetMonth(rawInput: BudgetMonthInput): BudgetMonth {
+  const scope = rawInput.scope ?? BudgetScope.TOTAL;
+  const input: BudgetMonthInput =
+    scope === BudgetScope.POCKET
+      ? {
+          ...rawInput,
+          totals: rawInput.totals.map((row) => ({
+            ...row,
+            totalCents: row.totalCents - row.benefitCents,
+            benefitCents: 0,
+          })),
+        }
+      : rawInput;
   const emergency = input.mode === BudgetMode.EMERGENCY;
   const categoryOfSubcategory = new Map<string, string>();
   for (const category of input.categories) {
@@ -90,6 +105,7 @@ export function budgetMonth(input: BudgetMonthInput): BudgetMonth {
         categoryOfSubcategory.get(item.subcategoryId) === category.id,
     );
     const realizedCents = rows.reduce((sum, row) => sum + row.totalCents, 0);
+    const benefitRealizedCents = rows.reduce((sum, row) => sum + row.benefitCents, 0);
     const isAllowance = category.subcategories.some((subcategory) => subcategory.isPrivate);
 
     let pendingCents = 0;
@@ -145,6 +161,7 @@ export function budgetMonth(input: BudgetMonthInput): BudgetMonth {
       amountCents: source === BudgetSource.NONE ? null : amountCents,
       emergencyAmountCents: source === BudgetSource.NONE ? null : emergencyAmountCents,
       realizedCents,
+      benefitRealizedCents,
       pendingCents,
       pendingToInformCount,
       cutCents,
@@ -176,6 +193,7 @@ export function budgetMonth(input: BudgetMonthInput): BudgetMonth {
   return {
     referenceMonth: input.referenceMonth,
     mode: input.mode,
+    scope,
     categories,
     unclassifiedCents: input.unclassifiedExpenseCents,
     totals: totalsOf(categories),

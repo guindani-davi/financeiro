@@ -22,6 +22,7 @@ import type {
   BudgetTotalRow,
 } from '../../policies/budget-month.js';
 import { IBudgetRepository } from '../i.budget.repository.js';
+import { mergeBenefitRows } from '../../../transactions/policies/allowance-privacy.policy.js';
 
 const LABELS: EntityLabels = { definite: 'o orçamento', indefinite: 'um orçamento' };
 const ALLOWANCES: EntityLabels = { definite: 'a mesada', indefinite: 'uma mesada' };
@@ -147,18 +148,21 @@ export class BudgetRepository extends IBudgetRepository {
       p_reference_month: referenceMonth,
     });
     if (error) throw toDomainException(error, LABELS);
-    return data.map((row) => ({
-      kind: row.kind as CategoryKind,
-      categoryId: row.category_id,
-      categoryName: row.category_name,
-      categoryOrder: row.category_order,
-      subcategoryId: row.subcategory_id,
-      subcategoryName: row.subcategory_name,
-      subcategoryOrder: row.subcategory_order,
-      isPrivate: row.is_private,
-      ownerId: row.owner_id,
-      totalCents: row.total_cents,
-    }));
+    return mergeBenefitRows(
+      data.map((row) => ({
+        kind: row.kind as CategoryKind,
+        categoryId: row.category_id,
+        categoryName: row.category_name,
+        categoryOrder: row.category_order,
+        subcategoryId: row.subcategory_id,
+        subcategoryName: row.subcategory_name,
+        subcategoryOrder: row.subcategory_order,
+        isPrivate: row.is_private,
+        ownerId: row.owner_id,
+        isBenefit: row.is_benefit,
+        totalCents: row.total_cents,
+      })),
+    );
   }
 
   public async unclassifiedExpenseCents(referenceMonth: string): Promise<number> {

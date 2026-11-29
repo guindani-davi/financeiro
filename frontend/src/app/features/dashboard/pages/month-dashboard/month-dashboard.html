@@ -37,6 +37,13 @@
     <div class="card p-3 sm:p-4">
       <p class="text-xs text-slate-500 sm:text-sm">Receitas</p>
       <p class="mt-1 font-semibold tabular-nums sm:text-lg">{{ data.incomeCents | money }}</p>
+      @if (data.benefitIncomeCents > 0) {
+        <p class="mt-1 text-xs text-slate-500">
+          Renda
+          <span class="tabular-nums">{{ data.incomeCents - data.benefitIncomeCents | money }}</span>
+          · Benefícios <span class="tabular-nums">{{ data.benefitIncomeCents | money }}</span>
+        </p>
+      }
     </div>
     <div class="card p-3 sm:p-4">
       <p class="text-xs text-slate-500 sm:text-sm">Despesas</p>
@@ -152,6 +159,15 @@
                   <span class="min-w-0 truncate">{{ category.name }}</span>
                   <span class="shrink-0 tabular-nums">{{ category.totalCents | money }}</span>
                 </div>
+              }
+              @if (category.benefitCents > 0) {
+                <p class="mt-1 text-xs text-slate-500">
+                  benefícios
+                  <span class="tabular-nums">{{ category.benefitCents | money }}</span> + bolso
+                  <span class="tabular-nums">{{
+                    category.totalCents - category.benefitCents | money
+                  }}</span>
+                </p>
               }
               <div
                 class="mt-2 h-1.5 rounded-full bg-slate-100 dark:bg-slate-800"

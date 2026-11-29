@@ -1,3 +1,4 @@
+import { BudgetScope } from '@financeiro/shared';
 import type {
   AllowanceSummary,
   AllowanceVersion,
@@ -48,7 +49,11 @@ export class BudgetService extends IBudgetService {
     this.clock = clock;
   }
 
-  public async getMonth(referenceMonth: string, context: RequestContext): Promise<BudgetMonth> {
+  public async getMonth(
+    referenceMonth: string,
+    context: RequestContext,
+    scope: BudgetScope = BudgetScope.TOTAL,
+  ): Promise<BudgetMonth> {
     const [mode, lines, overrides, totals, unclassified, occurrences, categories, users, versions] =
       await Promise.all([
         this.repository.mode(referenceMonth),
@@ -65,6 +70,7 @@ export class BudgetService extends IBudgetService {
     return budgetMonth({
       referenceMonth,
       mode,
+      scope,
       viewerId: context.userId,
       categories,
       lines,

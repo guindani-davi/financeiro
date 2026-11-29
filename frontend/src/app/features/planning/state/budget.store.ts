@@ -1,8 +1,20 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { BudgetMode, ReferenceMonth } from '@financeiro/shared';
+import { BudgetMode, BudgetScope, ReferenceMonth } from '@financeiro/shared';
 import { firstValueFrom } from 'rxjs';
 import { IPlanningApi } from '../data/i.planning.api';
+
+const SCOPE_KEY = 'financeiro.budget-scope';
+
+function readScope(): BudgetScope {
+  try {
+    return localStorage.getItem(SCOPE_KEY) === BudgetScope.POCKET
+      ? BudgetScope.POCKET
+      : BudgetScope.TOTAL;
+  } catch {
+    return BudgetScope.TOTAL;
+  }
+}
 
 /** Planejamento › Orçamento (UC-33 a UC-35): o mês escolhido e as gravações. */
 @Injectable()
@@ -10,12 +22,25 @@ export class BudgetStore {
   private readonly api = inject(IPlanningApi);
   private readonly selectedMonth = signal(ReferenceMonth.fromInstant(new Date()));
 
+  /** Total ou só o bolso (UC-45); lembrado neste aparelho. */
+  private readonly selectedScope = signal(readScope());
+
   private readonly resource = rxResource({
-    params: () => ({ month: this.selectedMonth().toIsoDate() }),
-    stream: ({ params }) => this.api.getBudget(params.month),
+    params: () => ({ month: this.selectedMonth().toIsoDate(), scope: this.selectedScope() }),
+    stream: ({ params }) => this.api.getBudget(params.month, params.scope),
   });
 
   public readonly month = this.selectedMonth.asReadonly();
+  public readonly scope = this.selectedScope.asReadonly();
+
+  public setScope(scope: BudgetScope): void {
+    this.selectedScope.set(scope);
+    try {
+      localStorage.setItem(SCOPE_KEY, scope);
+    } catch {
+      // Sem armazenamento (aba privada): vale só nesta visita.
+    }
+  }
   public readonly budget = computed(() => this.resource.value() ?? null);
   public readonly isLoading = this.resource.isLoading;
   public readonly error = this.resource.error;

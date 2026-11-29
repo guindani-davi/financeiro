@@ -21,6 +21,11 @@ export const TRANSACTIONS_ROUTES: Routes = [
           import('./pages/transaction-form/transaction-form').then((m) => m.TransactionForm),
       },
       {
+        path: 'quick',
+        title: 'Lançamento rápido · Financeiro',
+        loadComponent: () => import('./pages/quick-entry/quick-entry').then((m) => m.QuickEntry),
+      },
+      {
         path: 'inbox',
         title: 'A revisar · Financeiro',
         loadComponent: () => import('./pages/inbox/inbox').then((m) => m.Inbox),

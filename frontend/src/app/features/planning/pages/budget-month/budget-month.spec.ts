@@ -5,6 +5,7 @@ import {
   type AllowanceSummary,
   type SaveAllowanceBody,
   BudgetMode,
+  BudgetScope,
   type BudgetMonth,
   BudgetSource,
   type Category,
@@ -39,6 +40,7 @@ class FakeBudgetApi extends IPlanningApi {
   public budget: BudgetMonth = {
     referenceMonth: '2026-11-01',
     mode: BudgetMode.NORMAL,
+    scope: BudgetScope.TOTAL,
     unclassifiedCents: 5_000,
     totals: {
       budgetedCents: 0,
@@ -60,6 +62,7 @@ class FakeBudgetApi extends IPlanningApi {
         realizedCents: 40_000,
         pendingCents: 20_000,
         pendingToInformCount: 0,
+        benefitRealizedCents: 0,
         cutCents: 0,
         balanceCents: null,
         subcategories: [{ subcategoryId: 'sub-market', name: 'Mercado', realizedCents: 40_000 }],
@@ -75,6 +78,7 @@ class FakeBudgetApi extends IPlanningApi {
         realizedCents: 8_000,
         pendingCents: 0,
         pendingToInformCount: 0,
+        benefitRealizedCents: 0,
         cutCents: 0,
         balanceCents: null,
         subcategories: [{ subcategoryId: null, name: 'Mesada — Josy', realizedCents: 8_000 }],

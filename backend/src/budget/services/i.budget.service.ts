@@ -4,6 +4,7 @@ import type {
   BudgetLine,
   SaveAllowanceBody,
   BudgetMonth,
+  BudgetScope,
   BudgetTotals,
   SaveBudgetLineBody,
   SaveBudgetOverrideBody,
@@ -24,7 +25,11 @@ export interface PlanningSummary {
  * última vale, e o log guarda as anteriores.
  */
 export abstract class IBudgetService {
-  public abstract getMonth(referenceMonth: string, context: RequestContext): Promise<BudgetMonth>;
+  public abstract getMonth(
+    referenceMonth: string,
+    context: RequestContext,
+    scope?: BudgetScope,
+  ): Promise<BudgetMonth>;
 
   public abstract lines(): Promise<BudgetLine[]>;
 

@@ -17,6 +17,7 @@ const DATA: MonthDashboard = {
     budgetedPendingCents: 20_000,
   },
   receivableOpenCents: 0,
+  benefitIncomeCents: 0,
   upcomingBills: [
     {
       occurrenceId: 'o1',
@@ -36,6 +37,7 @@ const DATA: MonthDashboard = {
       totalCents: 1_000_000,
       isPrivateSummary: false,
       isUnclassified: false,
+      benefitCents: 0,
       subcategories: [
         { subcategoryId: 'sub-rent', name: 'Parcela do apartamento', totalCents: 1_000_000 },
       ],
@@ -46,6 +48,7 @@ const DATA: MonthDashboard = {
       totalCents: 200_000,
       isPrivateSummary: true,
       isUnclassified: false,
+      benefitCents: 0,
       subcategories: [],
     },
   ],
@@ -56,6 +59,7 @@ const DATA: MonthDashboard = {
       totalCents: 1_000_000,
       isPrivateSummary: false,
       isUnclassified: false,
+      benefitCents: 0,
       subcategories: [],
     },
   ],

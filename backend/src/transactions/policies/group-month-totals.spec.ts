@@ -1,4 +1,8 @@
-import { AllowancePrivacyPolicy, type MonthTotalRow } from './allowance-privacy.policy.js';
+import {
+  AllowancePrivacyPolicy,
+  mergeBenefitRows,
+  type MonthTotalRow,
+} from './allowance-privacy.policy.js';
 
 const ANA = 'user-ana';
 const BIA = 'user-bia';
@@ -20,6 +24,7 @@ function row(
     isPrivate,
     ownerId,
     totalCents,
+    benefitCents: 0,
   };
 }
 
@@ -43,6 +48,7 @@ describe('AllowancePrivacyPolicy.groupMonthTotals (painel)', () => {
       categoryId: null,
       name: 'Mesada — Ana',
       totalCents: 5_000,
+      benefitCents: 0,
       subcategories: [],
       isPrivateSummary: true,
       isUnclassified: false,
@@ -65,5 +71,19 @@ describe('AllowancePrivacyPolicy.groupMonthTotals (painel)', () => {
       const grouped = policy.groupMonthTotals(rows, viewer, label);
       expect(grouped.reduce((sum, item) => sum + item.totalCents, 0)).toBe(total);
     }
+  });
+
+  it('junta benefício e bolso numa linha só por subcategoria e dono (UC-45)', () => {
+    const merged = mergeBenefitRows([
+      { ...row('Alimentação', 'Mercado', ANA, 150_000), isBenefit: true },
+      { ...row('Alimentação', 'Mercado', ANA, 30_000), isBenefit: false },
+      { ...row('Alimentação', 'Mercado', BIA, 10_000), isBenefit: false },
+    ]);
+    expect(merged.map((item) => [item.ownerId, item.totalCents, item.benefitCents])).toEqual([
+      [ANA, 180_000, 150_000],
+      [BIA, 10_000, 0],
+    ]);
+    const [food] = policy.groupMonthTotals(merged, ANA, label);
+    expect(food).toMatchObject({ totalCents: 190_000, benefitCents: 150_000 });
   });
 });

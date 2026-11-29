@@ -14,6 +14,34 @@ export interface MonthTotalRow {
   /** `null` = conta do casal. */
   readonly ownerId: string | null;
   readonly totalCents: number;
+  /** Parte de `totalCents` que passou por contas de benefício. */
+  readonly benefitCents: number;
+}
+
+/**
+ * `get_month_totals` separa benefício e bolso em duas linhas; aqui viram uma só por
+ * subcategoria e dono, com `benefitCents` (UC-45).
+ */
+export function mergeBenefitRows<T extends MonthTotalRow>(
+  rows: readonly (Omit<T, 'benefitCents'> & { readonly isBenefit: boolean })[],
+): T[] {
+  const merged = new Map<string, T>();
+  for (const { isBenefit, ...row } of rows) {
+    const key = `${row.subcategoryId}:${row.ownerId ?? ''}`;
+    const current = merged.get(key);
+    const benefit = isBenefit ? row.totalCents : 0;
+    merged.set(
+      key,
+      (current
+        ? {
+            ...current,
+            totalCents: current.totalCents + row.totalCents,
+            benefitCents: current.benefitCents + benefit,
+          }
+        : { ...row, benefitCents: benefit }) as T,
+    );
+  }
+  return [...merged.values()];
 }
 
 /**
@@ -106,11 +134,13 @@ export class AllowancePrivacyPolicy {
           categoryId: null,
           name: privateLabel(row.ownerId),
           totalCents: 0,
+          benefitCents: 0,
           subcategories: [],
           isPrivateSummary: true,
           isUnclassified: false,
         };
         summary.totalCents += row.totalCents;
+        summary.benefitCents += row.benefitCents;
         summaries.set(row.ownerId, summary);
         continue;
       }
@@ -119,12 +149,14 @@ export class AllowancePrivacyPolicy {
         categoryId: row.categoryId,
         name: row.categoryName,
         totalCents: 0,
+        benefitCents: 0,
         subcategories: [],
         isPrivateSummary: false,
         isUnclassified: false,
         order: row.categoryOrder,
       };
       category.totalCents += row.totalCents;
+      category.benefitCents += row.benefitCents;
       const subcategory = category.subcategories.find(
         (candidate) => candidate.subcategoryId === row.subcategoryId,
       );
