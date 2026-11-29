@@ -33,3 +33,20 @@ export interface ProviderAccountLink {
 export interface SaveConnectionLinksBody {
   links: ProviderAccountLink[];
 }
+
+/**
+ * Recuar o início da importação de uma conta (o saldo inicial vai para o dia anterior a
+ * `fromDate`): traz do banco o que ficou antes do saldo inicial, sem mudar o saldo de hoje.
+ */
+export interface BackfillAccountBody {
+  /** `AAAA-MM-DD`: primeiro dia a importar. */
+  fromDate: string;
+}
+
+export interface BackfillAccountResult {
+  inserted: number;
+  updated: number;
+  /** Nova data do saldo inicial (`fromDate` − 1). */
+  openingBalanceDate: string;
+  openingBalanceCents: number;
+}

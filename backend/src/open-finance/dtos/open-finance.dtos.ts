@@ -1,5 +1,6 @@
 import {
   ACCOUNT_NICKNAME_MAX_LENGTH,
+  type BackfillAccountBody,
   type CreateConnectionBody,
   type ProviderAccountLink,
   type SaveConnectionLinksBody,
@@ -16,6 +17,7 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  Matches,
   MaxLength,
   ValidateNested,
 } from 'class-validator';
@@ -96,4 +98,10 @@ export class SaveConnectionLinksBodyDTO implements SaveConnectionLinksBody {
   @ValidateNested({ each: true })
   @Type(() => ProviderAccountLinkDTO)
   public links!: ProviderAccountLinkDTO[];
+}
+
+export class BackfillAccountBodyDTO implements BackfillAccountBody {
+  @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: 'fromDate deve estar no formato AAAA-MM-DD' })
+  @IsISO8601({ strict: true })
+  public fromDate!: string;
 }

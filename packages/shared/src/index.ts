@@ -229,3 +229,8 @@ export { WRITE_OFF_REASON_MAX_LENGTH } from './receivables/dtos/receivable.dto.j
 export type { ApplyCreditResponse, CreateWriteOffBody } from './receivables/dtos/receivable.dto.js';
 
 export { BudgetScope } from './budget/models/budget.model.js';
+
+export type {
+  BackfillAccountBody,
+  BackfillAccountResult,
+} from './open-finance/dtos/open-finance.dto.js';

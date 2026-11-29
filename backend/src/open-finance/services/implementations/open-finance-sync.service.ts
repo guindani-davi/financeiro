@@ -1,5 +1,6 @@
 import {
   type Account,
+  type BackfillAccountResult,
   type BalanceDivergence,
   ConnectionStatus,
   DomainExceptionCode,
@@ -13,7 +14,9 @@ import { IAccountsService } from '../../../accounts/services/i.accounts.service.
 import type { RequestContext } from '../../../auth/models/request-context.js';
 import { IClock } from '../../../clock/i.clock.js';
 import { DomainException } from '../../../common/exceptions/domain/domain.exception.js';
+import { ConcurrentModificationException } from '../../../common/exceptions/domain/implementations/concurrent-modification/concurrent-modification.exception.js';
 import { EntityNotFoundException } from '../../../common/exceptions/domain/implementations/entity-not-found/entity-not-found.exception.js';
+import { ValidationFailedException } from '../../../common/exceptions/domain/implementations/validation-failed/validation-failed.exception.js';
 import { ERROR_MESSAGES } from '../../../common/i18n/error-messages.js';
 import { IIdGenerator } from '../../../ids/i.id-generator.js';
 import { IPluggyClient, type PluggyAccount } from '../../../pluggy/i.pluggy.client.js';
@@ -39,6 +42,15 @@ import { PluggyApiKeys } from '../pluggy-api-keys.js';
 
 /** Pendentes mudam por alguns dias: cada sincronização relê esse trecho para trás. */
 const OVERLAP_DAYS = 10;
+
+/** Até onde dá para recuar a importação (o Pluggy guarda cerca de um ano de extrato). */
+const BACKFILL_MAX_DAYS = 365;
+
+/** `AAAA-MM-DD` → `DD/MM/AAAA`. */
+function brDate(date: string): string {
+  const [year, month, day] = date.split('-');
+  return `${day}/${month}/${year}`;
+}
 
 const STATUS_MESSAGES: Readonly<Partial<Record<ConnectionStatus, string>>> = {
   [ConnectionStatus.EXPIRED]:
@@ -103,6 +115,73 @@ export class OpenFinanceSyncService extends IOpenFinanceSyncService {
       if (run.status === SyncStatus.SUCCESS) succeeded += 1;
     }
     return { connections: connections.length, succeeded, failed: connections.length - succeeded };
+  }
+
+  public async backfill(
+    accountId: string,
+    fromDate: string,
+    context: RequestContext,
+  ): Promise<BackfillAccountResult> {
+    const account = await this.accountsService.getById(accountId);
+    const record = account.connectionId
+      ? await this.repository.findConnection(account.connectionId)
+      : null;
+    if (!record || record.archivedAt !== null || record.userId !== context.userId) {
+      throw new EntityNotFoundException('a conta');
+    }
+    const now = this.clock.now();
+    const today = dateInSaoPaulo(now);
+    const newOpeningDate = addDays(fromDate, -1);
+    if (newOpeningDate >= account.openingBalanceDate) {
+      throw new ValidationFailedException([
+        `fromDate: a importação já começa em ${brDate(addDays(account.openingBalanceDate, 1))}; escolha uma data anterior`,
+      ]);
+    }
+    if (fromDate < addDays(today, -BACKFILL_MAX_DAYS)) {
+      throw new ValidationFailedException(['fromDate: o banco guarda cerca de um ano de extrato']);
+    }
+
+    const { connection, userId } = record;
+    const apiKey = await this.apiKeys.forUser(userId);
+    const item = await this.pluggy.getItem(apiKey, connection.externalItemId);
+    if (connectionStatusOf(item, now) !== ConnectionStatus.ACTIVE) {
+      throw new ValidationFailedException([
+        'connection: a conexão não está ativa; renove no Meu Pluggy antes',
+      ]);
+    }
+    const link = (await this.accountsService.listProviderLinks(connection.id)).find(
+      (candidate) => candidate.accountId === account.id,
+    );
+    const provider = link
+      ? (await this.pluggy.listAccounts(apiKey, connection.externalItemId)).find(
+          (candidate) => candidate.id === link.externalId,
+        )
+      : undefined;
+    if (!provider) throw new EntityNotFoundException('a conta no banco');
+
+    const rules = await this.rulesService.engineRules();
+    const counts = await this.importAccount(
+      account,
+      provider,
+      record,
+      today,
+      apiKey,
+      rules,
+      fromDate,
+    );
+    const openingBalanceCents = await this.repository.moveOpeningBalance(
+      account.id,
+      account.openingBalanceDate,
+      newOpeningDate,
+      { at: this.clock.nowIso(), by: context.userId },
+    );
+    if (openingBalanceCents === null) throw new ConcurrentModificationException();
+    return {
+      inserted: counts.inserted,
+      updated: counts.updated,
+      openingBalanceDate: newOpeningDate,
+      openingBalanceCents,
+    };
   }
 
   private async syncConnection(record: ConnectionRecord): Promise<SyncRunSummary> {
@@ -201,12 +280,14 @@ export class OpenFinanceSyncService extends IOpenFinanceSyncService {
     today: string,
     apiKey: string,
     rules: readonly EngineRule[],
+    /** Recuo da importação: a janela começa aqui, antes do saldo inicial atual. */
+    forcedStart?: string,
   ): Promise<UpsertCounts> {
-    const firstDay = addDays(account.openingBalanceDate, 1);
+    const firstDay = forcedStart ?? addDays(account.openingBalanceDate, 1);
     const lastSynced = record.connection.lastSyncedAt;
     const state = await this.repository.importState(account.id);
     let windowStart = firstDay;
-    if (lastSynced && state.hasImported) {
+    if (!forcedStart && lastSynced && state.hasImported) {
       const overlap = addDays(dateInSaoPaulo(new Date(lastSynced)), -OVERLAP_DAYS);
       const start = state.oldestPendingDate ? minDate(overlap, state.oldestPendingDate) : overlap;
       windowStart = maxDate(firstDay, start);

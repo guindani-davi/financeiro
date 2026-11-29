@@ -1,4 +1,4 @@
-import type { SyncRunSummary } from '@financeiro/shared';
+import type { BackfillAccountResult, SyncRunSummary } from '@financeiro/shared';
 import type { RequestContext } from '../../auth/models/request-context.js';
 
 export interface SyncAllResult {
@@ -17,4 +17,14 @@ export abstract class IOpenFinanceSyncService {
 
   /** Cron: todas as conexões ativas, uma de cada vez. */
   public abstract syncAll(): Promise<SyncAllResult>;
+
+  /**
+   * Recua o início da importação de uma conta da própria conexão: importa a partir de
+   * `fromDate` e leva o saldo inicial para o dia anterior, sem mudar o saldo de hoje.
+   */
+  public abstract backfill(
+    accountId: string,
+    fromDate: string,
+    context: RequestContext,
+  ): Promise<BackfillAccountResult>;
 }

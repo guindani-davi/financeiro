@@ -36,6 +36,12 @@ const STATUS_LABELS: Readonly<Record<ConnectionStatus, string>> = {
 };
 
 /** Configurações › Open Finance: credenciais do Meu Pluggy, conexões e vínculo de contas. */
+/** `AAAA-MM-DD` → `DD/MM/AAAA`. */
+function formatDate(date: string): string {
+  const [year, month, day] = date.split('-');
+  return `${day}/${month}/${year}`;
+}
+
 @Component({
   selector: 'app-open-finance-settings',
   imports: [SettingsNav, MoneyPipe, DatePipe],
@@ -62,6 +68,9 @@ export class OpenFinanceSettings {
   protected readonly renewItemId = signal('');
 
   protected readonly panel = signal<LinkPanel | null>(null);
+  /** Recuar a importação: a conta e o primeiro dia escolhidos, por conexão. */
+  protected readonly backfillAccount = signal<Record<string, string>>({});
+  protected readonly backfillFrom = signal<Record<string, string>>({});
   protected readonly loadingPanelId = signal<string | null>(null);
 
   protected readonly busy = signal(false);
@@ -125,6 +134,44 @@ export class OpenFinanceSettings {
   }
 
   /** "3 novas, 1 atualizada, 0 canceladas". */
+  protected backfillAccountOf(connection: OpenFinanceConnection): string {
+    return (
+      this.backfillAccount()[connection.id] ?? this.store.linkedAccounts(connection)[0]?.id ?? ''
+    );
+  }
+
+  protected backfillAccountOpening(connection: OpenFinanceConnection): string | null {
+    const id = this.backfillAccountOf(connection);
+    return (
+      this.store.linkedAccounts(connection).find((account) => account.id === id)
+        ?.openingBalanceDate ?? null
+    );
+  }
+
+  protected setBackfill(
+    connection: OpenFinanceConnection,
+    field: 'account' | 'from',
+    value: string,
+  ): void {
+    const target = field === 'account' ? this.backfillAccount : this.backfillFrom;
+    target.update((current) => ({ ...current, [connection.id]: value }));
+  }
+
+  /** Traz do banco o que ficou antes do saldo inicial (o saldo de hoje não muda). */
+  protected async backfill(connection: OpenFinanceConnection): Promise<void> {
+    const accountId = this.backfillAccountOf(connection);
+    const fromDate = this.backfillFrom()[connection.id] ?? '';
+    if (!accountId || !fromDate) return;
+    await this.run(async () => {
+      const result = await this.store.backfill(accountId, fromDate);
+      this.notice.set(
+        `${result.inserted} lançamento(s) importado(s) desde ${formatDate(fromDate)}; ` +
+          `o saldo inicial passou para ${formatDate(result.openingBalanceDate)}. ` +
+          'Eles estão em A revisar.',
+      );
+    });
+  }
+
   protected countsText(run: { inserted: number; updated: number; canceled: number }): string {
     const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
     return [

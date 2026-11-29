@@ -2,6 +2,7 @@ import { computed, inject, Injectable } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import type {
   Account,
+  BackfillAccountResult,
   OpenFinanceConnection,
   ProviderAccount,
   ProviderAccountLink,
@@ -92,6 +93,18 @@ export class OpenFinanceStore {
     this.connectionsResource.reload();
     this.accountsResource.reload();
     return run;
+  }
+
+  /** Contas do app ligadas a esta conexão. */
+  public linkedAccounts(connection: OpenFinanceConnection): Account[] {
+    return this.ownAccounts().filter((account) => account.connectionId === connection.id);
+  }
+
+  /** Recua o início da importação; recarrega as contas e as conexões. */
+  public async backfill(accountId: string, fromDate: string): Promise<BackfillAccountResult> {
+    const result = await firstValueFrom(this.api.backfill(accountId, { fromDate }));
+    this.reload();
+    return result;
   }
 
   public accountNickname(id: string): string {
