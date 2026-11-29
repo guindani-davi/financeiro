@@ -349,14 +349,16 @@ flowchart LR
 | UC-32 | Vincular pagamento a ocorrência | 3 | — (sugestões como os casamentos da fase 2; regras abaixo) |
 | UC-33 a UC-35 | Orçamento, modo Emergência e previsto x realizado | 3 | — (regras abaixo) |
 | UC-36 | Gerenciar mesadas | 3 | — (regras abaixo) |
-| UC-37 | Destinar sobra da mesada a reserva | 5 | junto com as reservas |
+| UC-37 | Destinar sobra da mesada a reserva | 5 | — (regras abaixo, com as reservas) |
 | UC-38 | Enviar lembretes e avisos | 3 | [plan-job-diario](sequencia/plan-job-diario.md) |
 | UC-40 | Gerenciar pessoas | 4 | — (CRUD; regras na fase 4, abaixo) |
 | UC-41 | Ratear item com pessoas | 4 | — (regras abaixo) |
 | UC-42, UC-46 | Registrar reembolso, estorno ou cashback | 4 | — (sugestões como os casamentos da fase 2) |
 | UC-43, UC-44 | Baixa e valores a receber | 4 | — (regras abaixo) |
 | UC-45 | Registrar benefício Caju | 4 | — (regras abaixo) |
-| UC-50 a UC-56 | Patrimônio | 5 | a fazer no início da fase 5 |
+| UC-50 a UC-52 | Investimentos: aportes e resgates, saldos e rendimento | 5 | — (regras abaixo) |
+| UC-53, UC-54 | Reservas e vínculos com contas | 5 | — (regras abaixo) |
+| UC-55, UC-56 | Financiamento: contrato, parcelas e amortizações extras | 5 | — (regras abaixo) |
 | UC-61 a UC-64 (e UC-60 completo) | Relatórios e configurações | 6 | a fazer no início da fase 6 |
 
 ## Fase 2 — especificação dos casos de uso
@@ -613,3 +615,83 @@ Falta conferir os bancos da Josy (Itaú, Santander, Mercado Pago). Se algum vier
 
 - **Estorno** é reembolso (UC-42): sem pessoa, abate o item da compra (G26).
 - **Cashback** é receita (Outras receitas › Cashback): uma regra resolve os recorrentes.
+
+## Fase 5 — especificação dos casos de uso
+
+> Escrita no início da fase 5 (2026-11-29). Tabelas e funções em [04, seção 19](../04-banco-de-dados.md#19-fase-5-patrimônio). Decisões do Davi nesta data:
+>
+> - **Uma conta de investimento por caixinha.** O Davi tem duas no Nubank: a **Turbo**, com o dinheiro da fatura do mês (giro, não é reserva), e a **comum**, que é a reserva de emergência. Pode criar outras no futuro.
+> - **A conexão da Josy no Pluggy fica por último.** A Reserva Itaú entra quando ela conectar; até lá, saldo manual se quiser.
+> - **O financiamento da Caixa já está ativo** (parcelas sendo pagas): entra nesta fase, lançado à mão.
+> - **A sobra da mesada vai para uma reserva ligada a um aporte real.** O app liga o aporte à reserva e tira o valor do acumulado da mesada.
+
+### O que a inspeção mostrou (Nubank do Davi, 2026-11-23)
+
+- As caixinhas vêm em `/investments` como **renda fixa / CDB**: **cada aporte é um CDB**, com `balance` (saldo bruto atual), `amountOriginal` (valor aplicado), `amountWithdrawal`, `taxes` e `taxes2` (IR e IOF estimados no resgate), `status` (`ACTIVE` ou `TOTAL_WITHDRAWAL`) e `name`.
+- Os aportes e resgates aparecem também no extrato da conta corrente (já tratados como `investment_deposit` / `investment_withdrawal`, fora de receitas e despesas).
+- ⚠️ A confirmar no PR 2: se o `name` do CDB identifica a caixinha (para separar a Turbo da comum). A conferência é anonimizada: só conta os nomes distintos entre os CDBs ativos. Se não der para separar, o plano B é o saldo manual por caixinha.
+
+### Regras gerais da fase 5
+
+| # | Regra |
+|---|---|
+| G28 | **Saldo de investimento vem da fonte.** O saldo de uma conta de investimento é o último **retrato de saldo** (do Open Finance ou registrado à mão), nunca uma estimativa (P6) |
+| G29 | **Rendimento do período** = saldo final − saldo inicial − aportes + resgates brutos. Bate com o banco porque só usa valores reais |
+| G30 | **Aporte e resgate não são receita nem despesa.** IR e IOF do resgate aparecem nos investimentos (pagos no período), não no orçamento |
+| G31 | **Reserva = soma das partes das contas vinculadas**, cada uma integral, por valor ou por percentual, com **vigência**. Mudar um vínculo encerra o atual e abre outro; o histórico não muda |
+| G32 | **Sobra da mesada destinada** (UC-37) é um aporte real ligado a uma reserva; o valor sai do acumulado da mesada de quem destinou |
+| G33 | **Saldo devedor do financiamento** = saldo inicial − amortizações das parcelas pagas − amortizações extras |
+| G34 | **A parcela do financiamento é despesa** (Moradia › Parcela do apartamento, como hoje). A **amortização extra** é transferência para a conta do financiamento, não despesa |
+| G35 | **Patrimônio** = saldos das contas correntes, de benefício e de investimento − faturas em aberto dos cartões − saldo devedor do financiamento |
+
+### UC-50 Registrar aporte ou resgate
+
+- **Do Open Finance** (as caixinhas): a sincronização lê os CDBs de cada conexão e os agrupa por caixinha. Cada caixinha é vinculada a uma conta de investimento do app em **Configurações › Open Finance**, como as contas; uma caixinha nova aparece como "não vinculada".
+  - Um CDB novo é um **aporte** (data e valor aplicado). Um CDB que passou a `TOTAL_WITHDRAWAL` (ou cujo `amountWithdrawal` cresceu) é um **resgate**: valor bruto, IR, IOF e líquido.
+  - O aporte do extrato da conta corrente (`investment_deposit`) é sugerido como a outra ponta do aporte da caixinha (mesmo valor, até 2 dias), como os casamentos (UC-25). Ligar as duas pontas não muda totais; serve para conferência e para o UC-37.
+- **À mão** (contas sem Open Finance): aporte, resgate (bruto, IR, IOF, líquido) ou ajuste, com data e valor.
+- Corrigir ou excluir um movimento manual é auditado; o do Open Finance só sai se o banco tirar.
+
+### UC-51 Registrar saldo de investimento
+
+- **Automático**: a cada sincronização, o saldo da caixinha (soma do `balance` dos CDBs ativos dela) vira o retrato do dia. Um por conta e dia; a sincronização seguinte do mesmo dia substitui.
+- **Manual**: data e valor do app do banco, para contas sem Open Finance (a Reserva Itaú, até a Josy conectar).
+- O saldo da conta de investimento em Contas e no Início é o do último retrato (G28), com a data dele.
+
+### UC-52 Consultar rendimento
+
+- Tela **Investimentos** (menu Patrimônio): por conta e no total, saldo atual (com a data), evolução mês a mês, aportes × resgates, **rendimento por mês** (G29) e IR/IOF pagos.
+- O mês sem retrato no fim usa o último retrato dentro do mês; sem nenhum, o rendimento do mês fica "sem dados" em vez de inventado.
+
+### UC-53 Gerenciar reservas
+
+- **Reserva**: nome, descrição, valor-alvo e data-alvo (opcionais), prioridade, arquivar. Começam duas: **Reserva de emergência** e **Amortização do financiamento**.
+- Tela **Reservas**: saldo (G31), % do alvo, evolução mensal e projeção ("no ritmo dos últimos 6 meses, o alvo chega em X meses"; sem alvo, sem projeção).
+- O Início mostra as reservas com saldo e % do alvo.
+
+### UC-54 Vincular contas a reserva
+
+- Na reserva: **Adicionar conta** de investimento, integral, por valor fixo ou por percentual, a partir de uma data.
+- Trocar ou remover um vínculo encerra o atual na data escolhida (o histórico antes dela continua com o vínculo antigo).
+- Uma conta não pode passar de 100% (ou do próprio saldo, no vínculo por valor) somando as reservas no mesmo dia.
+- Hoje: Reserva de emergência = caixinha comum do Davi (integral); depois, + Reserva Itaú da Josy.
+
+### UC-37 Destinar sobra da mesada a reserva
+
+- Na Mesada (UC-36), quem tem acumulado positivo pode **destinar** parte dele a uma reserva: escolhe a reserva e **um aporte real** numa conta vinculada a ela (UC-50), dos últimos 60 dias e ainda não destinado. O valor destinado é no máximo o do aporte e o do acumulado.
+- O acumulado da mesada passa a ser: soma das sobras − destinações (G32). Desfazer a destinação devolve o valor ao acumulado.
+- Cada um destina só a própria sobra (a mesada é privada, P2); o outro vê apenas que a reserva recebeu o aporte.
+
+### UC-55 Gerenciar financiamento
+
+- **Contrato** (numa conta do tipo `financing`, do casal): instituição, valor financiado, data, sistema (SAC), taxa anual, prazo em meses, saldo devedor inicial, dia de vencimento.
+- Tela **Financiamento**: saldo devedor atual (G33), total amortizado, juros e seguros pagos, parcelas restantes e a **projeção SAC** das próximas parcelas (amortização constante = saldo ÷ parcelas restantes; juros sobre o saldo). A projeção é calculada, não gravada.
+- O saldo da conta do financiamento em Contas é o saldo devedor, negativo.
+
+### UC-56 Registrar parcela ou amortização extra
+
+- **Parcela** (do boleto da Caixa): número, vencimento, valor total e a decomposição (amortização, juros, seguros, taxas). A soma das partes é o total.
+  - Ligar ao pagamento: a despesa da parcela (Moradia › Parcela do apartamento, também a conta da casa da fase 3) é sugerida pelo valor e pela data; com o vínculo, a parcela fica **paga**.
+  - A próxima parcela já vem com a projeção SAC preenchida, para só conferir com o boleto.
+- **Amortização extra**: data, valor, modalidade (reduzir o prazo ou a parcela) e o saldo devedor informado pela Caixa depois dela. A saída da conta corrente é uma transferência para a conta do financiamento (G34); pode vir da reserva Amortização do financiamento (o resgate da caixinha + a transferência).
+- Divergência entre o saldo devedor calculado (G33) e o informado pela Caixa aparece na tela do financiamento, para conferir.
