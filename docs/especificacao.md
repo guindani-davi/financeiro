@@ -1,12 +1,13 @@
 # Especificação — Controle Financeiro do Casal
 
-> Versão 0.3 — 2026-11-16 · Status: **revisada; pendências técnicas em aberto**
+> Versão 0.6 — 2026-11-29 · Status: **revisada; pendências técnicas em aberto**
 >
 > - 0.2: rateio de um gasto entre várias pessoas (seção 5.12).
 > - 0.3: decisões da revisão: privacidade da mesada só pelo total mensal, e-mail como canal externo, ambientes local + produção, backups, domínio da Vercel, código e banco em inglês, autenticação no modelo do `base-saas` (2FA adiado), bcrypt + pepper, sem ESLint.
 >
 > - 0.4 (2026-11-26, início da fase 3): orçamento só por categoria, com valor em emergência por linha; sobra da mesada não desconta estouro; os dois alteram as mesadas; vínculo de pagamento com compromisso por sugestão; destinar sobra da mesada passa para a fase 5.
 > - 0.5 (2026-11-27, início da fase 4): Caju manual com lançamento rápido; rateio de compra parcelada vale para todas as parcelas; excedente de reembolso escolhido na hora (crédito da pessoa ou receita); estorno sem pessoa abate o gasto no mês dele.
+> - 0.6 (2026-11-29, início da fase 5): uma conta de investimento por caixinha (a Turbo é o dinheiro da fatura; a comum, a reserva de emergência); caixinhas novas aparecem para vincular; a conexão da Josy no Pluggy (Reserva Itaú) fica por último; financiamento da Caixa ativo, lançado à mão; sobra da mesada destinada a uma reserva ligada a um aporte real.
 >
 > Decisões ainda em aberto aparecem como **⚠️ Pendência** ao longo do texto e estão reunidas na [seção 13](#13-pendências-e-decisões).
 
@@ -277,7 +278,7 @@ Exemplos de receita: salários (estimado), venda de VA (fixo), aulas (fixo, mas 
 
 ### 5.13 Investimentos
 
-- Contas `investment` (ex.: Caixinha Turbo Nubank, Reserva Itaú).
+- Contas `investment`: **uma por caixinha** (decisão de 2026-11-29). Hoje, no Nubank do Davi, a **Turbo** (dinheiro da fatura do mês) e a **comum** (reserva de emergência); depois, a Reserva Itaú da Josy. As caixinhas do Nubank vêm do Open Finance como CDBs (um por aporte), agrupados por caixinha.
 - Movimentos: **aporte**, **resgate** (com valor bruto, **IR**, **IOF** e líquido, informados conforme o banco) e **ajuste**.
 - **Saldo vem da fonte**: via Open Finance quando disponível; senão, o usuário registra um **snapshot de saldo** (data + valor do app do banco).
 - **Rendimento do período** = saldo final − saldo inicial − aportes + resgates brutos. Bate exatamente com o banco, porque usa somente valores reais.
@@ -565,9 +566,9 @@ Convenções:
 
 | # | Pendência | Proposta atual |
 |---|---|---|
-| 1 | Caixinhas Nubank / reserva Itaú vêm pela API do Meu Pluggy? | **Resolvido (2026-11-23):** as caixinhas do Nubank vêm em `/investments` como CDB; aplicações e resgates aparecem no extrato. Reserva Itaú: conferir na inspeção da Josy |
+| 1 | Caixinhas Nubank / reserva Itaú vêm pela API do Meu Pluggy? | **Resolvido (2026-11-23):** as caixinhas do Nubank vêm em `/investments` como CDB; aplicações e resgates aparecem no extrato. A separar as caixinhas pelo nome do CDB: conferir no PR 2 da fase 5. Reserva Itaú: quando a Josy conectar (fica por último, 2026-11-29) |
 | 2 | Caju está disponível via Open Finance? | Provavelmente não; lançamento manual ou importação de extrato |
-| 3 | Financiamento da Caixa via Open Finance? | Testar; plano B: entrada manual por contrato |
+| 3 | Financiamento da Caixa via Open Finance? | **Decidido (2026-11-29):** entrada manual pelo contrato, parcelas do boleto e amortizações extras (fase 5) |
 | 4 | Webhooks Pluggy no plano gratuito | Os docs dizem que os itens do Meu Pluggy recebem webhooks; o cron diário fica como garantia e o webhook entra se funcionar no teste |
 
 ### 13.2 Decididas (2026-11-16)

@@ -717,3 +717,60 @@ A compra parcelada é reconhecida como no UC-18 (cartão + data da compra + nº 
 - `114_splits`: soma das partes ≤ item; sem rateio em item privado ou de receita; parte do casal em `get_month_totals`.
 - `115_refunds`: alvos por tipo; soma dos vínculos; recebido ≤ esperado; despesa líquida no mês do item; excedente como receita; sugestões.
 - `116_write_offs`: recebido + baixado ≤ esperado; baixa como despesa no mês dela; desfazer.
+
+## 19. Fase 5: Patrimônio
+
+> Escrito no início da fase 5 (2026-11-29). Casos de uso em [casos de uso, fase 5](diagramas/casos-de-uso.md#fase-5--especificação-dos-casos-de-uso). Em produção, nesta data, só há contas correntes e cartões: as tabelas novas começam vazias.
+
+### 19.1 PRs e migrations
+
+| PR | Entrega | Migration |
+|---|---|---|
+| 1 | Este documento e os casos de uso | — |
+| 2 | Investimentos: conferir (anonimizado) se o nome do CDB separa as caixinhas; caixinhas como contas de investimento do Open Finance; sincronização de `/investments` (retratos e movimentos com IR/IOF); retrato e movimento manuais; saldo da conta pelo retrato; casamento do aporte do extrato com o da caixinha; tela Investimentos (saldo, evolução, aportes × resgates, rendimento por mês, IR/IOF) | `create_investments`: `investment_movement_kind`, `investment_snapshots`, `investment_movements`; `get_account_balances` usa o último retrato nas contas de investimento; `get_investment_months()` |
+| 3 | Reservas: cadastro, vínculos com vigência, saldo, progresso e projeção; destinar sobra da mesada (UC-37); reservas e patrimônio (G35) no Início | `create_reserves`: `reserve_share_kind`, `reserves`, `reserve_accounts`, `allowance_allocations`; `get_reserve_balances()`; o acumulado da mesada desconta as destinações |
+| 4 | Financiamento: contrato, parcelas com decomposição e vínculo ao pagamento, amortizações extras, saldo devedor e projeção SAC | `create_financing`: `financing_system`, `financing_prepayment_mode`, `financing_contracts`, `financing_installments`, `financing_prepayments`; `get_account_balances` dá o saldo devedor (negativo) na conta do financiamento |
+
+A conexão da Josy no Pluggy (Reserva Itaú) entra depois, sem PR próprio: se o Itaú mandar `/investments`, a reserva dela vira mais uma caixinha; se não, retrato manual.
+
+### 19.2 Caixinhas como contas do Open Finance
+
+- Cada caixinha é uma conta `investment` com `source = 'open_finance'`, `connection_id` da conexão e `external_id = 'investment:' || <nome normalizado do CDB>` (minúsculas, sem acentos e espaços repetidos; até 100 caracteres).
+- A sincronização agrupa os CDBs por esse nome e os oferece no mesmo vínculo de contas da fase 2 (`PUT /open-finance/connections/:id/links`). Caixinha nova = item novo "não vinculado".
+- Os ids dos CDBs ficam nos movimentos (`external_id`); não há tabela de CDBs.
+
+### 19.3 Tabelas
+
+| Tabela | Colunas e restrições |
+|---|---|
+| `investment_snapshots` | `account_id` (conta `investment`), `snapshot_date`, `balance_cents` (≥ 0), `source` (`manual` / `open_finance`). Único `(account_id, snapshot_date)`: a sincronização do mesmo dia atualiza (update e, sem linha, insert; sem upsert, 6.3) |
+| `investment_movements` | `account_id`, `kind` (`deposit` / `withdrawal` / `adjustment`), `movement_date`, `gross_cents` (> 0; no ajuste, com sinal), `income_tax_cents` e `iof_cents` (≥ 0, só no resgate), `net_cents` (= bruto − IR − IOF), `source`, `external_id` (id do CDB + tipo; único por conta), `transaction_id` (a outra ponta no extrato, opcional, única), `archived_at` |
+| `reserves` | `name` (1–80, único entre as ativas), `description`, `target_cents` e `target_date` (opcionais), `priority`, `archived_at` |
+| `reserve_accounts` | `reserve_id`, `account_id` (conta `investment`), `share_kind` (`full` / `amount` / `percent`), `share_value` (centavos no `amount`, centésimos de ponto percentual no `percent`, nulo no `full`), `valid_from`, `valid_to` (nulo = vigente). Sem sobreposição de vigência para a mesma reserva e conta (exclusion constraint). Trigger adiado: na mesma data, os percentuais (e o integral = 100%) de uma conta somando as reservas não passam de 100% |
+| `allowance_allocations` | `user_id`, `reserve_id`, `investment_movement_id` (um aporte, `kind = 'deposit'`), `amount_cents` (> 0, ≤ o aporte somando as destinações ativas dele), `allocated_on`, `archived_at` (desfazer = arquivar) |
+| `financing_contracts` | `account_id` (conta `financing`, única), `principal_cents`, `contract_date`, `system` (`sac`), `annual_rate_bp` (taxa anual em centésimos de ponto), `term_months`, `initial_balance_cents`, `first_due_date`, `due_day` |
+| `financing_installments` | `contract_id`, `number` (único no contrato), `due_date`, `total_cents`, `amortization_cents`, `interest_cents`, `insurance_cents`, `fees_cents` (check: a soma das partes = total), `transaction_id` (o pagamento, opcional, único) |
+| `financing_prepayments` | `contract_id`, `prepaid_on`, `amount_cents`, `mode` (`reduce_term` / `reduce_installment`), `reported_balance_cents` (saldo devedor informado pela Caixa depois), `transaction_id` (a transferência, opcional, única) |
+
+Todas com auditoria, RLS sem políticas e log (6).
+
+### 19.4 Funções SQL
+
+| Função | Faz |
+|---|---|
+| `get_account_balances()` | Conta `investment`: o último retrato (sem retrato, o saldo inicial); conta `financing`: −(saldo inicial do contrato − amortizações pagas − amortizações extras) (G33); as outras, como hoje |
+| `get_investment_months(p_from, p_to)` | Por conta de investimento e mês: saldo no fim do mês anterior e no fim do mês (último retrato até a data), aportes, resgates brutos, IR e IOF. O back-end calcula o rendimento (G29); mês sem retrato no fim fica sem rendimento |
+| `get_reserve_balances(p_date)` | Por reserva: a soma das partes vigentes na data, sobre o último retrato de cada conta até a data (G31) |
+
+### 19.5 Regras no back-end
+
+- **Movimentos do Open Finance**: CDB novo (id ainda sem movimento) → aporte com `amountOriginal` na data de `issueDate`/`purchaseDate`; `amountWithdrawal` maior que o já registrado → resgate da diferença, com o IR e o IOF proporcionais (`taxes`, `taxes2`). A regra fica numa policy pura, com testes de unidade, como `budget-month.ts`.
+- **Casamento** (UC-50): aporte da caixinha × `investment_deposit` do extrato da mesma conexão, mesmo valor, até 2 dias (e o resgate × `investment_withdrawal` pelo líquido). Sugestão em A revisar, como os casamentos da fase 2.
+- **Projeção SAC** (UC-55): amortização = saldo devedor ÷ parcelas restantes; juros = saldo × ((1 + taxa anual)^(1/12) − 1); seguros e taxas repetem a última parcela. Calculada a cada leitura, não gravada.
+- **Patrimônio** (G35): `get_account_balances()` + as faturas em aberto (fase 2, `card_bills`).
+
+### 19.6 Testes pgTAP novos
+
+- `118_investments`: retrato único por conta e dia; saldo da conta pelo último retrato; líquido = bruto − IR − IOF; meses com e sem retrato.
+- `119_reserves`: vigência sem sobreposição; soma de percentuais até 100%; saldo da reserva na data; destinação até o aporte.
+- `120_financing`: partes da parcela = total; saldo devedor (G33) com parcelas e amortizações extras.
