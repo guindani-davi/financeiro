@@ -309,6 +309,22 @@ export class OpenFinanceRepository extends IOpenFinanceRepository {
     return data;
   }
 
+  public async moveOpeningBalance(
+    accountId: string,
+    oldDate: string,
+    newDate: string,
+    audit: AuditStamp,
+  ): Promise<number | null> {
+    const { data, error } = await this.database.client.rpc('move_opening_balance', {
+      p_account_id: accountId,
+      p_old_date: oldDate,
+      p_new_date: newDate,
+      p_audit: { at: audit.at, by: audit.by },
+    });
+    if (error) throw toDomainException(error, TRANSACTIONS);
+    return data as number | null;
+  }
+
   public async upsertTransactions(
     accountId: string,
     rows: readonly ImportedTransactionRow[],

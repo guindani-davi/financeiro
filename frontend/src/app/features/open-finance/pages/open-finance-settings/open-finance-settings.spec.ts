@@ -122,6 +122,18 @@ class FakeOpenFinanceApi extends IOpenFinanceApi {
     this.savedLinks.push(body);
     return of(PROVIDERS);
   }
+
+  public backfills: { accountId: string; fromDate: string }[] = [];
+
+  public backfill(accountId: string, body: { fromDate: string }) {
+    this.backfills.push({ accountId, fromDate: body.fromDate });
+    return of({
+      inserted: 2,
+      updated: 0,
+      openingBalanceDate: '2026-10-31',
+      openingBalanceCents: 0,
+    });
+  }
 }
 
 describe('OpenFinanceSettings', () => {
@@ -290,5 +302,25 @@ describe('OpenFinanceSettings', () => {
     expect(root.textContent).toContain('Sincronizado: 3 novas, 1 atualizada, 0 canceladas.');
     expect(root.textContent).toContain('Última importação: 3 novas, 1 atualizada, 0 canceladas.');
     expect(root.textContent).toMatch(/Saldo de Itaú do Davi: no app\s*R\$\s*100,00/);
+  });
+
+  it('importa lançamentos anteriores ao saldo inicial de uma conta vinculada', async () => {
+    api.credentials = {
+      configured: true,
+      clientId: 'client-davi',
+      updatedAt: CONNECTION.updatedAt,
+    };
+    api.connections = [{ ...CONNECTION, id: 'conn-other' }];
+    const root = await render();
+
+    const from = root.querySelector<HTMLInputElement>('details input[type="date"]')!;
+    from.value = '2026-11-01';
+    from.dispatchEvent(new Event('input'));
+    await settle();
+    button(root, 'Importar').click();
+    await settle();
+
+    expect(api.backfills).toEqual([{ accountId: 'acc-other-conn', fromDate: '2026-11-01' }]);
+    expect(root.textContent).toContain('o saldo inicial passou para 31/10/2026');
   });
 });

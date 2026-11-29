@@ -1,5 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 import type {
+  BackfillAccountBody,
+  BackfillAccountResult,
   CreateConnectionBody,
   OpenFinanceConnection,
   PluggyCredentialsStatus,
@@ -53,5 +55,12 @@ export class OpenFinanceHttpApi extends IOpenFinanceApi {
     body: SaveConnectionLinksBody,
   ): Observable<ProviderAccount[]> {
     return this.api.put<ProviderAccount[]>(`/open-finance/connections/${id}/links`, body);
+  }
+
+  public backfill(accountId: string, body: BackfillAccountBody): Observable<BackfillAccountResult> {
+    return this.api.post<BackfillAccountResult>(
+      `/open-finance/accounts/${accountId}/backfill`,
+      body,
+    );
   }
 }

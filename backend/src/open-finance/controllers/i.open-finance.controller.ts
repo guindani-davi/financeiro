@@ -1,4 +1,5 @@
 import type {
+  BackfillAccountResult,
   OpenFinanceConnection,
   PluggyCredentialsStatus,
   ProviderAccount,
@@ -6,6 +7,7 @@ import type {
 } from '@financeiro/shared';
 import type { RequestContext } from '../../auth/models/request-context.js';
 import type {
+  BackfillAccountBodyDTO,
   CreateConnectionBodyDTO,
   SaveConnectionLinksBodyDTO,
   SavePluggyCredentialsBodyDTO,
@@ -39,6 +41,12 @@ export abstract class IOpenFinanceController {
   ): Promise<ProviderAccount[]>;
 
   public abstract sync(id: string, context: RequestContext): Promise<SyncRunSummary>;
+
+  public abstract backfill(
+    id: string,
+    body: BackfillAccountBodyDTO,
+    context: RequestContext,
+  ): Promise<BackfillAccountResult>;
 
   public abstract saveLinks(
     id: string,

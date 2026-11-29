@@ -2315,6 +2315,10 @@ export type Database = {
         Args: { p_filters: Json; p_limit: number; p_page: number; p_viewer_id: string };
         Returns: Json;
       };
+      move_opening_balance: {
+        Args: { p_account_id: string; p_audit: Json; p_new_date: string; p_old_date: string };
+        Returns: number;
+      };
       reclassify_subcategory_items: {
         Args: {
           p_from: string;

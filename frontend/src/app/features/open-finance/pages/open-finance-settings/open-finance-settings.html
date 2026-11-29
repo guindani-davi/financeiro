@@ -151,6 +151,55 @@
           </p>
         }
 
+        @if (store.linkedAccounts(connection).length > 0) {
+          <details class="mx-4 mt-2 text-sm">
+            <summary class="cursor-pointer text-slate-600 dark:text-slate-300">
+              Importar lançamentos anteriores ao saldo inicial
+            </summary>
+            <p class="mt-2 text-xs text-slate-500">
+              Traz do banco o que aconteceu antes do saldo inicial da conta (até cerca de um ano) e
+              recua o saldo inicial para a véspera. O saldo de hoje não muda; os lançamentos vão
+              para A revisar.
+            </p>
+            <div class="mt-2 flex flex-wrap items-end gap-2">
+              <label class="min-w-0 flex-1">
+                <span class="field-label">Conta</span>
+                <select
+                  class="field-input"
+                  (change)="setBackfill(connection, 'account', $any($event.target).value)"
+                >
+                  @for (account of store.linkedAccounts(connection); track account.id) {
+                    <option
+                      [value]="account.id"
+                      [selected]="account.id === backfillAccountOf(connection)"
+                    >
+                      {{ account.nickname }} (saldo inicial em
+                      {{ account.openingBalanceDate | date: 'dd/MM/yyyy' : 'UTC' }})
+                    </option>
+                  }
+                </select>
+              </label>
+              <label>
+                <span class="field-label">Importar desde</span>
+                <input
+                  class="field-input"
+                  type="date"
+                  [max]="backfillAccountOpening(connection) ?? ''"
+                  (input)="setBackfill(connection, 'from', $any($event.target).value)"
+                />
+              </label>
+              <button
+                class="btn-secondary w-auto"
+                type="button"
+                [disabled]="busy() || !backfillFrom()[connection.id]"
+                (click)="backfill(connection)"
+              >
+                Importar
+              </button>
+            </div>
+          </details>
+        }
+
         <div class="flex flex-wrap gap-2 px-4 py-3">
           <button
             class="btn-primary w-auto"

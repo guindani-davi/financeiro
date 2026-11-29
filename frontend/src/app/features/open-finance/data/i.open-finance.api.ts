@@ -1,4 +1,6 @@
 import type {
+  BackfillAccountBody,
+  BackfillAccountResult,
   CreateConnectionBody,
   OpenFinanceConnection,
   PluggyCredentialsStatus,
@@ -32,6 +34,12 @@ export abstract class IOpenFinanceApi {
   ): Observable<ProviderAccount[]>;
 
   public abstract sync(id: OpenFinanceConnection['id']): Observable<SyncRunSummary>;
+
+  /** Recuar o início da importação de uma conta vinculada. */
+  public abstract backfill(
+    accountId: string,
+    body: BackfillAccountBody,
+  ): Observable<BackfillAccountResult>;
 
   public abstract saveLinks(
     id: OpenFinanceConnection['id'],

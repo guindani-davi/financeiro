@@ -1,4 +1,5 @@
 import type {
+  BackfillAccountResult,
   OpenFinanceConnection,
   PluggyCredentialsStatus,
   ProviderAccount,
@@ -18,6 +19,7 @@ import {
 import { CurrentUser } from '../../../auth/decorators/current-user/current-user.decorator.js';
 import { RequestContext } from '../../../auth/models/request-context.js';
 import {
+  BackfillAccountBodyDTO,
   CreateConnectionBodyDTO,
   SaveConnectionLinksBodyDTO,
   SavePluggyCredentialsBodyDTO,
@@ -92,6 +94,17 @@ export class OpenFinanceController extends IOpenFinanceController {
     @CurrentUser() context: RequestContext,
   ): Promise<SyncRunSummary> {
     return this.syncService.syncOwn(id, context);
+  }
+
+  /** Recuar o início da importação de uma conta (traz o que ficou antes do saldo inicial). */
+  @Post('accounts/:id/backfill')
+  @HttpCode(200)
+  public backfill(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: BackfillAccountBodyDTO,
+    @CurrentUser() context: RequestContext,
+  ): Promise<BackfillAccountResult> {
+    return this.syncService.backfill(id, body.fromDate, context);
   }
 
   @Put('connections/:id/links')

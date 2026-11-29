@@ -62,6 +62,17 @@ export interface InstallmentTemplateItem {
 }
 
 export abstract class IOpenFinanceRepository {
+  /**
+   * Recua o saldo inicial de `oldDate` para `newDate`, descontando o que foi importado entre as
+   * duas. Devolve o novo valor; `null` = a data não é mais `oldDate`.
+   */
+  public abstract moveOpeningBalance(
+    accountId: string,
+    oldDate: string,
+    newDate: string,
+    audit: AuditStamp,
+  ): Promise<number | null>;
+
   public abstract findCredentials(userId: string): Promise<StoredCredentials | null>;
 
   /** Cria ou substitui as credenciais ativas do usuário. */
