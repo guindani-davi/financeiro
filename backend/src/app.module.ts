@@ -18,6 +18,7 @@ import { CryptoModule } from './crypto/crypto.module.js';
 import { DashboardModule } from './dashboard/dashboard.module.js';
 import { DatabaseModule } from './database/database.module.js';
 import { EmailModule } from './email/email.module.js';
+import { FinancingModule } from './financing/financing.module.js';
 import { HealthModule } from './health/health.module.js';
 import { IdsModule } from './ids/ids.module.js';
 import { InstitutionsModule } from './institutions/institutions.module.js';
@@ -58,6 +59,7 @@ import { UsersModule } from './users/users.module.js';
     TransfersModule,
     InvestmentsModule,
     ReservesModule,
+    FinancingModule,
     AttachmentsModule,
     DashboardModule,
     CardsModule,

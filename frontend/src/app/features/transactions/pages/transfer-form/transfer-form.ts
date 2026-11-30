@@ -51,12 +51,15 @@ export class TransferForm {
   protected readonly accountOptions = computed(() => {
     const original = this.original();
     const used = new Set([original?.fromAccountId, original?.toAccountId]);
-    // A caixinha tem aporte e resgate em Patrimônio › Investimentos.
+    // A caixinha (aporte e resgate) e o financiamento (amortização extra) têm telas próprias.
     return this.store
       .accounts()
       .filter(
         (account) =>
-          (account.isActive() && account.type !== AccountType.INVESTMENT) || used.has(account.id),
+          (account.isActive() &&
+            account.type !== AccountType.INVESTMENT &&
+            account.type !== AccountType.FINANCING) ||
+          used.has(account.id),
       );
   });
 

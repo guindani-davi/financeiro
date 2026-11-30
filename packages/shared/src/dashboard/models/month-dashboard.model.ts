@@ -56,7 +56,7 @@ export interface MonthDashboard {
   benefitIncomeCents: number;
   /**
    * Patrimônio hoje (G35): contas correntes, de benefício e de investimento menos o que se deve
-   * nos cartões (inclusive parcelas futuras). O financiamento entra no PR 8.
+   * nos cartões (inclusive parcelas futuras) e o saldo devedor do financiamento.
    */
   netWorthCents: number;
   /** Reservas ativas, por prioridade (UC-53). */

@@ -42,6 +42,14 @@ export const routes: Routes = [
           import('./features/reserves/reserves.routes').then((m) => m.RESERVES_ROUTES),
       },
       {
+        path: 'wealth/financing',
+        title: 'Financiamento · Financeiro',
+        loadComponent: () =>
+          import('./features/financing/pages/financing-page/financing-page').then(
+            (m) => m.FinancingPage,
+          ),
+      },
+      {
         path: 'notifications',
         title: 'Avisos · Financeiro',
         loadComponent: () =>

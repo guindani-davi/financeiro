@@ -1,0 +1,463 @@
+<app-wealth-nav />
+<div class="flex flex-wrap items-center justify-between gap-3">
+  <h1 class="text-xl font-semibold">Financiamento</h1>
+  @if (financingAccounts().length > 1) {
+    <select
+      class="field-input w-auto"
+      aria-label="Conta do financiamento"
+      (change)="select($any($event.target).value)"
+    >
+      @for (account of financingAccounts(); track account.id) {
+        <option [value]="account.id" [selected]="account.id === accountId()">
+          {{ account.nickname }}
+        </option>
+      }
+    </select>
+  }
+</div>
+
+@if (error(); as message) {
+  <p class="alert-error mt-4" role="alert">{{ message }}</p>
+} @else if (loaded() && financingAccounts().length === 0) {
+  <p class="alert-warning mt-4">
+    Crie a conta do financiamento em
+    <a class="link" routerLink="/accounts/new">Contas › Nova conta</a> (tipo Financiamento, do
+    casal) e volte aqui para cadastrar o contrato.
+  </p>
+} @else if (data(); as summary) {
+  @if (formError(); as message) {
+    <p class="alert-error mt-4" role="alert">{{ message }}</p>
+  }
+
+  @if (summary.contract === null && panel() !== 'contract') {
+    <div class="alert-warning mt-4">
+      Cadastre o contrato: valor financiado, taxa, prazo e o saldo devedor de quando você começa a
+      acompanhar no app.
+      <button class="btn-primary ml-2 w-auto" type="button" (click)="open('contract')">
+        Cadastrar contrato
+      </button>
+    </div>
+  }
+
+  @if (summary.contract; as contract) {
+    <p class="mt-1 text-sm text-slate-500">
+      {{ accountName(summary.accountId) }} · SAC · {{ formatRate(contract.annualRateBp) }}% a.a. ·
+      {{ contract.termMonths }} meses · financiado {{ contract.principalCents | money }} em
+      {{ contract.contractDate | date: 'dd/MM/yyyy' : 'UTC' }}
+    </p>
+
+    <section class="mt-4 grid gap-3 sm:grid-cols-3" aria-label="Resumo do financiamento">
+      <div class="card p-4">
+        <p class="text-sm text-slate-500">Saldo devedor</p>
+        <p class="mt-1 text-2xl font-semibold tabular-nums">{{ summary.balanceCents | money }}</p>
+      </div>
+      <div class="card p-4">
+        <p class="text-sm text-slate-500">Amortizado (no app)</p>
+        <p class="mt-1 text-xl font-semibold tabular-nums">{{ summary.amortizedCents | money }}</p>
+        <p class="text-xs text-slate-500">
+          juros pagos {{ summary.interestPaidCents | money }} · seguros e taxas
+          {{ summary.insuranceAndFeesPaidCents | money }}
+        </p>
+      </div>
+      <div class="card p-4">
+        <p class="text-sm text-slate-500">Faltam</p>
+        <p class="mt-1 text-xl font-semibold">{{ summary.remainingInstallments }} parcelas</p>
+        <p class="text-xs text-slate-500">
+          @if (summary.projectedEndDate) {
+            até {{ summary.projectedEndDate | date: 'MM/yyyy' : 'UTC' }} · juros previstos
+            {{ summary.projectedInterestCents | money }}
+          } @else {
+            nada a pagar
+          }
+        </p>
+      </div>
+    </section>
+
+    <div class="mt-4 flex flex-wrap gap-2">
+      <button class="btn-primary w-auto" type="button" (click)="open('installment')">
+        Lançar parcela
+      </button>
+      <button class="btn-secondary" type="button" (click)="open('prepayment')">
+        Amortização extra
+      </button>
+      <button class="btn-ghost" type="button" (click)="open('contract')">Editar contrato</button>
+    </div>
+  }
+
+  @if (panel() === 'contract') {
+    <form
+      class="card mt-4 grid gap-3 p-4 sm:grid-cols-2"
+      aria-label="Contrato"
+      (submit)="$event.preventDefault(); saveContract()"
+    >
+      <label class="block" for="contract-principal">
+        <span class="field-label">Valor financiado</span>
+        <app-money-input inputId="contract-principal" [(value)]="principalCents" />
+      </label>
+      <label class="block">
+        <span class="field-label">Data do contrato</span>
+        <input
+          id="contract-date"
+          class="field-input"
+          type="date"
+          [value]="contractDate()"
+          (input)="contractDate.set($any($event.target).value)"
+        />
+      </label>
+      <label class="block">
+        <span class="field-label">Taxa anual (%)</span>
+        <input
+          id="contract-rate"
+          class="field-input"
+          type="text"
+          inputmode="decimal"
+          [value]="rate()"
+          (input)="rate.set($any($event.target).value)"
+        />
+      </label>
+      <label class="block">
+        <span class="field-label">Prazo total (meses)</span>
+        <input
+          id="contract-term"
+          class="field-input"
+          type="number"
+          [value]="termMonths()"
+          (input)="termMonths.set(+$any($event.target).value || 0)"
+        />
+      </label>
+      <label class="block">
+        <span class="field-label">Primeira parcela acompanhada (nº)</span>
+        <input
+          id="contract-first-number"
+          class="field-input"
+          type="number"
+          [value]="firstNumber()"
+          (input)="firstNumber.set(+$any($event.target).value || 0)"
+        />
+      </label>
+      <label class="block">
+        <span class="field-label">Vencimento dela</span>
+        <input
+          id="contract-first-due"
+          class="field-input"
+          type="date"
+          [value]="firstDueDate()"
+          (input)="firstDueDate.set($any($event.target).value)"
+        />
+      </label>
+      <label class="block sm:col-span-2" for="contract-balance">
+        <span class="field-label">Saldo devedor antes dessa parcela (extrato da Caixa)</span>
+        <app-money-input inputId="contract-balance" [(value)]="initialBalanceCents" />
+      </label>
+      <div class="flex gap-2 sm:col-span-2">
+        <button class="btn-primary w-auto" type="submit" [disabled]="busy()">
+          Salvar contrato
+        </button>
+        <button class="btn-secondary" type="button" (click)="panel.set(null)">Cancelar</button>
+      </div>
+    </form>
+  }
+
+  @if (panel() === 'installment') {
+    <form
+      class="card mt-4 grid gap-3 p-4 sm:grid-cols-3"
+      aria-label="Parcela"
+      (submit)="$event.preventDefault(); saveInstallment()"
+    >
+      <p class="text-sm text-slate-500 sm:col-span-3">
+        {{
+          editingInstallmentId()
+            ? 'Corrigir a parcela.'
+            : 'Já vem com a projeção SAC: confira com o boleto e ajuste.'
+        }}
+      </p>
+      <label class="block">
+        <span class="field-label">Nº</span>
+        <input
+          id="installment-number"
+          class="field-input"
+          type="number"
+          [value]="number()"
+          (input)="number.set(+$any($event.target).value || 0)"
+        />
+      </label>
+      <label class="block">
+        <span class="field-label">Vencimento</span>
+        <input
+          id="installment-due"
+          class="field-input"
+          type="date"
+          [value]="dueDate()"
+          (input)="dueDate.set($any($event.target).value)"
+        />
+      </label>
+      <div class="block">
+        <span class="field-label">Total</span>
+        <p id="installment-total" class="py-2 font-semibold tabular-nums">
+          {{ installmentTotal() | money }}
+        </p>
+      </div>
+      <label class="block" for="installment-amortization">
+        <span class="field-label">Amortização</span>
+        <app-money-input inputId="installment-amortization" [(value)]="amortizationCents" />
+      </label>
+      <label class="block" for="installment-interest">
+        <span class="field-label">Juros</span>
+        <app-money-input inputId="installment-interest" [(value)]="interestCents" />
+      </label>
+      <label class="block" for="installment-insurance">
+        <span class="field-label">Seguros</span>
+        <app-money-input inputId="installment-insurance" [(value)]="insuranceCents" />
+      </label>
+      <label class="block" for="installment-fees">
+        <span class="field-label">Taxas</span>
+        <app-money-input inputId="installment-fees" [(value)]="feesCents" />
+      </label>
+      <label class="block">
+        <span class="field-label">Paga em (vazio = em aberto)</span>
+        <input
+          id="installment-paid"
+          class="field-input"
+          type="date"
+          [value]="paidOn()"
+          (input)="paidOn.set($any($event.target).value)"
+        />
+      </label>
+      <div class="block">
+        <span class="field-label">Pagamento (despesa)</span>
+        @if (candidates().length > 0) {
+          <select
+            id="installment-payment"
+            class="field-input"
+            (change)="pickPayment($any($event.target).value)"
+          >
+            <option value="" [selected]="!transactionId()">Sem ligar</option>
+            @for (candidate of candidates(); track candidate.transactionId) {
+              <option
+                [value]="candidate.transactionId"
+                [selected]="candidate.transactionId === transactionId()"
+              >
+                {{ candidate.transactionDate | date: 'dd/MM' : 'UTC' }} ·
+                {{ candidate.description }}
+              </option>
+            }
+          </select>
+        } @else {
+          <button class="btn-ghost" type="button" (click)="findPayment()">
+            {{ transactionId() ? 'Ligada · trocar' : 'Buscar a despesa' }}
+          </button>
+        }
+      </div>
+      <div class="flex gap-2 sm:col-span-3">
+        <button class="btn-primary w-auto" type="submit" [disabled]="busy()">Salvar parcela</button>
+        <button class="btn-secondary" type="button" (click)="panel.set(null)">Cancelar</button>
+      </div>
+    </form>
+  }
+
+  @if (panel() === 'prepayment') {
+    <form
+      class="card mt-4 grid gap-3 p-4 sm:grid-cols-2"
+      aria-label="Amortização extra"
+      (submit)="$event.preventDefault(); savePrepayment()"
+    >
+      <label class="block">
+        <span class="field-label">Data</span>
+        <input
+          id="prepayment-date"
+          class="field-input"
+          type="date"
+          [value]="prepaidOn()"
+          (input)="prepaidOn.set($any($event.target).value)"
+        />
+      </label>
+      <label class="block" for="prepayment-amount">
+        <span class="field-label">Valor</span>
+        <app-money-input inputId="prepayment-amount" [(value)]="prepaymentCents" />
+      </label>
+      <label class="block">
+        <span class="field-label">Modalidade</span>
+        <select
+          id="prepayment-mode"
+          class="field-input"
+          (change)="mode.set($any($event.target).value)"
+        >
+          <option [value]="Mode.REDUCE_TERM" [selected]="mode() === Mode.REDUCE_TERM">
+            Reduzir o prazo
+          </option>
+          <option [value]="Mode.REDUCE_INSTALLMENT" [selected]="mode() === Mode.REDUCE_INSTALLMENT">
+            Reduzir a parcela
+          </option>
+        </select>
+      </label>
+      <label class="block">
+        <span class="field-label">Sai da conta</span>
+        <select
+          id="prepayment-account"
+          class="field-input"
+          (change)="counterpartId.set($any($event.target).value)"
+        >
+          @for (option of checkingAccounts(); track option.id) {
+            <option [value]="option.id" [selected]="option.id === counterpartId()">
+              {{ option.nickname }}
+            </option>
+          }
+        </select>
+      </label>
+      <label class="block sm:col-span-2" for="prepayment-reported">
+        <span class="field-label">Saldo devedor informado pela Caixa depois (opcional)</span>
+        <app-money-input inputId="prepayment-reported" [(value)]="reportedCents" />
+      </label>
+      <p class="text-xs text-slate-500 sm:col-span-2">
+        O app lança a transferência da conta corrente para o financiamento. Não é despesa.
+      </p>
+      <div class="flex gap-2 sm:col-span-2">
+        <button class="btn-primary w-auto" type="submit" [disabled]="busy()">Salvar</button>
+        <button class="btn-secondary" type="button" (click)="panel.set(null)">Cancelar</button>
+      </div>
+    </form>
+  }
+
+  @if (summary.contract) {
+    <section class="mt-6" aria-labelledby="installments-title">
+      <h2 id="installments-title" class="mb-2 text-sm font-semibold text-slate-500">Parcelas</h2>
+      <ul class="card divide-y divide-slate-200 dark:divide-slate-800">
+        @for (installment of summary.installments; track installment.id) {
+          <li class="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+            <div class="min-w-0">
+              <p class="font-medium">
+                Parcela {{ installment.number }} · vence
+                {{ installment.dueDate | date: 'dd/MM/yyyy' : 'UTC' }}
+              </p>
+              <p class="text-sm text-slate-500">
+                amortização {{ installment.amortizationCents | money }} · juros
+                {{ installment.interestCents | money }} · seguros e taxas
+                {{ installment.insuranceCents + installment.feesCents | money }}
+              </p>
+            </div>
+            <div class="flex shrink-0 items-center gap-3">
+              <div class="text-right">
+                <p class="tabular-nums">{{ installment.totalCents | money }}</p>
+                @if (installment.paidOn) {
+                  <span class="status-ok rounded-full px-2 py-0.5 text-xs font-medium">
+                    paga {{ installment.paidOn | date: 'dd/MM' : 'UTC' }}
+                    {{ installment.transactionId ? '· ligada' : '' }}
+                  </span>
+                } @else {
+                  <span class="badge-muted rounded-full px-2 py-0.5 text-xs font-medium"
+                    >em aberto</span
+                  >
+                }
+              </div>
+              <button class="link text-sm" type="button" (click)="editInstallment(installment)">
+                Editar
+              </button>
+              <button
+                class="link text-sm"
+                type="button"
+                [disabled]="busy()"
+                (click)="deleteInstallment(installment)"
+              >
+                Excluir
+              </button>
+            </div>
+          </li>
+        } @empty {
+          <li class="px-4 py-3 text-sm text-slate-500">
+            Nenhuma parcela lançada. Use "Lançar parcela" com o boleto do mês.
+          </li>
+        }
+      </ul>
+    </section>
+
+    @if (summary.prepayments.length > 0) {
+      <section class="mt-6" aria-labelledby="prepayments-title">
+        <h2 id="prepayments-title" class="mb-2 text-sm font-semibold text-slate-500">
+          Amortizações extras
+        </h2>
+        <ul class="card divide-y divide-slate-200 dark:divide-slate-800">
+          @for (prepayment of summary.prepayments; track prepayment.id) {
+            <li class="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+              <div class="min-w-0">
+                <p class="font-medium">
+                  {{ prepayment.prepaidOn | date: 'dd/MM/yyyy' : 'UTC' }} ·
+                  {{ modeLabels[prepayment.mode] }}
+                </p>
+                <p class="text-sm text-slate-500">
+                  de {{ accountName(prepayment.counterpartAccountId) }} · saldo calculado
+                  {{ prepayment.computedBalanceCents | money }}
+                  @if (prepayment.reportedBalanceCents !== null) {
+                    · informado {{ prepayment.reportedBalanceCents | money }}
+                    @if (prepayment.reportedBalanceCents !== prepayment.computedBalanceCents) {
+                      <strong class="amount-negative">
+                        · diferença
+                        {{
+                          prepayment.reportedBalanceCents - prepayment.computedBalanceCents | money
+                        }}
+                      </strong>
+                    }
+                  }
+                </p>
+              </div>
+              <div class="flex shrink-0 items-center gap-3">
+                <p class="tabular-nums">{{ prepayment.amountCents | money }}</p>
+                <button
+                  class="link text-sm"
+                  type="button"
+                  [disabled]="busy()"
+                  (click)="archivePrepayment(prepayment)"
+                >
+                  Excluir
+                </button>
+              </div>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+
+    @if (summary.projection.length > 0) {
+      <section class="mt-6" aria-labelledby="projection-title">
+        <h2 id="projection-title" class="mb-2 text-sm font-semibold text-slate-500">
+          Projeção SAC (próximas parcelas)
+        </h2>
+        <div class="card overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead class="text-left text-slate-500">
+              <tr>
+                <th class="px-4 py-2 font-medium">Nº</th>
+                <th class="px-4 py-2 font-medium">Vencimento</th>
+                <th class="px-4 py-2 text-right font-medium">Amortização</th>
+                <th class="px-4 py-2 text-right font-medium">Juros</th>
+                <th class="px-4 py-2 text-right font-medium">Total</th>
+                <th class="px-4 py-2 text-right font-medium">Saldo depois</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
+              @for (row of summary.projection; track row.number) {
+                <tr>
+                  <td class="px-4 py-2">{{ row.number }}</td>
+                  <td class="px-4 py-2">{{ row.dueDate | date: 'dd/MM/yyyy' : 'UTC' }}</td>
+                  <td class="px-4 py-2 text-right tabular-nums">
+                    {{ row.amortizationCents | money }}
+                  </td>
+                  <td class="px-4 py-2 text-right tabular-nums">{{ row.interestCents | money }}</td>
+                  <td class="px-4 py-2 text-right tabular-nums">{{ row.totalCents | money }}</td>
+                  <td class="px-4 py-2 text-right tabular-nums">
+                    {{ row.balanceAfterCents | money }}
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-2 text-xs text-slate-500">
+          Calculada a cada abertura: amortização constante, juros sobre o saldo pela taxa mensal
+          equivalente, seguros e taxas da última parcela. O boleto da Caixa é o que vale.
+        </p>
+      </section>
+    }
+  }
+} @else if (!loaded()) {
+  <p class="mt-6 text-sm text-slate-500">Carregando…</p>
+}

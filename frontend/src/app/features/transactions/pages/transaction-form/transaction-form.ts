@@ -146,6 +146,7 @@ export class TransactionForm {
           account.id === currentId ||
           (account.isActive() &&
             account.type !== AccountType.INVESTMENT &&
+            account.type !== AccountType.FINANCING &&
             (account.ownerId === null || account.ownerId === me)),
       );
   });

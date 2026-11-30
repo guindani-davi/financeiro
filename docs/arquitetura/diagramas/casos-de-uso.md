@@ -556,9 +556,9 @@ Ficam como estavam: G1, G3 a G7, G15 a G19, G21 a G27, G29 a G34.
 | G30 | **Aporte e resgate não são receita nem despesa.** IR e IOF do resgate aparecem nos investimentos (pagos no período), não no orçamento |
 | G31 | **Reserva = soma das partes das contas vinculadas**, cada uma integral, por valor ou por percentual, com **vigência**. Mudar um vínculo encerra o atual e abre outro; o histórico não muda |
 | G32 | **Sobra da mesada destinada** (UC-37) é um aporte real ligado a uma reserva; o valor sai do acumulado da mesada de quem destinou |
-| G33 | **Saldo devedor do financiamento** = saldo inicial − amortizações das parcelas pagas − amortizações extras |
+| G33 | **Saldo devedor do financiamento** = saldo inicial (de quando o acompanhamento começa) − amortizações das parcelas pagas − amortizações extras |
 | G34 | **A parcela do financiamento é despesa** (Moradia › Parcela do apartamento, como hoje). A **amortização extra** é transferência para a conta do financiamento, não despesa |
-| G35 | **Patrimônio** = saldos das contas correntes, de benefício e de investimento − o que se deve nos cartões (o saldo do cartão: faturas fechadas e a atual, e as parcelas futuras, porque a compra já foi feita) − saldo devedor do financiamento (PR 8) |
+| G35 | **Patrimônio** = saldos das contas correntes, de benefício e de investimento − o que se deve nos cartões (o saldo do cartão: faturas fechadas e a atual, e as parcelas futuras, porque a compra já foi feita) − saldo devedor do financiamento (G33) |
 
 ### UC-50 Registrar aporte ou resgate
 
@@ -594,6 +594,33 @@ Ficam como estavam: G1, G3 a G7, G15 a G19, G21 a G27, G29 a G34.
 - Trocar a parte = encerrar o atual e vincular de novo a partir da mesma data.
 - No mesmo dia, uma caixinha não passa de 100% somando as reservas, e a vinculada inteira não se divide com outra; a mesma caixinha não se repete na mesma reserva em períodos que se sobrepõem.
 - Hoje: Reserva de emergência = caixinha comum do Davi (inteira); depois, + Reserva Itaú da Josy.
+
+### UC-37 Destinar sobra da mesada a reserva
+
+- Em Planejamento › Mesada, na **própria** mesada com acumulado positivo: **Destinar a uma reserva**. Escolhe **um aporte real** (UC-50) dos últimos 60 dias numa caixinha vinculada a uma reserva na data do aporte, a reserva e o valor: no máximo o acumulado e o que ainda resta do aporte (somando as destinações dos dois).
+- O acumulado da mesada passa a ser: soma das sobras − destinações (G32). A destinação conta no mês em que foi feita (coluna "Destinado" no histórico).
+- **Desfazer** devolve o valor ao acumulado. Excluir o aporte (UC-50) desfaz também as destinações dele.
+- Cada um destina só a própria sobra e vê só as próprias destinações (P2); o outro vê o acumulado menor e o aporte na reserva.
+
+### UC-55 Gerenciar financiamento
+
+- **Contrato** (Patrimônio › **Financiamento**, numa conta do tipo `financing`, do casal): valor financiado, data, sistema (SAC), taxa anual, prazo total em meses e, porque o acompanhamento começa no meio do contrato, o **saldo devedor antes da primeira parcela acompanhada**, o número e o vencimento dela.
+- Tela **Financiamento**: saldo devedor atual (G33), total amortizado no app, juros e seguros/taxas pagos, parcelas que faltam, fim previsto, juros previstos e a **projeção SAC** das próximas 12 parcelas. A projeção é calculada a cada abertura, não gravada:
+  - parte do saldo depois de todas as parcelas lançadas e das amortizações extras;
+  - amortização constante = a maior entre a da última parcela lançada e saldo ÷ parcelas restantes (a extra que reduz o prazo encurta a projeção); se a amortização extra mais recente reduz a parcela, ou se ainda não há parcela, saldo ÷ parcelas restantes pelo prazo;
+  - juros sobre o saldo pela taxa mensal equivalente ((1 + anual)^(1/12) − 1); seguros e taxas repetem a última parcela.
+- O saldo da conta do financiamento em Contas é o saldo devedor, negativo, e entra no patrimônio (G35).
+- A conta do financiamento não recebe lançamento nem transferência comum: tudo passa pela tela do financiamento.
+
+### UC-56 Registrar parcela ou amortização extra
+
+- **Parcela** (do boleto da Caixa): número (da primeira acompanhada até o prazo), vencimento e a decomposição (amortização, juros, seguros, taxas); o total é a soma das partes.
+  - **Lançar parcela** já vem com a próxima da projeção SAC, para só conferir com o boleto.
+  - **Paga em**: a data do pagamento (vazio = em aberto). Só a parcela paga reduz o saldo devedor.
+  - **Ligar ao pagamento**: "Buscar a despesa" sugere as despesas ativas de mesmo valor até 15 dias do vencimento (a Moradia › Parcela do apartamento da conta da casa, fase 3). Excluir a despesa ligada volta a parcela para em aberto.
+  - Corrigir e excluir a parcela, auditados.
+- **Amortização extra**: data, valor, modalidade (reduzir o prazo ou a parcela), a conta corrente de onde sai e, opcional, o saldo devedor informado pela Caixa depois. O app lança a transferência da conta corrente para a conta do financiamento (G34); excluir a amortização arquiva a transferência. Pode vir da reserva Amortização do financiamento (o resgate da caixinha, UC-50, e depois esta amortização).
+- **Divergência**: em cada amortização extra com saldo informado, a tela mostra o saldo calculado no dia (G33) e a diferença, para conferir.
 
 ### UC-37 Destinar sobra da mesada a reserva
 

@@ -28,7 +28,7 @@ Na reserva, **Vincular caixinha**:
 
 - **Reservas**: saldo de cada uma, % do alvo, barra de progresso e a projeção ("no ritmo dos últimos 6 meses, o alvo chega em N meses").
 - Na reserva: as caixinhas vinculadas (vigentes e encerradas) e o saldo mês a mês.
-- **Início**: as reservas com saldo e % do alvo, e o **patrimônio** (contas, benefício e caixinhas, menos o que se deve nos cartões).
+- **Início**: as reservas com saldo e % do alvo, e o **patrimônio** (contas, benefício e caixinhas, menos o que se deve nos cartões e no financiamento).
 
 ## Destinar a sobra da mesada
 

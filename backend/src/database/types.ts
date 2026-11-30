@@ -779,6 +779,232 @@ export type Database = {
           },
         ];
       };
+      financing_contracts: {
+        Row: {
+          account_id: string;
+          annual_rate_bp: number;
+          contract_date: string;
+          created_at: string;
+          created_by: string;
+          first_due_date: string;
+          first_installment_number: number;
+          id: string;
+          initial_balance_cents: number;
+          principal_cents: number;
+          system: Database['public']['Enums']['financing_system'];
+          term_months: number;
+          updated_at: string;
+          updated_by: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          account_id: string;
+          annual_rate_bp: number;
+          contract_date: string;
+          created_at: string;
+          created_by: string;
+          first_due_date: string;
+          first_installment_number?: number;
+          id: string;
+          initial_balance_cents: number;
+          principal_cents: number;
+          system?: Database['public']['Enums']['financing_system'];
+          term_months: number;
+          updated_at: string;
+          updated_by: string;
+        };
+        Update: {
+          account_id?: string;
+          annual_rate_bp?: number;
+          contract_date?: string;
+          created_at?: string;
+          created_by?: string;
+          first_due_date?: string;
+          first_installment_number?: number;
+          id?: string;
+          initial_balance_cents?: number;
+          principal_cents?: number;
+          system?: Database['public']['Enums']['financing_system'];
+          term_months?: number;
+          updated_at?: string;
+          updated_by?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'financing_contracts_account_id_fkey';
+            columns: ['account_id'];
+            isOneToOne: true;
+            referencedRelation: 'accounts';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'financing_contracts_created_by_fkey';
+            columns: ['created_by'];
+            isOneToOne: false;
+            referencedRelation: 'users';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'financing_contracts_updated_by_fkey';
+            columns: ['updated_by'];
+            isOneToOne: false;
+            referencedRelation: 'users';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      financing_installments: {
+        Row: {
+          amortization_cents: number;
+          contract_id: string;
+          created_at: string;
+          created_by: string;
+          due_date: string;
+          fees_cents: number;
+          id: string;
+          insurance_cents: number;
+          interest_cents: number;
+          number: number;
+          paid_on: string | null;
+          total_cents: number;
+          transaction_id: string | null;
+          updated_at: string;
+          updated_by: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amortization_cents: number;
+          contract_id: string;
+          created_at: string;
+          created_by: string;
+          due_date: string;
+          fees_cents: number;
+          id: string;
+          insurance_cents: number;
+          interest_cents: number;
+          number: number;
+          paid_on?: string | null;
+          total_cents: number;
+          transaction_id?: string | null;
+          updated_at: string;
+          updated_by: string;
+        };
+        Update: {
+          amortization_cents?: number;
+          contract_id?: string;
+          created_at?: string;
+          created_by?: string;
+          due_date?: string;
+          fees_cents?: number;
+          id?: string;
+          insurance_cents?: number;
+          interest_cents?: number;
+          number?: number;
+          paid_on?: string | null;
+          total_cents?: number;
+          transaction_id?: string | null;
+          updated_at?: string;
+          updated_by?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'financing_installments_contract_id_fkey';
+            columns: ['contract_id'];
+            isOneToOne: false;
+            referencedRelation: 'financing_contracts';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'financing_installments_created_by_fkey';
+            columns: ['created_by'];
+            isOneToOne: false;
+            referencedRelation: 'users';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'financing_installments_transaction_id_fkey';
+            columns: ['transaction_id'];
+            isOneToOne: false;
+            referencedRelation: 'transactions';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'financing_installments_updated_by_fkey';
+            columns: ['updated_by'];
+            isOneToOne: false;
+            referencedRelation: 'users';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      financing_prepayments: {
+        Row: {
+          amount_cents: number;
+          archived_at: string | null;
+          contract_id: string;
+          created_at: string;
+          created_by: string;
+          id: string;
+          mode: Database['public']['Enums']['financing_prepayment_mode'];
+          prepaid_on: string;
+          reported_balance_cents: number | null;
+          transfer_id: string | null;
+          updated_at: string;
+          updated_by: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_cents: number;
+          archived_at?: string | null;
+          contract_id: string;
+          created_at: string;
+          created_by: string;
+          id: string;
+          mode: Database['public']['Enums']['financing_prepayment_mode'];
+          prepaid_on: string;
+          reported_balance_cents?: number | null;
+          transfer_id?: string | null;
+          updated_at: string;
+          updated_by: string;
+        };
+        Update: {
+          amount_cents?: number;
+          archived_at?: string | null;
+          contract_id?: string;
+          created_at?: string;
+          created_by?: string;
+          id?: string;
+          mode?: Database['public']['Enums']['financing_prepayment_mode'];
+          prepaid_on?: string;
+          reported_balance_cents?: number | null;
+          transfer_id?: string | null;
+          updated_at?: string;
+          updated_by?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'financing_prepayments_contract_id_fkey';
+            columns: ['contract_id'];
+            isOneToOne: false;
+            referencedRelation: 'financing_contracts';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'financing_prepayments_created_by_fkey';
+            columns: ['created_by'];
+            isOneToOne: false;
+            referencedRelation: 'users';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'financing_prepayments_updated_by_fkey';
+            columns: ['updated_by'];
+            isOneToOne: false;
+            referencedRelation: 'users';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       institutions: {
         Row: {
           archived_at: string | null;
@@ -1979,6 +2205,10 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      archive_financing_prepayment: {
+        Args: { p_at: string; p_by: string; p_id: string };
+        Returns: undefined;
+      };
       archive_investment_movement: {
         Args: { p_at: string; p_by: string; p_id: string };
         Returns: undefined;
@@ -1986,6 +2216,10 @@ export type Database = {
       complete_password_reset: {
         Args: { p_hashed_password: string; p_now: string; p_token_id: string; p_user_id: string };
         Returns: undefined;
+      };
+      create_financing_prepayment: {
+        Args: { p_incoming: Json; p_outgoing: Json; p_prepayment: Json };
+        Returns: string;
       };
       create_investment_movement: {
         Args: { p_incoming?: Json; p_movement: Json; p_outgoing?: Json };
@@ -2000,6 +2234,7 @@ export type Database = {
         Args: { p_audit: Json; p_from_month: string; p_to_month: string };
         Returns: number;
       };
+      financing_balance_at: { Args: { p_contract_id: string; p_date: string }; Returns: number };
       find_occurrence_suggestions: {
         Args: { p_viewer_id: string };
         Returns: {
@@ -2152,6 +2387,8 @@ export type Database = {
       category_kind: 'expense' | 'income';
       commitment_amount_type: 'fixed' | 'estimated' | 'monthly_input';
       commitment_recurrence: 'monthly';
+      financing_prepayment_mode: 'reduce_term' | 'reduce_installment';
+      financing_system: 'sac';
       investment_movement_kind: 'deposit' | 'withdrawal' | 'adjustment';
       notification_type:
         | 'commitment_due_soon'
@@ -2290,6 +2527,8 @@ export const Constants = {
       category_kind: ['expense', 'income'],
       commitment_amount_type: ['fixed', 'estimated', 'monthly_input'],
       commitment_recurrence: ['monthly'],
+      financing_prepayment_mode: ['reduce_term', 'reduce_installment'],
+      financing_system: ['sac'],
       investment_movement_kind: ['deposit', 'withdrawal', 'adjustment'],
       notification_type: [
         'commitment_due_soon',

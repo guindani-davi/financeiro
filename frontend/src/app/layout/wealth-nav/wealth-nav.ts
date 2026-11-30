@@ -26,5 +26,6 @@ export class WealthNav {
   protected readonly items = [
     { path: '/wealth/investments', label: 'Investimentos' },
     { path: '/wealth/reserves', label: 'Reservas' },
+    { path: '/wealth/financing', label: 'Financiamento' },
   ];
 }
