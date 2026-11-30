@@ -233,11 +233,19 @@ export class TransactionsService extends ITransactionsService {
     return record;
   }
 
-  /** Transferências têm as duas pontas e rota própria (PR 5). */
+  /** Transferências têm as duas pontas e rota própria (PR 5); aporte e resgate, Investimentos. */
   private assertNotTransfer(record: TransactionRecord): void {
     if (record.transaction.type === TransactionType.TRANSFER) {
       throw new ValidationFailedException([
         'type: transferências são editadas e excluídas pela rota de transferências',
+      ]);
+    }
+    if (
+      record.transaction.type === TransactionType.INVESTMENT_DEPOSIT ||
+      record.transaction.type === TransactionType.INVESTMENT_WITHDRAWAL
+    ) {
+      throw new ValidationFailedException([
+        'type: aporte e resgate são corrigidos e excluídos em Patrimônio › Investimentos',
       ]);
     }
   }
@@ -253,6 +261,11 @@ export class TransactionsService extends ITransactionsService {
     const movesToAccount = current?.transaction.accountId !== account.id;
     if (movesToAccount && !account.isActive()) {
       throw new AccountArchivedException();
+    }
+    if (account.type === AccountType.INVESTMENT) {
+      throw new ValidationFailedException([
+        'accountId: a caixinha é lançada em Patrimônio › Investimentos (aporte, resgate ou retrato)',
+      ]);
     }
     this.writePolicy.assertCanWrite(account.ownerId, body.type, context.userId);
     if (body.transactionDate < account.openingBalanceDate) {

@@ -1,7 +1,7 @@
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormField, FormRoot } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
-import { DomainExceptionCode, type Transfer } from '@financeiro/shared';
+import { AccountType, DomainExceptionCode, type Transfer } from '@financeiro/shared';
 import { ApiError, errorMessageOf } from '../../../../core/http/api-error';
 import { FieldError } from '../../../../ui/field-error/field-error';
 import { MoneyInput } from '../../../../ui/money-input/money-input';
@@ -51,7 +51,13 @@ export class TransferForm {
   protected readonly accountOptions = computed(() => {
     const original = this.original();
     const used = new Set([original?.fromAccountId, original?.toAccountId]);
-    return this.store.accounts().filter((account) => account.isActive() || used.has(account.id));
+    // A caixinha tem aporte e resgate em Patrimônio › Investimentos.
+    return this.store
+      .accounts()
+      .filter(
+        (account) =>
+          (account.isActive() && account.type !== AccountType.INVESTMENT) || used.has(account.id),
+      );
   });
 
   public constructor() {

@@ -277,7 +277,7 @@ Exemplos de receita: salários (estimado), venda de VA (fixo), aulas (fixo, mas 
 
 - Contas `investment`: **uma por caixinha** (decisão de 2026-11-29). Hoje, no Nubank do Davi, a **Turbo** (dinheiro da fatura do mês) e a **comum** (reserva de emergência); depois, a Reserva Itaú da Josy, quando ela quiser. Tudo manual.
 - Movimentos manuais: **aporte**, **resgate** (com valor bruto, **IR**, **IOF** e líquido, copiados do app do banco) e **ajuste**. Aporte e resgate são lançados como transferência entre a conta corrente e a caixinha.
-- **Retrato de saldo**: o usuário registra a data e o valor que o app do banco mostra. O saldo da conta é o último retrato.
+- **Retrato de saldo**: o usuário registra a data e o valor que o app do banco mostra. O saldo da conta é o último retrato mais os movimentos lançados depois dele. Guia de uso: [investimentos](guias/investimentos.md).
 - **Rendimento do período** = saldo final − saldo inicial − aportes + resgates brutos. Bate com o banco, porque usa só valores informados a partir dele.
 - **Estimativa de referência** (opcional): cálculo teórico (ex.: 120% do CDI até R$ 10 mil, conforme regra da Caixinha Turbo) para comparar com o real. É exibida como estimativa e nunca substitui o retrato.
 - Telas: saldo atual, evolução, aportes x resgates, rendimento por mês, IR/IOF pagos.

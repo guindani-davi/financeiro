@@ -746,6 +746,139 @@ export type Database = {
           },
         ];
       };
+      investment_movements: {
+        Row: {
+          account_id: string;
+          archived_at: string | null;
+          created_at: string;
+          created_by: string;
+          description: string | null;
+          gross_cents: number;
+          id: string;
+          income_tax_cents: number;
+          iof_cents: number;
+          kind: Database['public']['Enums']['investment_movement_kind'];
+          movement_date: string;
+          net_cents: number | null;
+          transfer_id: string | null;
+          updated_at: string;
+          updated_by: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          account_id: string;
+          archived_at?: string | null;
+          created_at: string;
+          created_by: string;
+          description?: string | null;
+          gross_cents: number;
+          id: string;
+          income_tax_cents?: number;
+          iof_cents?: number;
+          kind: Database['public']['Enums']['investment_movement_kind'];
+          movement_date: string;
+          net_cents?: never;
+          transfer_id?: string | null;
+          updated_at: string;
+          updated_by: string;
+        };
+        Update: {
+          account_id?: string;
+          archived_at?: string | null;
+          created_at?: string;
+          created_by?: string;
+          description?: string | null;
+          gross_cents?: number;
+          id?: string;
+          income_tax_cents?: number;
+          iof_cents?: number;
+          kind?: Database['public']['Enums']['investment_movement_kind'];
+          movement_date?: string;
+          net_cents?: never;
+          transfer_id?: string | null;
+          updated_at?: string;
+          updated_by?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'investment_movements_account_id_fkey';
+            columns: ['account_id'];
+            isOneToOne: false;
+            referencedRelation: 'accounts';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'investment_movements_created_by_fkey';
+            columns: ['created_by'];
+            isOneToOne: false;
+            referencedRelation: 'users';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'investment_movements_updated_by_fkey';
+            columns: ['updated_by'];
+            isOneToOne: false;
+            referencedRelation: 'users';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      investment_snapshots: {
+        Row: {
+          account_id: string;
+          balance_cents: number;
+          created_at: string;
+          created_by: string;
+          id: string;
+          snapshot_date: string;
+          updated_at: string;
+          updated_by: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          account_id: string;
+          balance_cents: number;
+          created_at: string;
+          created_by: string;
+          id: string;
+          snapshot_date: string;
+          updated_at: string;
+          updated_by: string;
+        };
+        Update: {
+          account_id?: string;
+          balance_cents?: number;
+          created_at?: string;
+          created_by?: string;
+          id?: string;
+          snapshot_date?: string;
+          updated_at?: string;
+          updated_by?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'investment_snapshots_account_id_fkey';
+            columns: ['account_id'];
+            isOneToOne: false;
+            referencedRelation: 'accounts';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'investment_snapshots_created_by_fkey';
+            columns: ['created_by'];
+            isOneToOne: false;
+            referencedRelation: 'users';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'investment_snapshots_updated_by_fkey';
+            columns: ['updated_by'];
+            isOneToOne: false;
+            referencedRelation: 'users';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       login_attempts: {
         Row: {
           attempted_at: string;
@@ -1637,9 +1770,17 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      archive_investment_movement: {
+        Args: { p_at: string; p_by: string; p_id: string };
+        Returns: undefined;
+      };
       complete_password_reset: {
         Args: { p_hashed_password: string; p_now: string; p_token_id: string; p_user_id: string };
         Returns: undefined;
+      };
+      create_investment_movement: {
+        Args: { p_incoming?: Json; p_movement: Json; p_outgoing?: Json };
+        Returns: string;
       };
       create_transaction_with_items: {
         Args: { p_items: Json; p_transaction: Json };
@@ -1695,6 +1836,21 @@ export type Database = {
           reference_month: string;
         }[];
       };
+      get_investment_months: {
+        Args: { p_from: string; p_to: string };
+        Returns: {
+          account_id: string;
+          adjustments_cents: number;
+          deposits_cents: number;
+          end_cents: number;
+          end_snapshot_date: string;
+          income_tax_cents: number;
+          iof_cents: number;
+          reference_month: string;
+          start_cents: number;
+          withdrawals_cents: number;
+        }[];
+      };
       get_month_totals: {
         Args: { p_reference_month: string };
         Returns: {
@@ -1737,6 +1893,7 @@ export type Database = {
           written_off_amount_cents: number;
         }[];
       };
+      investment_balance_at: { Args: { p_account_id: string; p_date: string }; Returns: number };
       list_transactions: {
         Args: { p_filters: Json; p_limit: number; p_page: number; p_viewer_id: string };
         Returns: Json;
@@ -1771,6 +1928,7 @@ export type Database = {
       category_kind: 'expense' | 'income';
       commitment_amount_type: 'fixed' | 'estimated' | 'monthly_input';
       commitment_recurrence: 'monthly';
+      investment_movement_kind: 'deposit' | 'withdrawal' | 'adjustment';
       notification_type:
         | 'commitment_due_soon'
         | 'commitment_overdue'
@@ -1907,6 +2065,7 @@ export const Constants = {
       category_kind: ['expense', 'income'],
       commitment_amount_type: ['fixed', 'estimated', 'monthly_input'],
       commitment_recurrence: ['monthly'],
+      investment_movement_kind: ['deposit', 'withdrawal', 'adjustment'],
       notification_type: [
         'commitment_due_soon',
         'commitment_overdue',

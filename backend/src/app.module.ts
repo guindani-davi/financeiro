@@ -21,6 +21,7 @@ import { EmailModule } from './email/email.module.js';
 import { HealthModule } from './health/health.module.js';
 import { IdsModule } from './ids/ids.module.js';
 import { InstitutionsModule } from './institutions/institutions.module.js';
+import { InvestmentsModule } from './investments/investments.module.js';
 import { NotificationsModule } from './notifications/notifications.module.js';
 import { PeopleModule } from './people/people.module.js';
 import { ReceivablesModule } from './receivables/receivables.module.js';
@@ -54,6 +55,7 @@ import { UsersModule } from './users/users.module.js';
     CategoriesModule,
     TransactionsModule,
     TransfersModule,
+    InvestmentsModule,
     AttachmentsModule,
     DashboardModule,
     CardsModule,

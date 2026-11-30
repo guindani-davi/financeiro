@@ -123,6 +123,7 @@ export class Shell {
     },
     { path: '/accounts', label: 'Contas', shortLabel: 'Contas', exact: false },
     { path: '/planning', label: 'Planejamento', shortLabel: 'Plano', exact: false },
+    { path: '/wealth', label: 'Patrimônio', shortLabel: 'Patrim.', exact: false },
     {
       path: '/settings',
       label: 'Configurações',

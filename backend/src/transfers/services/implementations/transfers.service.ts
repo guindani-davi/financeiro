@@ -1,10 +1,16 @@
-import type { CreateTransferBody, Transfer, UpdateTransferBody } from '@financeiro/shared';
+import {
+  AccountType,
+  type CreateTransferBody,
+  type Transfer,
+  type UpdateTransferBody,
+} from '@financeiro/shared';
 import { Injectable } from '@nestjs/common';
 import { AccountArchivedException } from '../../../accounts/exceptions/account-archived/account-archived.exception.js';
 import { IAccountsService } from '../../../accounts/services/i.accounts.service.js';
 import type { RequestContext } from '../../../auth/models/request-context.js';
 import { ConcurrentModificationException } from '../../../common/exceptions/domain/implementations/concurrent-modification/concurrent-modification.exception.js';
 import { EntityNotFoundException } from '../../../common/exceptions/domain/implementations/entity-not-found/entity-not-found.exception.js';
+import { ValidationFailedException } from '../../../common/exceptions/domain/implementations/validation-failed/validation-failed.exception.js';
 import { IIdGenerator } from '../../../ids/i.id-generator.js';
 import { TransactionBeforeOpeningBalanceException } from '../../../transactions/exceptions/transaction-before-opening-balance/transaction-before-opening-balance.exception.js';
 import { TransferSameAccountException } from '../../exceptions/transfer-same-account/transfer-same-account.exception.js';
@@ -94,6 +100,11 @@ export class TransfersService extends ITransfersService {
     const alreadyUsed = new Set([current?.fromAccountId, current?.toAccountId]);
     for (const accountId of [body.fromAccountId, body.toAccountId]) {
       const account = await this.accountsService.getById(accountId);
+      if (account.type === AccountType.INVESTMENT) {
+        throw new ValidationFailedException([
+          'accountId: aporte e resgate da caixinha são lançados em Patrimônio › Investimentos',
+        ]);
+      }
       if (!account.isActive() && !alreadyUsed.has(account.id)) {
         throw new AccountArchivedException();
       }

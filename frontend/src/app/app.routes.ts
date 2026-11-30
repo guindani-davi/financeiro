@@ -30,6 +30,12 @@ export const routes: Routes = [
         loadChildren: () =>
           import('./features/planning/planning.routes').then((m) => m.PLANNING_ROUTES),
       },
+      { path: 'wealth', pathMatch: 'full', redirectTo: 'wealth/investments' },
+      {
+        path: 'wealth/investments',
+        loadChildren: () =>
+          import('./features/investments/investments.routes').then((m) => m.INVESTMENTS_ROUTES),
+      },
       {
         path: 'notifications',
         title: 'Avisos · Financeiro',

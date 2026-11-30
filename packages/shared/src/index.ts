@@ -93,6 +93,19 @@ export type {
 export { CardBillStatus } from './cards/models/card-summary.model.js';
 export type { CardBill, CardSummary, InstallmentPlan } from './cards/models/card-summary.model.js';
 export { addMonthsToDate, cardBillDates, cardBillMonth } from './cards/card-cycle.js';
+export { InvestmentMovementKind } from './investments/models/investment.model.js';
+export type {
+  InvestmentAccountDetail,
+  InvestmentBalance,
+  InvestmentMonth,
+  InvestmentMovement,
+  InvestmentSnapshot,
+  InvestmentsOverview,
+} from './investments/models/investment.model.js';
+export type {
+  CreateInvestmentMovementBody,
+  SaveInvestmentSnapshotBody,
+} from './investments/dtos/investment.dto.js';
 
 export {
   COMMITMENT_MAX_REMINDER_DAYS,

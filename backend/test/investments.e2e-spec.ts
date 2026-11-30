@@ -1,0 +1,216 @@
+import { randomUUID } from 'node:crypto';
+import {
+  AccountType,
+  CLIENT_HEADER_NAME,
+  CLIENT_HEADER_VALUE,
+  type InvestmentAccountDetail,
+  InvestmentMovementKind,
+  type InvestmentsOverview,
+  type Transaction,
+  TransactionType,
+} from '@financeiro/shared';
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import { Test } from '@nestjs/testing';
+import request from 'supertest';
+import { AppModule } from '../src/app.module.js';
+import { configureApp } from '../src/configure-app.js';
+import { IUsersService } from '../src/users/services/i.users.service.js';
+
+const PASSWORD = 'senha-de-teste-bem-longa';
+const NUBANK = '019ab000-0000-7000-8000-000000000001';
+
+function randomTestIp(): string {
+  const octet = () => Math.floor(Math.random() * 254) + 1;
+  return `10.${octet()}.${octet()}.${octet()}`;
+}
+
+/** Primeiro dia do mês `delta` meses a partir do atual (UTC basta para o teste). */
+function monthStart(delta: number): string {
+  const now = new Date();
+  const date = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + delta, 1));
+  return date.toISOString().slice(0, 10);
+}
+
+describe('Investimentos manuais (e2e)', () => {
+  let app: NestExpressApplication;
+  const suffix = randomUUID().slice(0, 8);
+  let token: string;
+  let checking: string;
+  let box: string;
+
+  const as = (method: 'get' | 'post' | 'delete', path: string) =>
+    request(app.getHttpServer())[method](`/api${path}`).set('Authorization', `Bearer ${token}`);
+
+  const balanceOf = async (accountId: string): Promise<number> =>
+    (await as('get', `/accounts/${accountId}`)).body.data.balanceCents;
+
+  const detail = async (): Promise<InvestmentAccountDetail> =>
+    (await as('get', `/investments/${box}`)).body.data;
+
+  // Dois meses atrás: abre as contas; mês passado: aporte, resgate e retrato.
+  const opening = monthStart(-2);
+  const lastMonth = monthStart(-1);
+  const day = (n: number) => `${lastMonth.slice(0, 8)}${String(n).padStart(2, '0')}`;
+
+  beforeAll(async () => {
+    const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    app = moduleRef.createNestApplication<NestExpressApplication>({ logger: false });
+    configureApp(app);
+    await app.init();
+
+    const email = `e2e-investments-${randomUUID()}@example.com`;
+    const user = await app
+      .get(IUsersService)
+      .create({ name: `E2E investimentos ${suffix}`, email, password: PASSWORD }, null);
+    const login = await request(app.getHttpServer())
+      .post('/api/auth/login')
+      .set(CLIENT_HEADER_NAME, CLIENT_HEADER_VALUE)
+      .set('X-Forwarded-For', randomTestIp())
+      .send({ email, password: PASSWORD });
+    token = login.body.data.accessToken;
+
+    const account = async (type: AccountType, openingBalanceCents: number) =>
+      (
+        await as('post', '/accounts').send({
+          ownerId: user.id,
+          institutionId: NUBANK,
+          type,
+          nickname: `${type} ${suffix}`,
+          openingBalanceCents,
+          openingBalanceDate: opening,
+        })
+      ).body.data.id as string;
+    checking = await account(AccountType.CHECKING, 500_000);
+    box = await account(AccountType.INVESTMENT, 100_000);
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  it('aporte e resgate são transferências entre a conta corrente e a caixinha', async () => {
+    const deposit = await as('post', `/investments/${box}/movements`).send({
+      kind: InvestmentMovementKind.DEPOSIT,
+      movementDate: day(10),
+      grossCents: 50_000,
+      counterpartAccountId: checking,
+    });
+    expect(deposit.status).toBe(201);
+    expect(deposit.body.data).toMatchObject({ netCents: 50_000, counterpartAccountId: checking });
+
+    const withdrawal = await as('post', `/investments/${box}/movements`).send({
+      kind: InvestmentMovementKind.WITHDRAWAL,
+      movementDate: day(20),
+      grossCents: 30_000,
+      incomeTaxCents: 1_000,
+      iofCents: 200,
+      counterpartAccountId: checking,
+    });
+    expect(withdrawal.status).toBe(201);
+    expect(withdrawal.body.data.netCents).toBe(28_800);
+
+    expect(await balanceOf(checking)).toBe(500_000 - 50_000 + 28_800);
+    // Sem retrato: saldo inicial + aporte − resgate bruto.
+    expect(await balanceOf(box)).toBe(100_000 + 50_000 - 30_000);
+
+    const legs: Transaction[] = (
+      await as('get', `/transactions?accountId=${checking}&referenceMonth=${lastMonth}&limit=50`)
+    ).body.data.items;
+    expect(legs.map((leg) => [leg.type, leg.amountCents]).sort()).toEqual([
+      [TransactionType.INVESTMENT_DEPOSIT, -50_000],
+      [TransactionType.INVESTMENT_WITHDRAWAL, 28_800],
+    ]);
+  });
+
+  it('a perna na conta corrente só muda por Investimentos', async () => {
+    const legs: Transaction[] = (
+      await as('get', `/transactions?accountId=${checking}&referenceMonth=${lastMonth}&limit=50`)
+    ).body.data.items;
+    const response = await as('delete', `/transactions/${legs[0]!.id}`).query({
+      updatedAt: legs[0]!.updatedAt,
+    });
+    expect(response.status).toBe(400);
+  });
+
+  it('o retrato vira o saldo e o mês ganha rendimento', async () => {
+    const saved = await as('post', `/investments/${box}/snapshots`).send({
+      snapshotDate: day(25),
+      balanceCents: 125_000,
+    });
+    expect(saved.status).toBe(201);
+    // De novo no mesmo dia substitui.
+    await as('post', `/investments/${box}/snapshots`).send({
+      snapshotDate: day(25),
+      balanceCents: 122_500,
+    });
+
+    const data = await detail();
+    expect(data.snapshots).toHaveLength(1);
+    expect(data.balance).toEqual({ accountId: box, balanceCents: 122_500, snapshotDate: day(25) });
+
+    const month = data.months.find((row) => row.referenceMonth === lastMonth)!;
+    expect(month).toMatchObject({
+      startCents: 100_000,
+      endCents: 122_500,
+      depositsCents: 50_000,
+      withdrawalsCents: 30_000,
+      incomeTaxCents: 1_000,
+      iofCents: 200,
+      // 122.500 − 100.000 − 50.000 + 30.000
+      yieldCents: 2_500,
+    });
+    const first = data.months.find((row) => row.referenceMonth === opening)!;
+    expect(first.yieldCents).toBeNull();
+
+    const overview: InvestmentsOverview = (await as('get', '/investments')).body.data;
+    expect(overview.balances).toContainEqual({
+      accountId: box,
+      balanceCents: 122_500,
+      snapshotDate: day(25),
+    });
+  });
+
+  it('excluir o resgate arquiva as pontas', async () => {
+    const withdrawal = (await detail()).movements.find(
+      (movement) => movement.kind === InvestmentMovementKind.WITHDRAWAL,
+    )!;
+    const response = await as('delete', `/investments/${box}/movements/${withdrawal.id}`);
+    expect(response.status).toBe(204);
+    expect(await balanceOf(checking)).toBe(500_000 - 50_000);
+    expect((await detail()).movements).toHaveLength(1);
+  });
+
+  it('valida o movimento e bloqueia a caixinha nos outros fluxos', async () => {
+    const noAccount = await as('post', `/investments/${box}/movements`).send({
+      kind: InvestmentMovementKind.DEPOSIT,
+      movementDate: day(10),
+      grossCents: 1_000,
+    });
+    expect(noAccount.status).toBe(400);
+
+    const taxesTooHigh = await as('post', `/investments/${box}/movements`).send({
+      kind: InvestmentMovementKind.WITHDRAWAL,
+      movementDate: day(10),
+      grossCents: 1_000,
+      incomeTaxCents: 1_000,
+      counterpartAccountId: checking,
+    });
+    expect(taxesTooHigh.status).toBe(400);
+
+    const transfer = await as('post', '/transfers').send({
+      fromAccountId: checking,
+      toAccountId: box,
+      amountCents: 1_000,
+      transactionDate: day(10),
+      referenceMonth: lastMonth,
+      description: `Transferência ${suffix}`,
+    });
+    expect(transfer.status).toBe(400);
+
+    const snapshotOnChecking = await as('post', `/investments/${checking}/snapshots`).send({
+      snapshotDate: day(10),
+      balanceCents: 1,
+    });
+    expect(snapshotOnChecking.status).toBe(400);
+  });
+});
