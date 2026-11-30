@@ -168,6 +168,7 @@ describe('Reservas e destinação da mesada (e2e)', () => {
             AccountType.BENEFIT,
             AccountType.INVESTMENT,
             AccountType.CREDIT_CARD,
+            AccountType.FINANCING,
           ].includes(account.type),
       )
       .reduce((sum, account) => sum + account.balanceCents, 0);

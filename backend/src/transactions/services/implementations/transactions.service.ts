@@ -267,6 +267,11 @@ export class TransactionsService extends ITransactionsService {
         'accountId: a caixinha é lançada em Patrimônio › Investimentos (aporte, resgate ou retrato)',
       ]);
     }
+    if (account.type === AccountType.FINANCING) {
+      throw new ValidationFailedException([
+        'accountId: a conta do financiamento é lançada em Patrimônio › Financiamento (a parcela é despesa da conta corrente)',
+      ]);
+    }
     this.writePolicy.assertCanWrite(account.ownerId, body.type, context.userId);
     if (body.transactionDate < account.openingBalanceDate) {
       throw new TransactionBeforeOpeningBalanceException();

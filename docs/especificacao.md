@@ -299,7 +299,7 @@ Exemplos de receita: salários (estimado), venda de VA (fixo), aulas (fixo, mas 
 - **Amortizações extras**: data, valor, modalidade (reduzir prazo ou parcela) e saldo devedor após.
 - Painel: saldo devedor atual, total amortizado, juros pagos, parcelas restantes e projeção.
 - A parcela entra no orçamento como **Moradia › Parcela do apartamento** (compromisso com valor `monthly_input`).
-- Tudo é lançado à mão pela tela do contrato (decidido em 2026-11-29): contrato, parcelas do boleto e amortizações extras.
+- Tudo é lançado à mão pela tela do contrato (decidido em 2026-11-29): contrato, parcelas do boleto e amortizações extras. Guia de uso: [financiamento](guias/financiamento.md).
 
 ### 5.16 Painel e relatórios
 

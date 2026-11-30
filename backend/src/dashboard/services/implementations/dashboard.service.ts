@@ -21,6 +21,8 @@ const NET_WORTH_TYPES: ReadonlySet<AccountType> = new Set([
   AccountType.BENEFIT,
   AccountType.INVESTMENT,
   AccountType.CREDIT_CARD,
+  // Com contrato, o saldo é −o saldo devedor (G33).
+  AccountType.FINANCING,
 ]);
 
 @Injectable()
@@ -92,8 +94,8 @@ export class DashboardService extends IDashboardService {
       benefitIncomeCents: rows
         .filter((row) => row.kind === CategoryKind.INCOME)
         .reduce((sum, row) => sum + row.benefitCents, 0),
-      // G35: o saldo do cartão já é −(o que se deve, inclusive parcelas futuras). O
-      // financiamento entra no PR 8.
+      // G35: o saldo do cartão já é −(o que se deve, inclusive parcelas futuras) e o do
+      // financiamento, −o saldo devedor.
       netWorthCents: accounts
         .filter((account) => account.isActive() && NET_WORTH_TYPES.has(account.type))
         .reduce((sum, account) => sum + account.balanceCents, 0),

@@ -163,6 +163,20 @@ export type {
   SaveAllowanceBody,
 } from './allowances/dtos/allowance.dto.js';
 export { RESERVE_PERCENT_SCALE, ReserveShareKind } from './reserves/models/reserve.model.js';
+export { FinancingPrepaymentMode } from './financing/models/financing.model.js';
+export type {
+  FinancingContract,
+  FinancingInstallment,
+  FinancingPaymentCandidate,
+  FinancingPrepayment,
+  FinancingSummary,
+  ProjectedInstallment,
+} from './financing/models/financing.model.js';
+export type {
+  CreateFinancingPrepaymentBody,
+  SaveFinancingContractBody,
+  SaveFinancingInstallmentBody,
+} from './financing/dtos/financing.dto.js';
 export type {
   Reserve,
   ReserveLink,

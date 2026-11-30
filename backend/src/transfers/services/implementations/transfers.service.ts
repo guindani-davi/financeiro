@@ -83,7 +83,11 @@ export class TransfersService extends ITransfersService {
     updatedAt: Transfer['updatedAt'],
     context: RequestContext,
   ): Promise<void> {
-    await this.getById(id);
+    const transfer = await this.getById(id);
+    // Aporte, resgate e amortização extra só saem pela própria tela.
+    for (const accountId of [transfer.fromAccountId, transfer.toAccountId]) {
+      assertNotManaged((await this.accountsService.getById(accountId)).type);
+    }
     if (!(await this.repository.archive(id, updatedAt, context.userId))) {
       throw new ConcurrentModificationException();
     }
@@ -100,11 +104,7 @@ export class TransfersService extends ITransfersService {
     const alreadyUsed = new Set([current?.fromAccountId, current?.toAccountId]);
     for (const accountId of [body.fromAccountId, body.toAccountId]) {
       const account = await this.accountsService.getById(accountId);
-      if (account.type === AccountType.INVESTMENT) {
-        throw new ValidationFailedException([
-          'accountId: aporte e resgate da caixinha são lançados em Patrimônio › Investimentos',
-        ]);
-      }
+      assertNotManaged(account.type);
       if (!account.isActive() && !alreadyUsed.has(account.id)) {
         throw new AccountArchivedException();
       }
@@ -123,5 +123,19 @@ export class TransfersService extends ITransfersService {
       referenceMonth: body.referenceMonth,
       description: body.description.trim(),
     };
+  }
+}
+
+/** A caixinha e o financiamento têm telas próprias para o dinheiro que entra e sai deles. */
+function assertNotManaged(type: AccountType): void {
+  if (type === AccountType.INVESTMENT) {
+    throw new ValidationFailedException([
+      'accountId: aporte e resgate da caixinha são lançados em Patrimônio › Investimentos',
+    ]);
+  }
+  if (type === AccountType.FINANCING) {
+    throw new ValidationFailedException([
+      'accountId: a amortização extra é lançada em Patrimônio › Financiamento',
+    ]);
   }
 }

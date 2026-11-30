@@ -6,6 +6,9 @@
       >Faturas e parcelas</a
     >
   }
+  @if (account()?.type === 'financing') {
+    <a class="btn-secondary" routerLink="/wealth/financing">Financiamento</a>
+  }
   @if (account()?.type === 'investment') {
     <a class="btn-secondary" [routerLink]="['/wealth/investments', account()!.id]"
       >Saldo e movimentos</a
