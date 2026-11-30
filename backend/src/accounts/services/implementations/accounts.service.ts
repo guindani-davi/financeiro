@@ -1,9 +1,15 @@
-import type { Account, CreateAccountBody, UpdateAccountBody } from '@financeiro/shared';
+import {
+  type Account,
+  AccountType,
+  type CreateAccountBody,
+  type UpdateAccountBody,
+} from '@financeiro/shared';
 import { Injectable } from '@nestjs/common';
 import type { RequestContext } from '../../../auth/models/request-context.js';
 import { IClock } from '../../../clock/i.clock.js';
 import { ConcurrentModificationException } from '../../../common/exceptions/domain/implementations/concurrent-modification/concurrent-modification.exception.js';
 import { EntityNotFoundException } from '../../../common/exceptions/domain/implementations/entity-not-found/entity-not-found.exception.js';
+import { ValidationFailedException } from '../../../common/exceptions/domain/implementations/validation-failed/validation-failed.exception.js';
 import { IIdGenerator } from '../../../ids/i.id-generator.js';
 import { IInstitutionsService } from '../../../institutions/services/i.institutions.service.js';
 import { IUsersService } from '../../../users/services/i.users.service.js';
@@ -13,6 +19,23 @@ import { AccountOwnerInvalidException } from '../../exceptions/account-owner-inv
 import type { AccountChanges } from '../../mappers/account.mapper.js';
 import { IAccountsRepository } from '../../repositories/i.accounts.repository.js';
 import { IAccountsService } from '../i.accounts.service.js';
+
+/**
+ * Dias do cartão (UC-18): só no cartão de crédito, e os dois juntos. Outra conta fica sem dias.
+ */
+function cardDays(
+  type: AccountType,
+  closingDay: number | null,
+  dueDay: number | null,
+): { closingDay: number | null; dueDay: number | null } {
+  if (type !== AccountType.CREDIT_CARD) return { closingDay: null, dueDay: null };
+  if ((closingDay === null) !== (dueDay === null)) {
+    throw new ValidationFailedException([
+      'closingDay: informe o dia do fechamento e o do vencimento juntos',
+    ]);
+  }
+  return { closingDay, dueDay };
+}
 
 @Injectable()
 export class AccountsService extends IAccountsService {
@@ -51,6 +74,7 @@ export class AccountsService extends IAccountsService {
 
   public async create(body: CreateAccountBody, context: RequestContext): Promise<Account> {
     await this.assertValidOwner(body.ownerId);
+    const days = cardDays(body.type, body.closingDay ?? null, body.dueDay ?? null);
     await this.institutionsService.getActiveById(body.institutionId);
 
     return this.repository.create(
@@ -62,6 +86,7 @@ export class AccountsService extends IAccountsService {
         nickname: body.nickname.trim(),
         openingBalanceCents: body.openingBalanceCents,
         openingBalanceDate: body.openingBalanceDate,
+        ...days,
       },
       context.userId,
     );
@@ -82,7 +107,18 @@ export class AccountsService extends IAccountsService {
     }
     await this.assertCompatibleWithTransactions(current, body);
 
+    const type = body.type ?? current.type;
+    const days =
+      body.closingDay !== undefined || body.dueDay !== undefined || type !== current.type
+        ? cardDays(
+            type,
+            body.closingDay !== undefined ? body.closingDay : current.closingDay,
+            body.dueDay !== undefined ? body.dueDay : current.dueDay,
+          )
+        : null;
+
     const changes: AccountChanges = {
+      ...days,
       ...(body.ownerId !== undefined && { ownerId: body.ownerId }),
       ...(body.institutionId !== undefined && { institutionId: body.institutionId }),
       ...(body.type !== undefined && { type: body.type }),

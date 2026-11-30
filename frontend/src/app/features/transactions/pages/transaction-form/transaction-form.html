@@ -115,6 +115,23 @@
             </div>
           </div>
         }
+        @if (canInstall()) {
+          <div>
+            <label class="field-label" for="installments">Parcelas</label>
+            <input
+              id="installments"
+              class="field-input"
+              type="number"
+              min="1"
+              max="48"
+              [value]="installments()"
+              (input)="installments.set(+$any($event.target).value || 1)"
+            />
+            <p class="mt-1 text-xs text-slate-500">
+              {{ installmentLabel() ?? 'À vista. Com mais parcelas, cada uma cai numa fatura.' }}
+            </p>
+          </div>
+        }
       </div>
 
       <div>

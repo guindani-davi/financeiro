@@ -361,22 +361,22 @@ Ficam como estavam: G1, G3 a G7, G15 a G19, G21 a G27, G29 a G34.
 
 ### UC-18 Gerenciar cartões, faturas e parcelamentos
 
-- **Cartão**: a conta `credit_card` tem **dia de fechamento** e **dia de vencimento** (1–31; num mês mais curto, vale o último dia). Os dois são obrigatórios no cartão e proibidos nos outros tipos. Trocar os dias vale para as faturas ainda não fechadas.
-- **Fatura calculada** (não há cadastro de fatura): a fatura do mês M fecha no dia de fechamento de M e vence no dia de vencimento seguinte ao fechamento. Ela tem:
-  - **compras**: as despesas (e estornos) do cartão com data depois do fechamento anterior e até o fechamento dela;
-  - **pagamentos**: as transferências para o cartão (`card_bill_payment`) com data depois do fechamento dela e até o fechamento seguinte;
-  - **saldo** = compras − estornos − pagamentos; status **aberta** (ainda não fechou), **fechada** (fechou, com saldo a pagar) ou **paga** (saldo zero ou negativo).
-- **Competência das compras** = mês da fatura em que caem. O formulário preenche a competência pela data e pelo dia de fechamento; a pessoa pode trocar.
-- **Compra parcelada** ("em N vezes", N de 2 a 48), no formulário e, opcionalmente, no lançamento rápido:
-  - cria N lançamentos no cartão, um por fatura, com `installment_number` (1..N), `installment_count` (N) e a `purchase_date`;
-  - o valor de cada parcela é o total ÷ N, e os centavos que sobram ficam na **primeira** parcela;
-  - a data de cada parcela é a da compra mais 0..N−1 meses, e a competência, a da fatura em que cai;
-  - os itens e o rateio (UC-41) valem para todas, na mesma proporção;
-  - editar ou excluir uma parcela pergunta se vale "só esta" ou "esta e as próximas" (os detalhes ficam para o PR dos cartões).
-- **Tela do cartão** (Contas › cartão): faturas por mês (compras, pagamentos, saldo, vencimento), **parcelas futuras** por compra ("parcela 3/10", o que falta) e **limite comprometido** (fatura atual + parcelas futuras).
-- **Privacidade**: faturas e o total comprometido aparecem para os dois; a lista de compras e de parcelas segue P2 (as descrições podem ser da mesada).
-- **Pagamento da fatura**: transferência da conta corrente para o cartão (UC-14), tipo `card_bill_payment` nas duas pontas. Não conta como despesa: as despesas são as compras. O formulário sugere o saldo da última fatura fechada.
-- **Aviso** `card_bill_due_soon` (UC-38): sobre a fatura calculada.
+- **Cartão**: a conta `credit_card` tem **dia de fechamento** e **dia de vencimento** (1–31; num mês mais curto, vale o último dia). Os dois vão juntos e só existem no cartão. Sem eles, o cartão funciona, mas a tela do cartão pede os dias para montar as faturas.
+- **Competência das compras** = mês do vencimento da fatura em que caem. A compra entra na fatura que fecha no mesmo dia ou depois dela; a fatura vence no dia de vencimento seguinte ao fechamento (no mesmo mês, se o dia de vencimento é maior que o de fechamento; senão, no mês seguinte). O formulário e o lançamento rápido preenchem a competência assim; a pessoa pode trocar.
+- **Fatura calculada** (não há cadastro de fatura), por competência:
+  - **total** = compras − estornos do cartão naquela competência;
+  - **pagamentos** = transferências (e pagamentos de fatura) que entram no cartão. Eles formam um caixa único que quita as faturas **mais antigas primeiro**, como o banco faz;
+  - status **aberta** (ainda não fechou), **paga em parte**, **em aberto** (fechou sem pagamento) ou **paga**.
+- **Compra parcelada** ("Parcelas", de 2 a 48, numa despesa de cartão, no formulário):
+  - cria as N parcelas de uma vez, com `installment_number` (1..N), `installment_count` (N) e a `purchase_date`;
+  - o valor de cada parcela é o total ÷ N, e os centavos que sobram ficam na **primeira**;
+  - a data de cada parcela é a da compra mais 0..N−1 meses, e a competência, a informada mais 0..N−1 meses;
+  - os itens e o rateio (UC-41) valem para todas, na proporção do valor de cada parcela;
+  - editar os itens de uma parcela muda as outras da mesma compra (na proporção); excluir uma parcela exclui só ela.
+- **Tela do cartão** (Contas › cartão): o que falta pagar nas faturas fechadas, o **comprometido** (parcelas em faturas futuras), as compras parceladas (total, quantas faltam) e as faturas por mês (fechamento, vencimento, total, pago, status).
+- **Privacidade**: faturas e totais aparecem para os dois; a lista de compras parceladas segue P2 (as descrições podem ser da mesada).
+- **Pagamento da fatura**: transferência da conta corrente para o cartão (UC-14). Não conta como despesa: as despesas são as compras.
+- **Aviso** `card_bill_due_soon` (UC-38): fatura fechada, com valor a pagar, que vence em até 3 dias.
 - Guia de uso: [cartões](../../guias/cartoes.md).
 
 ### O que mais saiu

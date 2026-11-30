@@ -56,6 +56,21 @@ export const MY_ACCOUNT = new Account(
   null,
   AT,
 );
+/** Cartão de ME: fecha dia 3 e vence dia 10. */
+export const MY_CARD = new Account(
+  'acc-card',
+  ME.id,
+  'inst-nubank',
+  AccountType.CREDIT_CARD,
+  'Cartão Nubank',
+  0,
+  '2026-11-01',
+  0,
+  null,
+  AT,
+  3,
+  10,
+);
 export const SHARED_ACCOUNT = new Account(
   'acc-shared',
   null,
@@ -229,7 +244,7 @@ export class FakeTransactionsApi extends ITransactionsApi {
   }
 
   public listAccounts(): Observable<Account[]> {
-    return of([MY_ACCOUNT, SHARED_ACCOUNT, PARTNER_ACCOUNT]);
+    return of([MY_ACCOUNT, MY_CARD, SHARED_ACCOUNT, PARTNER_ACCOUNT]);
   }
 
   public listCategories(): Observable<Category[]> {

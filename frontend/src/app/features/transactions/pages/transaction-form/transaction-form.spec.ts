@@ -15,6 +15,7 @@ import {
   sampleTransaction,
   ME,
   MY_ACCOUNT,
+  MY_CARD,
   PARTNER_ACCOUNT,
   SHARED_ACCOUNT,
 } from '../../../../testing/fake-transactions.api';
@@ -203,5 +204,27 @@ describe('TransactionForm', () => {
       { occurrenceId: 'o-mercado', body: { transactionId: 'tx-1', updatedAt: 'v-o' } },
     ]);
     expect(navigate).toHaveBeenCalledWith('/transactions');
+  });
+
+  it('no cartão: competência da fatura e compra parcelada', async () => {
+    setValue(fixture, '#account', MY_CARD.id);
+    setValue(fixture, '#date', '2026-11-20');
+    await fixture.whenStable();
+    // Fecha dia 3 e vence dia 10: compra do dia 20 entra na fatura de dezembro.
+    expect(element(fixture).querySelector<HTMLInputElement>('#month')?.value).toBe('2026-12');
+    setValue(fixture, '#amount', '100,00');
+    setValue(fixture, '#description', 'Geladeira');
+    setValue(fixture, '[aria-label="Subcategoria do item 1"]', 'sub-market');
+    setValue(fixture, '#installments', '3');
+    await fixture.whenStable();
+    expect(element(fixture).textContent).toContain('3× de R$');
+    await submit(fixture);
+
+    expect(api.created[0]).toMatchObject({
+      accountId: MY_CARD.id,
+      referenceMonth: '2026-12-01',
+      amountCents: 10_000,
+      installmentCount: 3,
+    });
   });
 });

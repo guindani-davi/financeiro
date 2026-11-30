@@ -5,6 +5,7 @@ export const TRANSACTION_DESCRIPTION_MAX_LENGTH = 200;
 export const TRANSACTION_ITEM_NOTES_MAX_LENGTH = 500;
 export const TRANSACTION_ITEMS_MAX = 50;
 export const TRANSACTIONS_PAGE_LIMIT_MAX = 100;
+export const INSTALLMENTS_MAX = 48;
 
 export interface TransactionItemBody {
   /** Na edição, o id de um item que já existe: ele mantém o id (e os reembolsos vinculados). */
@@ -33,6 +34,11 @@ export interface CreateTransactionBody {
   adjustmentDirection?: AdjustmentDirection;
   /** Obrigatório (1 ou mais) em despesa e receita; vazio no ajuste. */
   items: TransactionItemBody[];
+  /**
+   * Compra parcelada no cartão (UC-18): cria as parcelas de uma vez, uma por fatura, a partir
+   * da competência informada. Só em despesa de cartão; de 2 a 48.
+   */
+  installmentCount?: number;
 }
 
 export interface UpdateTransactionBody extends CreateTransactionBody {

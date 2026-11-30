@@ -9,14 +9,16 @@ import { IAccountsApi } from '../../data/i.accounts.api';
 import { AccountsStore } from '../../state/accounts.store';
 
 const STATUS_LABELS: Readonly<Record<CardBillStatus, string>> = {
+  [CardBillStatus.OPEN]: 'Aberta',
   [CardBillStatus.PAID]: 'Paga',
   [CardBillStatus.PARTIALLY_PAID]: 'Paga em parte',
   [CardBillStatus.UNPAID]: 'Em aberto',
 };
 
 /**
- * Faturas e parcelamentos de um cartão (UC-18): faturas fechadas que o banco informa, compras
- * parceladas com as parcelas que faltam e o saldo futuro comprometido.
+ * Faturas e parcelamentos de um cartão (UC-18): as faturas que o app calcula pelos lançamentos
+ * (os pagamentos quitam as mais antigas primeiro), as compras parceladas com as parcelas que
+ * faltam e o saldo futuro comprometido.
  */
 @Component({
   selector: 'app-card-summary',

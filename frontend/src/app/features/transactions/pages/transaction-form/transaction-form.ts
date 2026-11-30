@@ -2,7 +2,9 @@ import { Component, computed, effect, inject, input, signal, untracked } from '@
 import { FormField, FormRoot } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
 import {
+  AccountType,
   AdjustmentDirection,
+  cardBillMonth,
   CategoryKind,
   DomainExceptionCode,
   type ManualTransactionType,
@@ -91,6 +93,24 @@ export class TransactionForm {
     () => this.model().type === TransactionType.ADJUSTMENT,
   );
   protected readonly hasItems = computed(() => takesItems(this.model().type));
+  /** Compra parcelada (UC-18): 1 = à vista. */
+  protected readonly installments = signal(1);
+  /** Parcelar: só ao lançar uma despesa no cartão. */
+  protected readonly canInstall = computed(
+    () =>
+      !this.isEdit() &&
+      this.model().type === TransactionType.EXPENSE &&
+      this.store.account(this.model().accountId)?.type === AccountType.CREDIT_CARD,
+  );
+  protected readonly installmentLabel = computed(() => {
+    const count = this.installments();
+    const total = this.model().amountCents ?? 0;
+    if (count < 2 || total <= 0) return null;
+    const base = Math.floor(total / count);
+    const first = total - base * (count - 1);
+    const each = `${count}× de ${Money.fromCents(base).format()}`;
+    return first === base ? each : `${each} (a primeira de ${Money.fromCents(first).format()})`;
+  });
   protected readonly isSavedRefund = computed(
     () => this.original()?.type === TransactionType.REFUND,
   );
@@ -148,11 +168,15 @@ export class TransactionForm {
   public constructor() {
     this.autoMonth = this.model().referenceMonth;
 
-    // A competência acompanha a data, até a pessoa escolher outra.
+    // A competência acompanha a data (no cartão, o mês da fatura), até a pessoa escolher outra.
     effect(() => {
-      const date = this.model().transactionDate;
+      const { transactionDate: date, accountId } = this.model();
+      const account = this.store.account(accountId);
       untracked(() => {
-        const month = date.slice(0, 7);
+        const month =
+          date.length === 10 && account?.closingDay != null && account.dueDay != null
+            ? cardBillMonth(date, account.closingDay, account.dueDay).slice(0, 7)
+            : date.slice(0, 7);
         if (
           date.length === 10 &&
           this.autoMonth !== null &&
@@ -249,11 +273,14 @@ export class TransactionForm {
       this.showItemsProblem.set(true);
       return undefined;
     }
-    const body = formToBody(this.model(), this.items());
+    const formBody = formToBody(this.model(), this.items());
+    const count = this.installments();
+    const body =
+      this.canInstall() && count > 1 ? { ...formBody, installmentCount: count } : formBody;
     try {
       const original = this.original();
       const saved = original
-        ? await this.store.update(original.id, { ...body, updatedAt: original.updatedAt })
+        ? await this.store.update(original.id, { ...formBody, updatedAt: original.updatedAt })
         : await this.store.create(body);
       const suggestions = await this.billsPaidBy(saved);
       if (suggestions.length > 0) {

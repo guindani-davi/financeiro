@@ -1,6 +1,7 @@
 import {
   AdjustmentDirection,
   type CreateTransactionBody,
+  INSTALLMENTS_MAX,
   type ListTransactionsQuery,
   type ManualTransactionType,
   TRANSACTION_DESCRIPTION_MAX_LENGTH,
@@ -119,6 +120,13 @@ export class CreateTransactionBodyDTO implements CreateTransactionBody {
   @ValidateNested({ each: true })
   @Type(() => TransactionItemBodyDTO)
   public items!: TransactionItemBodyDTO[];
+
+  /** Compra parcelada no cartão (UC-18). */
+  @IsOptional()
+  @IsInt()
+  @Min(2)
+  @Max(INSTALLMENTS_MAX)
+  public installmentCount?: CreateTransactionBody['installmentCount'];
 }
 
 export class UpdateTransactionBodyDTO

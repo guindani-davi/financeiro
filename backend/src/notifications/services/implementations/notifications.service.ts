@@ -9,6 +9,7 @@ import {
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { RequestContext } from '../../../auth/models/request-context.js';
+import { ICardsService } from '../../../cards/services/i.cards.service.js';
 import { IClock } from '../../../clock/i.clock.js';
 import type { EnvironmentVariables } from '../../../common/config/environment-variables.js';
 import { addDaysTo, todayInSaoPaulo } from '../../../commitments/policies/months.js';
@@ -36,6 +37,7 @@ export class NotificationsService extends INotificationsService {
   private readonly emailService: IEmailService;
   private readonly idGenerator: IIdGenerator;
   private readonly clock: IClock;
+  private readonly cardsService: ICardsService;
   private readonly appUrl: string;
 
   public constructor(
@@ -45,6 +47,7 @@ export class NotificationsService extends INotificationsService {
     idGenerator: IIdGenerator,
     clock: IClock,
     config: ConfigService<EnvironmentVariables, true>,
+    cardsService: ICardsService,
   ) {
     super();
     this.repository = repository;
@@ -52,6 +55,7 @@ export class NotificationsService extends INotificationsService {
     this.emailService = emailService;
     this.idGenerator = idGenerator;
     this.clock = clock;
+    this.cardsService = cardsService;
     this.appUrl = config.get('APP_URL', { infer: true });
   }
 
@@ -62,7 +66,16 @@ export class NotificationsService extends INotificationsService {
 
     const [bills, cardBills, users] = await Promise.all([
       this.repository.openBills(addDaysTo(today, BILLS_HORIZON_DAYS)),
-      this.repository.openCardBills(today, addDaysTo(today, CARD_BILL_DAYS_BEFORE)),
+      this.cardsService.openBillsDue(today, addDaysTo(today, CARD_BILL_DAYS_BEFORE)).then((due) =>
+        due.map((bill) => ({
+          billId: `${bill.accountId}:${bill.referenceMonth}`,
+          accountId: bill.accountId,
+          accountName: bill.accountName,
+          ownerId: bill.ownerId,
+          dueDate: bill.dueDate,
+          openCents: bill.totalCents - bill.paidCents,
+        })),
+      ),
       this.usersService.listActiveSafe(),
     ]);
 

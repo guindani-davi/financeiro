@@ -53,6 +53,8 @@ export class FakeAccountsApi extends IAccountsApi {
       body.openingBalanceCents,
       null,
       this.timestamp(),
+      body.closingDay ?? null,
+      body.dueDay ?? null,
     );
     this.accounts.push(account);
     return of(account);
@@ -87,6 +89,8 @@ export class FakeAccountsApi extends IAccountsApi {
           ? '2026-11-22T12:00:00.000Z'
           : null,
       this.timestamp(),
+      body.closingDay === undefined ? current.closingDay : body.closingDay,
+      body.dueDay === undefined ? current.dueDay : body.dueDay,
     );
     this.accounts[index] = updated;
     return of(updated);
@@ -125,7 +129,15 @@ export class FakeAccountsApi extends IAccountsApi {
 
   public getCardSummary(id: string): Observable<CardSummary> {
     return of(
-      this.cardSummary ?? { accountId: id, bills: [], installments: [], committedFutureCents: 0 },
+      this.cardSummary ?? {
+        accountId: id,
+        closingDay: null,
+        dueDay: null,
+        bills: [],
+        closedOpenCents: 0,
+        installments: [],
+        committedFutureCents: 0,
+      },
     );
   }
 

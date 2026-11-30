@@ -1,6 +1,12 @@
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { AccountType, CategoryKind, Money, TransactionType } from '@financeiro/shared';
+import {
+  AccountType,
+  cardBillMonth,
+  CategoryKind,
+  Money,
+  TransactionType,
+} from '@financeiro/shared';
 import { firstValueFrom } from 'rxjs';
 import { errorMessageOf } from '../../../../core/http/api-error';
 import { SessionStore } from '../../../../core/session/session.store';
@@ -135,7 +141,10 @@ export class QuickEntry {
         accountId: account.id,
         type: TransactionType.EXPENSE,
         transactionDate: this.date(),
-        referenceMonth: `${this.date().slice(0, 7)}-01`,
+        referenceMonth:
+          account.closingDay !== null && account.dueDay !== null
+            ? cardBillMonth(this.date(), account.closingDay, account.dueDay)
+            : `${this.date().slice(0, 7)}-01`,
         amountCents: amount,
         description: this.description().trim() || label,
         items: [{ subcategoryId: this.subcategoryId(), amountCents: amount }],

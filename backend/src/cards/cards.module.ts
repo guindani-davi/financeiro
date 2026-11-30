@@ -13,5 +13,6 @@ import { CardsService } from './services/implementations/cards.service.js';
     { provide: ICardsRepository, useClass: CardsRepository },
     { provide: ICardsService, useClass: CardsService },
   ],
+  exports: [ICardsService],
 })
 export class CardsModule {}

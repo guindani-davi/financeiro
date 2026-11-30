@@ -42,6 +42,13 @@ export interface TransactionData {
   readonly amountCents: number;
   readonly description: string;
   readonly items: readonly TransactionItemData[];
+  /** Parcela de uma compra parcelada no cartão (só na criação; a edição não muda). */
+  readonly installment?: {
+    readonly number: number;
+    readonly count: number;
+    /** `AAAA-MM-DD`. */
+    readonly purchaseDate: string;
+  };
 }
 
 export interface TransactionItemData {
@@ -153,6 +160,11 @@ export class TransactionMapper {
       reference_month: data.referenceMonth,
       amount_cents: data.amountCents,
       description: data.description,
+      ...(data.installment && {
+        installment_number: data.installment.number,
+        installment_count: data.installment.count,
+        purchase_date: data.installment.purchaseDate,
+      }),
     };
   }
 }

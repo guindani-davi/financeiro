@@ -72,6 +72,8 @@ describe('AccountForm', () => {
         nickname: 'Apartamento',
         openingBalanceCents: -30_000_000,
         openingBalanceDate: '2026-11-01',
+        closingDay: null,
+        dueDay: null,
       },
     ]);
     expect(navigate).toHaveBeenCalledWith('/accounts');
@@ -109,5 +111,26 @@ describe('AccountForm', () => {
     ].map((option) => option.value);
     expect(options).toContain(ITAU.id);
     expect(options).not.toContain(OLD_BANK.id);
+  });
+
+  it('cartão: pede o dia do fechamento e o do vencimento', async () => {
+    await open();
+    setValue(fixture, '#owner', DAVI.id);
+    setValue(fixture, '#institution', ITAU.id);
+    setValue(fixture, '#type', AccountType.CREDIT_CARD);
+    setValue(fixture, '#nickname', 'Cartão Itaú');
+    await fixture.whenStable();
+    await submit(fixture);
+    expect(api.created).toEqual([]);
+    expect(element(fixture).textContent).toContain('Informe um dia de 1 a 31.');
+
+    setValue(fixture, '#closing-day', '3');
+    setValue(fixture, '#due-day', '10');
+    await submit(fixture);
+    expect(api.created[0]).toMatchObject({
+      type: AccountType.CREDIT_CARD,
+      closingDay: 3,
+      dueDay: 10,
+    });
   });
 });

@@ -54,6 +54,21 @@ export class CreateAccountBodyDTO implements CreateAccountBody {
   @Matches(ISO_DATE, { message: 'openingBalanceDate deve estar no formato AAAA-MM-DD' })
   @IsISO8601({ strict: true })
   public openingBalanceDate!: CreateAccountBody['openingBalanceDate'];
+
+  /** Cartão: dia do fechamento (os dois dias juntos). */
+  @IsOptional()
+  @ValidateIf((body: CreateAccountBodyDTO) => body.closingDay !== null)
+  @IsInt()
+  @Min(1)
+  @Max(31)
+  public closingDay?: CreateAccountBody['closingDay'];
+
+  @IsOptional()
+  @ValidateIf((body: CreateAccountBodyDTO) => body.dueDay !== null)
+  @IsInt()
+  @Min(1)
+  @Max(31)
+  public dueDay?: CreateAccountBody['dueDay'];
 }
 
 export class UpdateAccountBodyDTO implements UpdateAccountBody {
@@ -87,6 +102,20 @@ export class UpdateAccountBodyDTO implements UpdateAccountBody {
   @Matches(ISO_DATE, { message: 'openingBalanceDate deve estar no formato AAAA-MM-DD' })
   @IsISO8601({ strict: true })
   public openingBalanceDate?: UpdateAccountBody['openingBalanceDate'];
+
+  @IsOptional()
+  @ValidateIf((body: UpdateAccountBodyDTO) => body.closingDay !== null)
+  @IsInt()
+  @Min(1)
+  @Max(31)
+  public closingDay?: UpdateAccountBody['closingDay'];
+
+  @IsOptional()
+  @ValidateIf((body: UpdateAccountBodyDTO) => body.dueDay !== null)
+  @IsInt()
+  @Min(1)
+  @Max(31)
+  public dueDay?: UpdateAccountBody['dueDay'];
 
   @IsOptional()
   @IsBoolean()
