@@ -1,4 +1,4 @@
-import { Component, inject, type OnInit } from '@angular/core';
+import { Component, inject, type OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { type Transaction, TransactionType } from '@financeiro/shared';
 import { MoneyPipe } from '../../../../core/formatting/money.pipe';
@@ -25,7 +25,29 @@ export class TransactionList implements OnInit {
   ];
   protected readonly formatDay = formatDay;
   protected readonly errorMessageOf = errorMessageOf;
+  protected readonly exporting = signal(false);
+  protected readonly exportError = signal<string | null>(null);
   private searchTimer: ReturnType<typeof setTimeout> | undefined;
+
+  /** Baixa o CSV dos lançamentos com os filtros atuais (UC-62). */
+  protected async exportCsv(): Promise<void> {
+    this.exporting.set(true);
+    this.exportError.set(null);
+    try {
+      const blob = await this.store.exportCsv();
+      const month = this.store.filters().referenceMonth.toIsoDate().slice(0, 7);
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `lancamentos-${month}.csv`;
+      link.click();
+      URL.revokeObjectURL(url);
+    } catch (error) {
+      this.exportError.set(errorMessageOf(error));
+    } finally {
+      this.exporting.set(false);
+    }
+  }
 
   public ngOnInit(): void {
     void this.store.reload();

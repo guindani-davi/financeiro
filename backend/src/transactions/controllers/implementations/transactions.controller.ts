@@ -11,7 +11,9 @@ import {
   Post,
   Put,
   Query,
+  Res,
 } from '@nestjs/common';
+import type { Response } from 'express';
 import { CurrentUser } from '../../../auth/decorators/current-user/current-user.decorator.js';
 import { RequestContext } from '../../../auth/models/request-context.js';
 import {
@@ -38,6 +40,23 @@ export class TransactionsController extends ITransactionsController {
     @CurrentUser() context: RequestContext,
   ): Promise<PaginatedResponse<Transaction>> {
     return this.transactionsService.list(query, context);
+  }
+
+  /** CSV dos lançamentos com os filtros da lista (UC-62). Antes de `:id`. */
+  @Get('export')
+  public async exportCsv(
+    @Query() query: ListTransactionsQueryDTO,
+    @CurrentUser() context: RequestContext,
+    @Res() response: Response,
+  ): Promise<void> {
+    const csv = await this.transactionsService.exportCsv(query, context);
+    const period = query.referenceMonth?.slice(0, 7) ?? 'todos';
+    response
+      .status(200)
+      .setHeader('Content-Type', 'text/csv; charset=utf-8')
+      .setHeader('Content-Disposition', `attachment; filename="lancamentos-${period}.csv"`)
+      .setHeader('Cache-Control', 'no-store')
+      .send(csv);
   }
 
   @Get(':id')

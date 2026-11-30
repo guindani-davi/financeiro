@@ -13,3 +13,11 @@ Em **Relatórios** (menu principal), escolha o período (padrão: os últimos 12
 - Mesma base do Início: competência e a parte do casal (depois das divisões, reembolsos e baixas). Transferências, aportes e pagamentos de fatura ficam fora.
 - A mesada (e a receita privada) do outro aparece numa linha só; ao filtrar por uma conta, ela não aparece.
 - O período vai até 36 meses.
+
+## Exportar os lançamentos (CSV)
+
+Em **Lançamentos**, **Exportar CSV** baixa os lançamentos com os filtros da tela (mês, conta, tipo, busca), todos de uma vez:
+
+- uma linha por item (data, competência, conta, tipo, descrição, categoria, subcategoria, valor do item, valor do lançamento, parcela e com quem foi dividido);
+- abre direto no Excel em português (`;`, vírgula decimal e acentos certos);
+- só o que você vê na lista: a mesada do outro não entra.

@@ -8,6 +8,7 @@ import {
   type PaginatedResponse,
   type SplitShare,
   type Transaction,
+  TRANSACTIONS_PAGE_LIMIT_MAX,
   type TransactionItemBody,
   TransactionType,
   type UpdateTransactionBody,
@@ -39,6 +40,7 @@ import type {
 } from '../../mappers/transaction.mapper.js';
 import type { TransactionRecord } from '../../models/transaction-record.js';
 import { AllowancePrivacyPolicy } from '../../policies/allowance-privacy.policy.js';
+import { transactionsCsv } from '../../policies/transactions-csv.js';
 import { scaleItems, splitInstallments } from '../../policies/installments.js';
 import { TransactionWritePolicy } from '../../policies/transaction-write.policy.js';
 import { ITransactionsRepository } from '../../repositories/i.transactions.repository.js';
@@ -231,6 +233,36 @@ export class TransactionsService extends ITransactionsService {
       throw new EntityNotFoundException('a transação');
     }
     return record;
+  }
+
+  public async exportCsv(query: ListTransactionsQuery, context: RequestContext): Promise<string> {
+    const transactions: Transaction[] = [];
+    for (let page = 1; ; page++) {
+      const result = await this.list(
+        { ...query, page, limit: TRANSACTIONS_PAGE_LIMIT_MAX },
+        context,
+      );
+      transactions.push(...result.items);
+      if (page >= result.totalPages) break;
+    }
+    const [accounts, categories, people] = await Promise.all([
+      this.accountsService.list(),
+      this.categoriesService.listTree(),
+      this.peopleService.list(),
+    ]);
+    const subcategories = new Map(
+      categories.flatMap((category) =>
+        category.subcategories.map(
+          (subcategory) =>
+            [subcategory.id, { category: category.name, name: subcategory.name }] as const,
+        ),
+      ),
+    );
+    return transactionsCsv(transactions, {
+      accountName: (id) => accounts.find((account) => account.id === id)?.nickname ?? '',
+      subcategory: (id) => subcategories.get(id) ?? null,
+      personName: (id) => people.find((person) => person.id === id)?.name ?? '',
+    });
   }
 
   /** Transferências têm as duas pontas e rota própria (PR 5); aporte e resgate, Investimentos. */
