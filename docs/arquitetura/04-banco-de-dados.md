@@ -761,7 +761,7 @@ Todas com auditoria, RLS sem políticas e log (6).
 ### 19.4 Regras no back-end
 
 - **Aporte e resgate** (UC-50): o back-end grava numa função SQL a transferência (as duas pontas, como `create_transfer`, tipo `investment_deposit`/`investment_withdrawal`) e o movimento ligado a ela. No resgate, a transferência é pelo líquido. A conta do outro lado é sempre uma conta corrente ativa.
-- A conferência das pontas (`check_transaction_integrity`: duas ativas, opostas, mesma data e competência) vale também para `investment_deposit`/`investment_withdrawal`, e `transactions_transfer_id_check` passou a aceitá-los.
+- A conferência das pontas (`check_transaction_integrity`: duas ativas, opostas, mesma data e competência) vale também para `investment_deposit`/`investment_withdrawal`, e `transactions_transfer_id_check` passou a aceitá-los (exige o vínculo, salvo nos aportes e resgates importados do Open Finance, que estão arquivados desde a virada).
 - A caixinha fica fora da transferência comum e do lançamento de despesa/receita; as pontas do aporte e do resgate não são editadas nem excluídas pela rota de lançamentos.
 - **Projeção SAC** (UC-55): amortização = saldo devedor ÷ parcelas restantes; juros = saldo × ((1 + taxa anual)^(1/12) − 1); seguros e taxas repetem a última parcela. Calculada a cada leitura, não gravada.
 - **Patrimônio** (G35): `get_account_balances()` − as faturas em aberto calculadas (`get_card_bills`, seção 20.4).

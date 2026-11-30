@@ -106,11 +106,14 @@ create trigger investment_movements_account
   before insert or update on public.investment_movements
   for each row execute function private.check_investment_row();
 
--- As pontas do aporte e do resgate usam transfer_id, como a transferência.
+-- As pontas do aporte e do resgate usam transfer_id, como a transferência. Os aportes e
+-- resgates importados do Open Finance (arquivados na virada para o manual) não têm o vínculo.
 set constraints all immediate;
 alter table public.transactions drop constraint transactions_transfer_id_check;
 alter table public.transactions add constraint transactions_transfer_id_check check (
-  (type not in ('transfer', 'investment_deposit', 'investment_withdrawal') or transfer_id is not null)
+  (type <> 'transfer' or transfer_id is not null)
+  and (type not in ('investment_deposit', 'investment_withdrawal')
+       or transfer_id is not null or archived_at is not null)
   and (transfer_id is null
        or type in ('transfer', 'card_bill_payment', 'investment_deposit', 'investment_withdrawal'))
 );
