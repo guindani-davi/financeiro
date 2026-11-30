@@ -289,7 +289,7 @@ Exemplos de receita: salários (estimado), venda de VA (fixo), aulas (fixo, mas 
 - **Reserva**: nome, descrição, valor-alvo (opcional), data-alvo (opcional), prioridade, `archived_at`.
 - Vínculo **reserva ↔ contas de investimento** (integral ou por valor/percentual), **com vigência**. Hoje a reserva de emergência = Caixinha do Davi + Reserva Itaú da noiva. Se um dia unificarem, muda-se o vínculo sem perder o histórico.
 - Saldo da reserva = soma dos saldos (ou partes) das contas vinculadas.
-- Progresso: % do alvo, evolução mensal e projeção ("no ritmo atual, alvo em X meses").
+- Progresso: % do alvo, evolução mensal e projeção ("no ritmo dos últimos 6 meses, alvo em X meses"). Guia de uso: [reservas](guias/reservas.md).
 - Reservas previstas: **Reserva de emergência** (atual) e **Amortização do financiamento** (futura). Outras podem ser criadas a qualquer momento.
 
 ### 5.15 Financiamento (Caixa, SAC)

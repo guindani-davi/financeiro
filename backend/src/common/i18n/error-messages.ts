@@ -73,6 +73,10 @@ export const ERROR_MESSAGES: Readonly<Record<DomainExceptionCode, MessageBuilder
     'Há reembolso ou baixa ligado a este lançamento. Desvincule o reembolso (ou desfaça a baixa) antes de remover o item, a parte da pessoa ou mudar o tipo.',
   [DomainExceptionCode.REFUND_WRITE_OFF_INVALID]: () =>
     'Baixa inválida: só numa subcategoria de despesa fora da mesada, e recebido mais baixado não pode passar do esperado da parte.',
+  [DomainExceptionCode.RESERVE_ACCOUNT_INVALID]: () =>
+    'Vínculo inválido: só conta de investimento, sem repetir a mesma conta na reserva no mesmo período, e a conta não passa de 100% somando as reservas (a integral não divide a conta).',
+  [DomainExceptionCode.ALLOWANCE_ALLOCATION_INVALID]: () =>
+    'Destinação inválida: precisa ser um aporte ativo numa conta vinculada à reserva, e o total destinado não pode passar do aporte.',
   [DomainExceptionCode.DATABASE_ERROR]: () =>
     'Não foi possível concluir a operação. Tente de novo.',
   [DomainExceptionCode.INTERNAL_ERROR]: () => 'Ocorreu um erro inesperado. Tente de novo.',

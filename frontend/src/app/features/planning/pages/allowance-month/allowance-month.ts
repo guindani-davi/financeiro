@@ -5,6 +5,7 @@ import { errorMessageOf } from '../../../../core/http/api-error';
 import { PlanningNav } from '../../../../layout/planning-nav/planning-nav';
 import { MoneyInput } from '../../../../ui/money-input/money-input';
 import { AllowanceStore } from '../../state/allowance.store';
+import { AllowanceAllocation } from './allowance-allocation';
 
 /** Edição aberta dos valores de uma pessoa. */
 interface Editing {
@@ -18,7 +19,7 @@ interface Editing {
 /** Planejamento › Mesada (UC-36): a sua em detalhe; a do outro, só os totais (P2). */
 @Component({
   selector: 'app-allowance-month',
-  imports: [PlanningNav, MoneyPipe, MoneyInput],
+  imports: [PlanningNav, MoneyPipe, MoneyInput, AllowanceAllocation],
   templateUrl: './allowance-month.html',
 })
 export class AllowanceMonthPage {

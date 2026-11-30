@@ -13,6 +13,7 @@ import {
 } from '@financeiro/shared';
 import { firstValueFrom } from 'rxjs';
 import { MoneyPipe } from '../../../../core/formatting/money.pipe';
+import { WealthNav } from '../../../../layout/wealth-nav/wealth-nav';
 import { errorMessageOf } from '../../../../core/http/api-error';
 import { MoneyInput } from '../../../../ui/money-input/money-input';
 import { InvestmentsApi } from '../../data/investments.api';
@@ -26,7 +27,7 @@ type Panel = 'snapshot' | 'movement' | null;
  */
 @Component({
   selector: 'app-investment-account',
-  imports: [RouterLink, MoneyPipe, MoneyInput, DatePipe],
+  imports: [WealthNav, RouterLink, MoneyPipe, MoneyInput, DatePipe],
   templateUrl: './investment-account.html',
 })
 export class InvestmentAccountPage {

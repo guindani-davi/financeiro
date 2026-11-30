@@ -727,7 +727,7 @@ A compra parcelada era reconhecida pelas parcelas importadas (cartão + data da 
 |---|---|---|
 | 1 | Este documento e os casos de uso | — |
 | 2 (PR 6 da virada) | Investimentos: uma conta `investment` manual por caixinha; retrato de saldo e movimentos manuais (aporte e resgate lançados como transferência, com IR/IOF no movimento); saldo da conta pelo último retrato e os movimentos depois dele; telas Investimentos e caixinha (saldo, mês a mês, aportes × resgates, rendimento, IR/IOF) | `create_investments`: `investment_movement_kind`, `investment_snapshots`, `investment_movements`; `investment_balance_at()`; `get_account_balances` usa o retrato nas contas de investimento; `get_investment_months()`; `create_investment_movement()` e `archive_investment_movement()`; as pontas do aporte e do resgate usam `transfer_id` |
-| 3 | Reservas: cadastro, vínculos com vigência, saldo, progresso e projeção; destinar sobra da mesada (UC-37); reservas e patrimônio (G35) no Início | `create_reserves`: `reserve_share_kind`, `reserves`, `reserve_accounts`, `allowance_allocations`; `get_reserve_balances()`; o acumulado da mesada desconta as destinações |
+| 3 (PR 7 da virada) | Reservas: cadastro, vínculos com vigência, saldo, progresso e projeção; destinar sobra da mesada (UC-37); reservas e patrimônio (G35) no Início | `create_reserves`: `reserve_share_kind`, `reserves`, `reserve_accounts`, `allowance_allocations`; `reserve_balances_at()` e `get_reserve_months()`; `archive_investment_movement` desfaz as destinações do aporte; o acumulado da mesada desconta as destinações (no back-end) |
 | 4 | Financiamento: contrato, parcelas com decomposição e vínculo ao pagamento, amortizações extras, saldo devedor e projeção SAC | `create_financing`: `financing_system`, `financing_prepayment_mode`, `financing_contracts`, `financing_installments`, `financing_prepayments`; `get_account_balances` dá o saldo devedor (negativo) na conta do financiamento |
 
 A Reserva Itaú da Josy entra depois, sem PR próprio, como mais uma caixinha manual. Os PRs 2 a 4 vêm depois dos PRs da virada (seção 20).
@@ -739,8 +739,8 @@ A Reserva Itaú da Josy entra depois, sem PR próprio, como mais uma caixinha ma
 | `investment_snapshots` | `account_id` (conta `investment`), `snapshot_date`, `balance_cents` (≥ 0). Único `(account_id, snapshot_date)`: registrar de novo no mesmo dia atualiza (update e, sem linha, insert; sem upsert, 6.3) |
 | `investment_movements` | `account_id`, `kind` (`deposit` / `withdrawal` / `adjustment`), `movement_date`, `gross_cents` (> 0; no ajuste, com sinal, ≠ 0), `income_tax_cents` e `iof_cents` (≥ 0, só no resgate, somando menos que o bruto), `net_cents` (coluna gerada: bruto − IR − IOF), `transfer_id` (a transferência entre a conta corrente e a caixinha: obrigatória no aporte e no resgate, nula no ajuste; única), `description` (opcional), `archived_at`. Trigger: retrato e movimento só em conta `investment`, a partir da data do saldo inicial |
 | `reserves` | `name` (1–80, único entre as ativas), `description`, `target_cents` e `target_date` (opcionais), `priority`, `archived_at` |
-| `reserve_accounts` | `reserve_id`, `account_id` (conta `investment`), `share_kind` (`full` / `amount` / `percent`), `share_value` (centavos no `amount`, centésimos de ponto percentual no `percent`, nulo no `full`), `valid_from`, `valid_to` (nulo = vigente). Sem sobreposição de vigência para a mesma reserva e conta (exclusion constraint). Trigger adiado: na mesma data, os percentuais (e o integral = 100%) de uma conta somando as reservas não passam de 100% |
-| `allowance_allocations` | `user_id`, `reserve_id`, `investment_movement_id` (um aporte, `kind = 'deposit'`), `amount_cents` (> 0, ≤ o aporte somando as destinações ativas dele), `allocated_on`, `archived_at` (desfazer = arquivar) |
+| `reserve_accounts` | `reserve_id`, `account_id` (conta `investment`), `share_kind` (`full` / `amount` / `percent`), `share_value` (centavos no `amount`, centésimos de ponto percentual no `percent`, nulo no `full`), `valid_from`, `valid_to` (nulo = vigente; exclusivo, > `valid_from`). Trigger adiado (`RESERVE_ACCOUNT_INVALID`): só conta `investment`; sem sobreposição de vigência para a mesma reserva e conta; na mesma data, os percentuais (e o integral = 100%) de uma conta somando as reservas não passam de 100%, e o integral não divide a conta com outro vínculo |
+| `allowance_allocations` | `user_id`, `reserve_id`, `investment_movement_id` (um aporte ativo, `kind = 'deposit'`, numa conta vinculada à reserva na data do aporte), `amount_cents` (> 0, ≤ o aporte somando as destinações ativas dele), `allocated_on`, `archived_at` (desfazer = arquivar). Trigger adiado: `ALLOWANCE_ALLOCATION_INVALID`. O limite do acumulado e a janela de 60 dias ficam no back-end |
 | `financing_contracts` | `account_id` (conta `financing`, única), `principal_cents`, `contract_date`, `system` (`sac`), `annual_rate_bp` (taxa anual em centésimos de ponto), `term_months`, `initial_balance_cents`, `first_due_date`, `due_day` |
 | `financing_installments` | `contract_id`, `number` (único no contrato), `due_date`, `total_cents`, `amortization_cents`, `interest_cents`, `insurance_cents`, `fees_cents` (check: a soma das partes = total), `transaction_id` (o pagamento, opcional, único) |
 | `financing_prepayments` | `contract_id`, `prepaid_on`, `amount_cents`, `mode` (`reduce_term` / `reduce_installment`), `reported_balance_cents` (saldo devedor informado pela Caixa depois), `transaction_id` (a transferência, opcional, única) |
@@ -756,7 +756,8 @@ Todas com auditoria, RLS sem políticas e log (6).
 | `get_investment_months(p_from, p_to)` | Por conta de investimento ativa e mês (a partir do mês do saldo inicial): saldo no fim do mês anterior e no fim do mês (`investment_balance_at`), aportes, resgates brutos, ajustes, IR, IOF e a data do último retrato dentro do mês. O back-end calcula o rendimento (G29); mês sem retrato fica sem rendimento |
 | `create_investment_movement(p_movement, p_outgoing, p_incoming)` | Grava as duas pontas (tipo `investment_deposit` ou `investment_withdrawal`, mesmo `transfer_id`) e o movimento, juntos; no ajuste, só o movimento |
 | `archive_investment_movement(p_id, p_at, p_by)` | Arquiva o movimento e as pontas |
-| `get_reserve_balances(p_date)` | Por reserva: a soma das partes vigentes na data, sobre o último retrato de cada conta até a data (G31) |
+| `reserve_balances_at(p_date)` | Por reserva ativa: a soma das partes dos vínculos vigentes na data sobre o saldo de cada conta no fim do dia (`investment_balance_at`): integral = o saldo; percentual = saldo × % (para baixo); por valor = o menor entre o valor e o saldo (G31) |
+| `get_reserve_months(p_from, p_to)` | O saldo de cada reserva ativa no fim de cada mês (evolução e projeção, UC-53) |
 
 ### 19.4 Regras no back-end
 
@@ -764,12 +765,13 @@ Todas com auditoria, RLS sem políticas e log (6).
 - A conferência das pontas (`check_transaction_integrity`: duas ativas, opostas, mesma data e competência) vale também para `investment_deposit`/`investment_withdrawal`, e `transactions_transfer_id_check` passou a aceitá-los (exige o vínculo, salvo nos aportes e resgates importados do Open Finance, que estão arquivados desde a virada).
 - A caixinha fica fora da transferência comum e do lançamento de despesa/receita; as pontas do aporte e do resgate não são editadas nem excluídas pela rota de lançamentos.
 - **Projeção SAC** (UC-55): amortização = saldo devedor ÷ parcelas restantes; juros = saldo × ((1 + taxa anual)^(1/12) − 1); seguros e taxas repetem a última parcela. Calculada a cada leitura, não gravada.
-- **Patrimônio** (G35): `get_account_balances()` − as faturas em aberto calculadas (`get_card_bills`, seção 20.4).
+- **Patrimônio** (G35): soma dos saldos (`get_account_balances()`) das contas ativas correntes, de benefício, de investimento e de cartão (o saldo do cartão já é −o que se deve, inclusive parcelas futuras). O financiamento entra no PR 8.
+- **Projeção da reserva** (UC-53): (saldo do mês atual − saldo de 6 meses atrás) ÷ meses; meses até o alvo = (alvo − saldo) ÷ ritmo, para cima.
 
 ### 19.5 Testes pgTAP novos
 
 - `119_investments` (o 118 ficou com os cartões): retrato único por conta e dia e só em conta de investimento; líquido = bruto − IR − IOF; saldo da conta corrente com as pontas; saldo da caixinha pelo retrato e pelo ajuste depois dele; meses com e sem retrato; excluir arquiva as pontas; pontas opostas.
-- `120_reserves`: vigência sem sobreposição; soma de percentuais até 100%; saldo da reserva na data; destinação até o aporte.
+- `120_reserves`: vigência sem sobreposição; integral não divide a conta; soma de percentuais até 100%; só conta de investimento; saldo da reserva na data (integral, percentual e valor limitado ao saldo) e mês a mês; destinação até o aporte.
 - `121_financing`: partes da parcela = total; saldo devedor (G33) com parcelas e amortizações extras.
 
 ## 20. Virada para o manual

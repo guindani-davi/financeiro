@@ -19,6 +19,7 @@ import { addDaysTo, todayInSaoPaulo } from '../../../commitments/policies/months
 import { IIdGenerator } from '../../../ids/i.id-generator.js';
 import { IUsersService } from '../../../users/services/i.users.service.js';
 import { allowanceSummary, monthlyAllowance } from '../../policies/allowances.js';
+import { IAllocationsRepository } from '../../repositories/i.allocations.repository.js';
 import { budgetMonth } from '../../policies/budget-month.js';
 import { IBudgetRepository } from '../../repositories/i.budget.repository.js';
 import { IBudgetService, type PlanningSummary } from '../i.budget.service.js';
@@ -33,6 +34,7 @@ export class BudgetService extends IBudgetService {
   private readonly usersService: IUsersService;
   private readonly idGenerator: IIdGenerator;
   private readonly clock: IClock;
+  private readonly allocations: IAllocationsRepository;
 
   public constructor(
     repository: IBudgetRepository,
@@ -40,8 +42,10 @@ export class BudgetService extends IBudgetService {
     usersService: IUsersService,
     idGenerator: IIdGenerator,
     clock: IClock,
+    allocations: IAllocationsRepository,
   ) {
     super();
+    this.allocations = allocations;
     this.repository = repository;
     this.categoriesService = categoriesService;
     this.usersService = usersService;
@@ -120,9 +124,10 @@ export class BudgetService extends IBudgetService {
     ]);
     const first = versions.map((version) => version.validFrom).sort()[0] ?? referenceMonth;
     const from = first < referenceMonth ? first : referenceMonth;
-    const [spending, emergencyMonths] = await Promise.all([
+    const [spending, emergencyMonths, allocations] = await Promise.all([
       this.repository.allowanceSpending(from, referenceMonth),
       this.repository.emergencyMonths(from, referenceMonth),
+      this.allocations.listActive(),
     ]);
     return allowanceSummary({
       referenceMonth,
@@ -131,6 +136,7 @@ export class BudgetService extends IBudgetService {
       versions,
       spending,
       emergencyMonths,
+      allocations,
     });
   }
 

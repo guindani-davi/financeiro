@@ -57,6 +57,7 @@ const input = (overrides: Partial<AllowanceSummaryInput> = {}): AllowanceSummary
     },
   ],
   emergencyMonths: new Set(),
+  allocations: [],
   ...overrides,
 });
 
@@ -76,6 +77,7 @@ describe('allowances', () => {
         allowanceCents: 80_000,
         spentCents: 40_000,
         surplusCents: 40_000,
+        allocatedCents: 0,
         accumulatedCents: 60_000,
       },
       {
@@ -83,6 +85,7 @@ describe('allowances', () => {
         allowanceCents: 70_000,
         spentCents: 90_000,
         surplusCents: 0,
+        allocatedCents: 0,
         accumulatedCents: 20_000,
       },
       {
@@ -90,6 +93,7 @@ describe('allowances', () => {
         allowanceCents: 70_000,
         spentCents: 50_000,
         surplusCents: 20_000,
+        allocatedCents: 0,
         accumulatedCents: 20_000,
       },
     ]);
@@ -102,6 +106,41 @@ describe('allowances', () => {
       accumulatedCents: 60_000,
     });
     expect(me.bySubcategory.map((item) => item.name)).toEqual(['Mesada básica', 'Mesada extra']);
+  });
+
+  it('a destinação sai do acumulado no mês em que foi feita e só quem destinou a vê (UC-37)', () => {
+    const allocation = {
+      id: 'a1',
+      userId: 'me',
+      reserveId: 'r1',
+      reserveName: 'Emergência',
+      investmentMovementId: 'm1',
+      amountCents: 15_000,
+      allocatedOn: '2026-10-20',
+    };
+    const summary = allowanceSummary(input({ allocations: [allocation] }));
+    const me = summary.people[0]!;
+    expect(me.history.map((month) => [month.allocatedCents, month.accumulatedCents])).toEqual([
+      [0, 45_000],
+      [15_000, 5_000],
+      [0, 20_000],
+    ]);
+    expect(me.accumulatedCents).toBe(45_000);
+    expect(me.allocations).toEqual([
+      {
+        id: 'a1',
+        reserveId: 'r1',
+        reserveName: 'Emergência',
+        investmentMovementId: 'm1',
+        amountCents: 15_000,
+        allocatedOn: '2026-10-20',
+      },
+    ]);
+    const partnerView = allowanceSummary(
+      input({ viewerId: 'partner', allocations: [allocation] }),
+    ).people.find((person) => person.userId === 'me')!;
+    expect(partnerView.allocations).toEqual([]);
+    expect(partnerView.accumulatedCents).toBe(45_000);
   });
 
   it('da outra pessoa, só os totais (P2)', () => {

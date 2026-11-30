@@ -150,13 +150,32 @@ export type {
 
 export { AllowanceKind } from './allowances/models/allowance.model.js';
 export type {
+  AllocationCandidate,
+  AllowanceAllocation,
   AllowanceMonth,
   AllowanceSpending,
   AllowanceSummary,
   AllowanceVersion,
   PersonAllowance,
 } from './allowances/models/allowance.model.js';
-export type { SaveAllowanceBody } from './allowances/dtos/allowance.dto.js';
+export type {
+  CreateAllowanceAllocationBody,
+  SaveAllowanceBody,
+} from './allowances/dtos/allowance.dto.js';
+export { RESERVE_PERCENT_SCALE, ReserveShareKind } from './reserves/models/reserve.model.js';
+export type {
+  Reserve,
+  ReserveLink,
+  ReserveMonth,
+  ReserveProgress,
+  ReserveSummary,
+} from './reserves/models/reserve.model.js';
+export type {
+  AddReserveLinkBody,
+  CreateReserveBody,
+  EndReserveLinkBody,
+  UpdateReserveBody,
+} from './reserves/dtos/reserve.dto.js';
 
 export {
   NOTIFICATION_EMAIL_DEFAULTS,

@@ -558,7 +558,7 @@ Ficam como estavam: G1, G3 a G7, G15 a G19, G21 a G27, G29 a G34.
 | G32 | **Sobra da mesada destinada** (UC-37) é um aporte real ligado a uma reserva; o valor sai do acumulado da mesada de quem destinou |
 | G33 | **Saldo devedor do financiamento** = saldo inicial − amortizações das parcelas pagas − amortizações extras |
 | G34 | **A parcela do financiamento é despesa** (Moradia › Parcela do apartamento, como hoje). A **amortização extra** é transferência para a conta do financiamento, não despesa |
-| G35 | **Patrimônio** = saldos das contas correntes, de benefício e de investimento − faturas em aberto dos cartões (calculadas, UC-18, incluindo a fatura atual ainda não fechada) − saldo devedor do financiamento |
+| G35 | **Patrimônio** = saldos das contas correntes, de benefício e de investimento − o que se deve nos cartões (o saldo do cartão: faturas fechadas e a atual, e as parcelas futuras, porque a compra já foi feita) − saldo devedor do financiamento (PR 8) |
 
 ### UC-50 Registrar aporte ou resgate
 
@@ -582,22 +582,25 @@ Ficam como estavam: G1, G3 a G7, G15 a G19, G21 a G27, G29 a G34.
 
 ### UC-53 Gerenciar reservas
 
-- **Reserva**: nome, descrição, valor-alvo e data-alvo (opcionais), prioridade, arquivar. Começam duas: **Reserva de emergência** e **Amortização do financiamento**.
-- Tela **Reservas**: saldo (G31), % do alvo, evolução mensal e projeção ("no ritmo dos últimos 6 meses, o alvo chega em X meses"; sem alvo, sem projeção).
-- O Início mostra as reservas com saldo e % do alvo.
+- **Reserva** (Patrimônio › **Reservas**): nome, descrição, valor-alvo e data-alvo (opcionais), prioridade (0 = mais importante), arquivar. O Davi cria as duas iniciais: **Reserva de emergência** e **Amortização do financiamento**.
+- Tela **Reservas**: cada reserva com saldo (G31), % do alvo e projeção; o total nas reservas. A tela da reserva traz também as caixinhas vinculadas e o saldo mês a mês (12 meses).
+- **Evolução e projeção** começam no mês do primeiro vínculo (antes dele o saldo é zero, e vincular não é crescimento). **Projeção**: crescimento médio por mês entre o saldo de 6 meses atrás (ou o mais antigo que houver) e o do mês atual; "no ritmo dos últimos 6 meses, o alvo chega em N meses". Sem alvo, com o alvo atingido ou sem crescimento, sem projeção.
+- O **Início** mostra as reservas ativas com saldo e % do alvo, e o **patrimônio** (G35).
 
 ### UC-54 Vincular contas a reserva
 
-- Na reserva: **Adicionar conta** de investimento, integral, por valor fixo ou por percentual, a partir de uma data.
-- Trocar ou remover um vínculo encerra o atual na data escolhida (o histórico antes dela continua com o vínculo antigo).
-- Uma conta não pode passar de 100% (ou do próprio saldo, no vínculo por valor) somando as reservas no mesmo dia.
-- Hoje: Reserva de emergência = caixinha comum do Davi (integral); depois, + Reserva Itaú da Josy.
+- Na reserva: **Vincular caixinha** (conta de investimento): a caixinha inteira, um percentual ou um valor fixo (no máximo o saldo da caixinha), a partir de uma data.
+- Vale no dia d se começou até d e não terminou (o término é exclusivo). **Encerrar** grava a data em que deixa de valer; o histórico antes dela continua com o vínculo antigo. Encerrar no próprio dia em que começa (ou antes) remove o vínculo, para corrigir um lançado por engano.
+- Trocar a parte = encerrar o atual e vincular de novo a partir da mesma data.
+- No mesmo dia, uma caixinha não passa de 100% somando as reservas, e a vinculada inteira não se divide com outra; a mesma caixinha não se repete na mesma reserva em períodos que se sobrepõem.
+- Hoje: Reserva de emergência = caixinha comum do Davi (inteira); depois, + Reserva Itaú da Josy.
 
 ### UC-37 Destinar sobra da mesada a reserva
 
-- Na Mesada (UC-36), quem tem acumulado positivo pode **destinar** parte dele a uma reserva: escolhe a reserva e **um aporte real** numa conta vinculada a ela (UC-50), dos últimos 60 dias e ainda não destinado. O valor destinado é no máximo o do aporte e o do acumulado.
-- O acumulado da mesada passa a ser: soma das sobras − destinações (G32). Desfazer a destinação devolve o valor ao acumulado.
-- Cada um destina só a própria sobra (a mesada é privada, P2); o outro vê apenas que a reserva recebeu o aporte.
+- Em Planejamento › Mesada, na **própria** mesada com acumulado positivo: **Destinar a uma reserva**. Escolhe **um aporte real** (UC-50) dos últimos 60 dias numa caixinha vinculada a uma reserva na data do aporte, a reserva e o valor: no máximo o acumulado e o que ainda resta do aporte (somando as destinações dos dois).
+- O acumulado da mesada passa a ser: soma das sobras − destinações (G32). A destinação conta no mês em que foi feita (coluna "Destinado" no histórico).
+- **Desfazer** devolve o valor ao acumulado. Excluir o aporte (UC-50) desfaz também as destinações dele.
+- Cada um destina só a própria sobra e vê só as próprias destinações (P2); o outro vê o acumulado menor e o aporte na reserva.
 
 ### UC-55 Gerenciar financiamento
 

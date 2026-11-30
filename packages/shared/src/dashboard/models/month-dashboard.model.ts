@@ -1,4 +1,5 @@
 import type { BudgetTotals, UpcomingBill } from '../../budget/models/budget.model.js';
+import type { ReserveProgress } from '../../reserves/models/reserve.model.js';
 
 /** Total de uma subcategoria no mês, em centavos (sempre positivo). */
 export interface SubcategoryTotal {
@@ -53,4 +54,11 @@ export interface MonthDashboard {
   receivableOpenCents: number;
   /** Receitas em contas de benefício (Caju). Renda = `incomeCents` − isto (UC-45). */
   benefitIncomeCents: number;
+  /**
+   * Patrimônio hoje (G35): contas correntes, de benefício e de investimento menos o que se deve
+   * nos cartões (inclusive parcelas futuras). O financiamento entra no PR 8.
+   */
+  netWorthCents: number;
+  /** Reservas ativas, por prioridade (UC-53). */
+  reserves: ReserveProgress[];
 }

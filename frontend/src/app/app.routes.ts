@@ -37,6 +37,11 @@ export const routes: Routes = [
           import('./features/investments/investments.routes').then((m) => m.INVESTMENTS_ROUTES),
       },
       {
+        path: 'wealth/reserves',
+        loadChildren: () =>
+          import('./features/reserves/reserves.routes').then((m) => m.RESERVES_ROUTES),
+      },
+      {
         path: 'notifications',
         title: 'Avisos · Financeiro',
         loadComponent: () =>
