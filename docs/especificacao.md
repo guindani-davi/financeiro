@@ -304,7 +304,7 @@ Exemplos de receita: salários (estimado), venda de VA (fixo), aulas (fixo, mas 
 ### 5.16 Painel e relatórios
 
 - **Painel do mês**: renda (dinheiro) e benefícios separados, despesas, saldo do mês, orçamento por categoria, compromissos a vencer, faturas de cartão em aberto, valores a receber, reservas.
-- **Relatórios** (tela Relatórios, decisão de 2026-11-30): despesas por categoria/subcategoria, evolução mensal e receitas por fonte, com filtros de pessoa, conta e período. Previsto × realizado, cartões (faturas e parcelas futuras), investimentos, reservas e financiamento ficam nas telas próprias.
+- **Relatórios** (tela Relatórios, decisão de 2026-11-30): despesas por categoria/subcategoria, evolução mensal e receitas por fonte, com filtros de pessoa, conta e período. Previsto × realizado, cartões (faturas e parcelas futuras), investimentos, reservas e financiamento ficam nas telas próprias. Guia de uso: [relatórios](guias/relatorios.md).
 - **Exportação** CSV dos lançamentos, com os filtros da lista (respeitando a privacidade P2). Decisão de 2026-11-30: os relatórios ficam só na tela.
 - Todos os relatórios usam **competência** e **despesa líquida** (após reembolsos).
 

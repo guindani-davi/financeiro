@@ -50,6 +50,12 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'reports',
+        title: 'Relatórios · Financeiro',
+        loadComponent: () =>
+          import('./features/reports/pages/reports-page/reports-page').then((m) => m.ReportsPage),
+      },
+      {
         path: 'notifications',
         title: 'Avisos · Financeiro',
         loadComponent: () =>
