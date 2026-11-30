@@ -104,21 +104,6 @@ export type {
 } from './dashboard/models/month-dashboard.model.js';
 
 export { AccountSource } from './accounts/enums/account-source.enum.js';
-export { ConnectionStatus, SyncStatus } from './open-finance/models/open-finance.model.js';
-export type {
-  BalanceDivergence,
-  OpenFinanceConnection,
-  SyncRunSummary,
-  PluggyCredentialsStatus,
-  ProviderAccount,
-} from './open-finance/models/open-finance.model.js';
-export type {
-  CreateConnectionBody,
-  ProviderAccountLink,
-  SaveConnectionLinksBody,
-  SavePluggyCredentialsBody,
-  UpdateConnectionBody,
-} from './open-finance/dtos/open-finance.dto.js';
 
 export {
   RULE_NAME_MAX_LENGTH,
@@ -229,8 +214,3 @@ export { WRITE_OFF_REASON_MAX_LENGTH } from './receivables/dtos/receivable.dto.j
 export type { ApplyCreditResponse, CreateWriteOffBody } from './receivables/dtos/receivable.dto.js';
 
 export { BudgetScope } from './budget/models/budget.model.js';
-
-export type {
-  BackfillAccountBody,
-  BackfillAccountResult,
-} from './open-finance/dtos/open-finance.dto.js';

@@ -10,6 +10,4 @@ if (existsSync(envFile)) {
 process.env['NODE_ENV'] = 'test';
 process.env['BCRYPT_COST'] = '4';
 process.env['EMAIL_PROVIDER'] = 'log';
-// Chave fixa de teste para o Open Finance, se o .env não tiver uma.
-process.env['ENCRYPTION_KEY'] ??= Buffer.alloc(32, 7).toString('base64');
 process.env['CRON_SECRET'] ??= 'segredo-do-cron-de-teste-com-32-caracteres';

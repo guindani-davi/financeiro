@@ -11,16 +11,12 @@ import {
   type AccountChanges,
   AccountMapper,
   type NewAccountData,
-  type ProviderLink,
 } from '../../mappers/account.mapper.js';
-import { AccountLinkOwnerMismatchException } from '../../exceptions/account-link-owner-mismatch/account-link-owner-mismatch.exception.js';
 import { IAccountsRepository } from '../i.accounts.repository.js';
 
 const LABELS: EntityLabels = { definite: 'a conta', indefinite: 'uma conta com esse apelido' };
 
-const FUNCTION_ERRORS = {
-  ACCOUNT_LINK_OWNER_MISMATCH: () => new AccountLinkOwnerMismatchException(),
-};
+const FUNCTION_ERRORS = {};
 
 @Injectable()
 export class AccountsRepository extends IAccountsRepository {
@@ -64,42 +60,6 @@ export class AccountsRepository extends IAccountsRepository {
       .single();
     if (error) throw toDomainException(error, LABELS, FUNCTION_ERRORS);
     return this.toModel(created, await this.balances());
-  }
-
-  public async listProviderLinks(
-    connectionId: string,
-  ): Promise<{ accountId: string; externalId: string }[]> {
-    const { data, error } = await this.database.client
-      .from('accounts')
-      .select('id, external_id')
-      .eq('connection_id', connectionId)
-      .is('archived_at', null);
-    if (error) throw toDomainException(error, LABELS);
-    return data.flatMap((row) =>
-      row.external_id ? [{ accountId: row.id, externalId: row.external_id }] : [],
-    );
-  }
-
-  public async setProviderLink(
-    id: Account['id'],
-    link: ProviderLink | null,
-    actorId: string,
-  ): Promise<Account> {
-    const at = this.clock.nowIso();
-    const { data, error } = await this.database.client
-      .from('accounts')
-      .update({
-        source: link ? 'open_finance' : 'manual',
-        connection_id: link?.connectionId ?? null,
-        external_id: link?.externalId ?? null,
-        updated_at: at,
-        updated_by: actorId,
-      })
-      .eq('id', id)
-      .select('*')
-      .single();
-    if (error) throw toDomainException(error, LABELS, FUNCTION_ERRORS);
-    return this.toModel(data, await this.balances());
   }
 
   public async earliestTransactionDate(id: Account['id']): Promise<string | null> {
