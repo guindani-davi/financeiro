@@ -57,24 +57,10 @@ export const ERROR_MESSAGES: Readonly<Record<DomainExceptionCode, MessageBuilder
     'Envie um PDF ou uma imagem (JPG, PNG ou HEIC).',
   [DomainExceptionCode.ATTACHMENT_TOO_LARGE]: () =>
     'O arquivo passa de 4 MB. Reduza a foto ou envie um PDF menor.',
-  [DomainExceptionCode.PLUGGY_CREDENTIALS_MISSING]: () =>
-    'Cadastre primeiro o Client ID e o Client Secret do Pluggy.',
-  [DomainExceptionCode.PLUGGY_CREDENTIALS_INVALID]: () =>
-    'O Pluggy recusou o Client ID ou o Client Secret. Confira no painel do Pluggy.',
-  [DomainExceptionCode.PLUGGY_ITEM_NOT_FOUND]: () =>
-    'Não encontramos esse item na sua aplicação do Pluggy. Copie o itemId de novo no painel (Demo › Itens Conectados).',
-  [DomainExceptionCode.PLUGGY_UNAVAILABLE]: () =>
-    'O Pluggy não respondeu agora. Tente de novo em alguns minutos.',
-  [DomainExceptionCode.ENCRYPTION_NOT_CONFIGURED]: () =>
-    'A chave de criptografia do servidor não está configurada.',
   [DomainExceptionCode.IMPORTED_TRANSACTION_LOCKED]: () =>
     'Este lançamento veio do banco: conta, data e valor não mudam e ele não pode ser excluído. Revise o tipo, os itens e a descrição.',
   [DomainExceptionCode.MATCH_NOT_AVAILABLE]: () =>
     'Esta sugestão não está mais disponível: algum dos lançamentos mudou. Recarregue a lista.',
-  [DomainExceptionCode.ACCOUNT_LINK_INVALID]: () =>
-    'Esse vínculo não é possível: a conta precisa ser sua, estar ativa, ser do mesmo tipo e não estar ligada a outra conta do banco.',
-  [DomainExceptionCode.ACCOUNT_LINK_OWNER_MISMATCH]: () =>
-    'Só dá para vincular contas suas às suas conexões.',
   [DomainExceptionCode.COMMITMENT_SUBCATEGORY_INVALID]: () =>
     'O compromisso é do casal: escolha uma subcategoria do mesmo tipo (despesa ou receita) e que não seja privada.',
   [DomainExceptionCode.OCCURRENCE_TRANSACTION_INVALID]: () =>

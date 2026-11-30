@@ -6,7 +6,6 @@ import {
   IsOptional,
   IsString,
   IsUrl,
-  Matches,
   Max,
   Min,
   MinLength,
@@ -66,16 +65,8 @@ export class EnvironmentVariables {
   public JWT_SECRET!: string;
 
   /**
-   * Chave de 32 bytes (base64) que cifra os segredos de terceiros (Client Secret do Pluggy).
-   * Opcional: sem ela, só as rotas do Open Finance falham (ENCRYPTION_NOT_CONFIGURED).
-   */
-  @IsOptional()
-  @Matches(/^[A-Za-z0-9+/]{43}=$/, { message: 'ENCRYPTION_KEY deve ter 32 bytes em base64' })
-  public ENCRYPTION_KEY?: string;
-
-  /**
    * Segredo que o cron da Vercel manda em `Authorization: Bearer`. Opcional: sem ele, a rota do
-   * cron responde 401 e nada é sincronizado sozinho.
+   * cron responde 401 e o job diário (planejamento e avisos) não roda.
    */
   @IsOptional()
   @IsString()

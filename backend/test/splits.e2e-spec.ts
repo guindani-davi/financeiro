@@ -6,8 +6,6 @@ import {
   DomainExceptionCode,
   type MonthDashboard,
   type Person,
-  ReviewStatus,
-  type Transaction,
   TransactionType,
 } from '@financeiro/shared';
 import type { NestExpressApplication } from '@nestjs/platform-express';
@@ -15,12 +13,6 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/configure-app.js';
-import { IPluggyClient } from '../src/pluggy/i.pluggy.client.js';
-import {
-  FAKE_PLUGGY_SECRET,
-  FakePluggyClient,
-  pluggyTransaction,
-} from '../src/testing/fake-pluggy.client.js';
 import { IUsersService } from '../src/users/services/i.users.service.js';
 
 const PASSWORD = 'senha-de-teste-bem-longa';
@@ -38,10 +30,7 @@ interface CategoryJson {
 
 describe('Pessoas e rateio (e2e)', () => {
   let app: NestExpressApplication;
-  const pluggy = new FakePluggyClient();
   const suffix = randomUUID().slice(0, 8);
-  const itemId = `item-${randomUUID()}`;
-  const card = `${itemId}-card`;
   // Um mês só deste teste, para conferir os totais do painel.
   const year = 2600 + Math.floor(Math.random() * 300);
   const month = `${year}-05-01`;
@@ -51,7 +40,6 @@ describe('Pessoas e rateio (e2e)', () => {
   };
   const sub: Record<string, string> = {};
   let accountId: string;
-  let connectionId: string;
   let father: Person;
   let mother: Person;
 
@@ -71,15 +59,8 @@ describe('Pessoas e rateio (e2e)', () => {
       items,
     });
 
-  const cardTransactions = async (): Promise<Transaction[]> =>
-    (await as('ana', 'get', `/transactions?accountId=${cardAccountId}&limit=50`)).body.data.items;
-  let cardAccountId: string;
-
   beforeAll(async () => {
-    const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
-      .overrideProvider(IPluggyClient)
-      .useValue(pluggy)
-      .compile();
+    const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
     app = moduleRef.createNestApplication<NestExpressApplication>({ logger: false });
     configureApp(app);
     await app.init();
@@ -97,17 +78,16 @@ describe('Pessoas e rateio (e2e)', () => {
       users[who] = { id: user.id, token: login.body.data.accessToken };
     }
 
-    const account = (type: AccountType, nickname: string) =>
-      as('ana', 'post', '/accounts').send({
+    accountId = (
+      await as('ana', 'post', '/accounts').send({
         ownerId: users.ana.id,
         institutionId: NUBANK,
-        type,
-        nickname: `${nickname} ${suffix}`,
+        type: AccountType.CHECKING,
+        nickname: `Conta ${suffix}`,
         openingBalanceCents: 0,
         openingBalanceDate: '2026-08-01',
-      });
-    accountId = (await account(AccountType.CHECKING, 'Conta')).body.data.id;
-    cardAccountId = (await account(AccountType.CREDIT_CARD, 'Cartão')).body.data.id;
+      })
+    ).body.data.id;
 
     const categories: CategoryJson[] = (await as('ana', 'get', '/categories')).body.data;
     for (const category of categories) {
@@ -115,20 +95,6 @@ describe('Pessoas e rateio (e2e)', () => {
         sub[`${category.name}/${subcategory.name}`] = subcategory.id;
       }
     }
-
-    await as('ana', 'put', '/open-finance/credentials').send({
-      clientId: `client-${suffix}`,
-      clientSecret: FAKE_PLUGGY_SECRET,
-    });
-    connectionId = (
-      await as('ana', 'post', '/open-finance/connections').send({
-        externalItemId: itemId,
-        institutionId: NUBANK,
-      })
-    ).body.data.id;
-    await as('ana', 'put', `/open-finance/connections/${connectionId}/links`).send({
-      links: [{ externalId: card, accountId: cardAccountId }],
-    });
   });
 
   afterAll(async () => {
@@ -223,72 +189,5 @@ describe('Pessoas e rateio (e2e)', () => {
       10_000,
     );
     expect(tooMuch.status).toBe(422);
-  });
-
-  it('compra parcelada: o rateio de uma parcela vale para as outras e para as próximas', async () => {
-    const purchase = {
-      amount: 300,
-      totalInstallments: 3,
-      purchaseDate: '2026-09-05T15:00:00Z',
-      description: `VET ${suffix}`,
-    };
-    pluggy.transactions.set(card, [
-      pluggyTransaction({
-        ...purchase,
-        id: `${card}-p1`,
-        date: '2026-09-05T15:00:00Z',
-        installmentNumber: 1,
-      }),
-      pluggyTransaction({
-        ...purchase,
-        id: `${card}-p2`,
-        date: '2026-10-05T15:00:00Z',
-        installmentNumber: 2,
-      }),
-    ]);
-    await as('ana', 'post', `/open-finance/connections/${connectionId}/sync`);
-    const [second, first] = await cardTransactions();
-    expect(first!.installmentNumber).toBe(1);
-
-    const reviewed = await as('ana', 'post', `/transactions/${first!.id}/review`).send({
-      type: TransactionType.EXPENSE,
-      referenceMonth: first!.referenceMonth,
-      description: first!.description,
-      items: [
-        {
-          subcategoryId: sub['Pet Shop/Remédios'],
-          amountCents: 30_000,
-          shares: [{ personId: father.id, expectedAmountCents: 15_000 }],
-        },
-      ],
-      updatedAt: first!.updatedAt,
-    });
-    expect(reviewed.status).toBe(200);
-
-    const sibling = (await as('ana', 'get', `/transactions/${second!.id}`)).body
-      .data as Transaction;
-    expect(sibling.reviewStatus).toBe(ReviewStatus.REVIEWED);
-    expect(sibling.items[0]!.shares).toEqual([
-      { personId: father.id, expectedAmountCents: 15_000 },
-    ]);
-
-    // A terceira parcela chega do banco já classificada e revisada.
-    pluggy.transactions.set(card, [
-      ...pluggy.transactions.get(card)!,
-      pluggyTransaction({
-        ...purchase,
-        id: `${card}-p3`,
-        // Hoje: dentro da janela da próxima sincronização (última menos 10 dias).
-        date: new Date().toISOString(),
-        installmentNumber: 3,
-      }),
-    ]);
-    await as('ana', 'post', `/open-finance/connections/${connectionId}/sync`);
-    const third = (await cardTransactions()).find((item) => item.installmentNumber === 3)!;
-    expect(third.reviewStatus).toBe(ReviewStatus.REVIEWED);
-    expect(third.items[0]).toMatchObject({
-      subcategoryId: sub['Pet Shop/Remédios'],
-      shares: [{ personId: father.id, expectedAmountCents: 15_000 }],
-    });
   });
 });

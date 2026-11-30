@@ -11,14 +11,6 @@ export interface NewAccountData {
   readonly nickname: string;
   readonly openingBalanceCents: number;
   readonly openingBalanceDate: string;
-  /** Vínculo com uma conta do Pluggy (conta criada a partir do Open Finance). */
-  readonly providerLink?: ProviderLink;
-}
-
-/** Conta do Pluggy ligada a uma conta do app. */
-export interface ProviderLink {
-  readonly connectionId: string;
-  readonly externalId: string;
 }
 
 export interface AccountChanges {
@@ -60,11 +52,6 @@ export class AccountMapper {
       nickname: data.nickname,
       opening_balance_cents: data.openingBalanceCents,
       opening_balance_date: data.openingBalanceDate,
-      ...(data.providerLink && {
-        source: AccountSource.OPEN_FINANCE,
-        connection_id: data.providerLink.connectionId,
-        external_id: data.providerLink.externalId,
-      }),
       created_at: audit.at,
       created_by: audit.by,
       updated_at: audit.at,
