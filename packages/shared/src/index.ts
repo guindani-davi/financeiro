@@ -163,6 +163,14 @@ export type {
   SaveAllowanceBody,
 } from './allowances/dtos/allowance.dto.js';
 export { RESERVE_PERCENT_SCALE, ReserveShareKind } from './reserves/models/reserve.model.js';
+export { REPORT_MAX_MONTHS, REPORT_SHARED_OWNER } from './reports/dtos/report.dto.js';
+export type { PeriodReportQuery } from './reports/dtos/report.dto.js';
+export type {
+  IncomeSource,
+  PeriodReport,
+  ReportMonthTotals,
+  ReportSeries,
+} from './reports/models/report.model.js';
 export { FinancingPrepaymentMode } from './financing/models/financing.model.js';
 export type {
   FinancingContract,

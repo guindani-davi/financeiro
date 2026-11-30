@@ -2337,6 +2337,24 @@ export type Database = {
           written_off_amount_cents: number;
         }[];
       };
+      get_report_totals: {
+        Args: { p_from: string; p_to: string };
+        Returns: {
+          account_id: string;
+          category_id: string;
+          category_name: string;
+          category_order: number;
+          is_benefit: boolean;
+          is_private: boolean;
+          kind: Database['public']['Enums']['category_kind'];
+          owner_id: string;
+          reference_month: string;
+          subcategory_id: string;
+          subcategory_name: string;
+          subcategory_order: number;
+          total_cents: number;
+        }[];
+      };
       get_reserve_months: {
         Args: { p_from: string; p_to: string };
         Returns: {

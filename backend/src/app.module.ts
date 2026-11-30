@@ -26,6 +26,7 @@ import { InvestmentsModule } from './investments/investments.module.js';
 import { NotificationsModule } from './notifications/notifications.module.js';
 import { PeopleModule } from './people/people.module.js';
 import { ReceivablesModule } from './receivables/receivables.module.js';
+import { ReportsModule } from './reports/reports.module.js';
 import { ReservesModule } from './reserves/reserves.module.js';
 import { RefundsModule } from './refunds/refunds.module.js';
 import { StorageModule } from './storage/storage.module.js';
@@ -60,6 +61,7 @@ import { UsersModule } from './users/users.module.js';
     InvestmentsModule,
     ReservesModule,
     FinancingModule,
+    ReportsModule,
     AttachmentsModule,
     DashboardModule,
     CardsModule,

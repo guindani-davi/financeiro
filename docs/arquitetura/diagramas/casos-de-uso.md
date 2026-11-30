@@ -650,6 +650,7 @@ Ficam como estavam: G1, G3 a G7, G15 a G19, G21 a G27, G29 a G34.
   - **Evolução**: por mês, receitas, despesas e saldo (receitas − despesas), com uma barra simples; e, escolhendo uma categoria de despesa, o total dela mês a mês.
   - **Receitas por fonte**: total do período por subcategoria de receita (salário, benefício, rendimentos, outros), com o % e o mês a mês; as receitas em conta de benefício (Caju) aparecem destacadas, como no painel (UC-45).
 - Mês sem lançamento entra com zero (a média divide pelos meses do período).
+- O período vai até 36 meses. Guia de uso: [relatórios](../../guias/relatorios.md).
 
 ### UC-62 Exportar CSV dos lançamentos
 
