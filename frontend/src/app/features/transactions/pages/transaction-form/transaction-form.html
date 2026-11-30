@@ -5,6 +5,40 @@
   <p class="alert-error mt-6" role="alert">{{ message }}</p>
 } @else if (isEdit() && !original()) {
   <p class="mt-6 text-sm text-slate-500">Carregando…</p>
+} @else if (paysBills().length > 0) {
+  <section class="card mt-4 space-y-3 p-4" aria-labelledby="pays-title">
+    <h2 id="pays-title" class="font-medium">Lançamento salvo. Ele paga uma conta da casa?</h2>
+    @for (suggestion of paysBills(); track suggestion.occurrence.id) {
+      <div class="rounded-lg border border-slate-200 p-3 dark:border-slate-800">
+        <p class="text-sm">
+          <span class="font-medium">{{ suggestion.occurrence.name }}</span>
+          · vence {{ dueLabel(suggestion.occurrence.dueDate) }}
+        </p>
+        <div class="mt-2 flex flex-wrap gap-2">
+          <button
+            class="btn-primary w-auto"
+            type="button"
+            [disabled]="busy()"
+            (click)="answerBill(suggestion, true)"
+          >
+            Sim, paga esta conta
+          </button>
+          <button
+            class="btn-ghost"
+            type="button"
+            [disabled]="busy()"
+            (click)="answerBill(suggestion, false)"
+          >
+            Não
+          </button>
+        </div>
+      </div>
+    }
+    @if (serverError(); as message) {
+      <p class="alert-error" role="alert">{{ message }}</p>
+    }
+    <a class="link text-sm" routerLink="/transactions">Decidir depois</a>
+  </section>
 } @else {
   @if (readOnlyReason(); as reason) {
     <p

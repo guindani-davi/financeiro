@@ -165,16 +165,6 @@ export class BudgetRepository extends IBudgetRepository {
     );
   }
 
-  public async unclassifiedExpenseCents(referenceMonth: string): Promise<number> {
-    const { data, error } = await this.database.client.rpc('get_unclassified_totals', {
-      p_reference_month: referenceMonth,
-    });
-    if (error) throw toDomainException(error, LABELS);
-    return data
-      .filter((row) => row.kind === CategoryKind.EXPENSE)
-      .reduce((sum, row) => sum + row.total_cents, 0);
-  }
-
   public async occurrences(referenceMonth: string, audit: AuditStamp): Promise<BudgetOccurrence[]> {
     const { error: ensureError } = await this.database.client.rpc('ensure_commitment_occurrences', {
       p_from_month: referenceMonth,

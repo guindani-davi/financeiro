@@ -4,27 +4,18 @@ import type {
   OpenShare,
   RefundDetail,
   RefundPurchaseItem,
-  RefundSuggestion,
-  RefundSuggestionBody,
   SaveRefundLinksBody,
-  AcceptMatchBody,
   DismissOccurrenceSuggestionBody,
   OccurrenceSuggestion,
   SettleOccurrenceBody,
   Account,
-  ApplyRulesResponse,
   Attachment,
   AttachmentDownload,
   Category,
   CreateTransactionBody,
   CreateTransferBody,
   ListTransactionsQuery,
-  MatchRef,
-  MatchSuggestion,
   PaginatedResponse,
-  ReviewBatchBody,
-  ReviewBatchResponse,
-  ReviewTransactionBody,
   Person,
   SafeUser,
   Transaction,
@@ -71,32 +62,6 @@ export class TransactionsHttpApi extends ITransactionsApi {
       .pipe(map(TransactionsMapper.toTransaction));
   }
 
-  public review(id: Transaction['id'], body: ReviewTransactionBody): Observable<Transaction> {
-    return this.api
-      .post<Transaction>(`/transactions/${id}/review`, body)
-      .pipe(map(TransactionsMapper.toTransaction));
-  }
-
-  public listMatches(): Observable<MatchSuggestion[]> {
-    return this.api.get<MatchSuggestion[]>('/matches').pipe(
-      map((suggestions) =>
-        suggestions.map((suggestion) => ({
-          ...suggestion,
-          first: TransactionsMapper.toTransaction(suggestion.first),
-          second: TransactionsMapper.toTransaction(suggestion.second),
-        })),
-      ),
-    );
-  }
-
-  public acceptMatch(body: AcceptMatchBody): Observable<void> {
-    return this.api.postWithoutContent('/matches/accept', body);
-  }
-
-  public dismissMatch(ref: MatchRef): Observable<void> {
-    return this.api.postWithoutContent('/matches/dismiss', ref);
-  }
-
   public listOccurrenceSuggestions(): Observable<OccurrenceSuggestion[]> {
     return this.api.get<OccurrenceSuggestion[]>('/commitment-occurrences/suggestions').pipe(
       map((suggestions) =>
@@ -114,14 +79,6 @@ export class TransactionsHttpApi extends ITransactionsApi {
 
   public dismissOccurrenceSuggestion(body: DismissOccurrenceSuggestionBody): Observable<void> {
     return this.api.postWithoutContent('/commitment-occurrences/suggestions/dismiss', body);
-  }
-
-  public applyRules(): Observable<ApplyRulesResponse> {
-    return this.api.post<ApplyRulesResponse>('/rules/apply');
-  }
-
-  public reviewBatch(body: ReviewBatchBody): Observable<ReviewBatchResponse> {
-    return this.api.post<ReviewBatchResponse>('/transactions/review-batch', body);
   }
 
   public archive(id: Transaction['id'], updatedAt: Transaction['updatedAt']): Observable<void> {
@@ -212,27 +169,6 @@ export class TransactionsHttpApi extends ITransactionsApi {
 
   public listRefundPurchaseItems(id: Transaction['id']): Observable<RefundPurchaseItem[]> {
     return this.api.get<RefundPurchaseItem[]>(`/refunds/${id}/purchase-items`);
-  }
-
-  public listRefundSuggestions(): Observable<RefundSuggestion[]> {
-    return this.api.get<RefundSuggestion[]>('/refunds/suggestions').pipe(
-      map((suggestions) =>
-        suggestions.map((suggestion) => ({
-          ...suggestion,
-          refund: TransactionsMapper.toTransaction(suggestion.refund),
-        })),
-      ),
-    );
-  }
-
-  public acceptRefundSuggestion(body: RefundSuggestionBody): Observable<RefundDetail> {
-    return this.api
-      .post<RefundDetail>('/refunds/suggestions/accept', body)
-      .pipe(map(toRefundDetail));
-  }
-
-  public dismissRefundSuggestion(body: RefundSuggestionBody): Observable<void> {
-    return this.api.postWithoutContent('/refunds/suggestions/dismiss', body);
   }
 }
 

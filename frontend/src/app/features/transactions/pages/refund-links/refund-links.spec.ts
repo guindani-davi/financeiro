@@ -107,15 +107,4 @@ describe('RefundLinks', () => {
     });
     expect(root.textContent).toContain('Distribuição salva.');
   });
-
-  it('receita importada pode virar reembolso', async () => {
-    const root = await render('salario');
-    expect(root.textContent).toContain('Só um reembolso tem vínculos');
-    button(root, 'Tratar como reembolso').click();
-    await settle();
-    expect(api.reviewed[0]).toEqual({
-      id: 'salario',
-      body: expect.objectContaining({ type: TransactionType.REFUND, items: [] }),
-    });
-  });
 });

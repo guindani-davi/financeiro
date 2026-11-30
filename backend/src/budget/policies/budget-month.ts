@@ -43,7 +43,6 @@ export interface BudgetMonthInput {
   readonly lines: readonly BudgetLine[];
   readonly overrides: readonly BudgetOverride[];
   readonly totals: readonly BudgetTotalRow[];
-  readonly unclassifiedExpenseCents: number;
   readonly occurrences: readonly BudgetOccurrence[];
   /** "Mesada — {nome}" da linha que junta os itens privados de outra pessoa. */
   readonly privateLabel: (ownerId: string) => string;
@@ -195,7 +194,6 @@ export function budgetMonth(rawInput: BudgetMonthInput): BudgetMonth {
     mode: input.mode,
     scope,
     categories,
-    unclassifiedCents: input.unclassifiedExpenseCents,
     totals: totalsOf(categories),
     incomes,
   };

@@ -7,8 +7,8 @@ import {
   DomainExceptionCode,
   type ManualTransactionType,
   Money,
+  type OccurrenceSuggestion,
   type Transaction,
-  TransactionSource,
   TransactionType,
 } from '@financeiro/shared';
 import { ApiError, errorMessageOf } from '../../../../core/http/api-error';
@@ -71,6 +71,11 @@ export class TransactionForm {
   protected readonly loadError = signal<string | null>(null);
   protected readonly serverError = signal<string | null>(null);
   protected readonly busy = signal(false);
+  /**
+   * Depois de salvar: contas da casa do mês que este lançamento pode pagar (UC-32). Enquanto
+   * houver alguma, a tela pergunta antes de voltar para a lista.
+   */
+  protected readonly paysBills = signal<OccurrenceSuggestion[]>([]);
   protected readonly showItemsProblem = signal(false);
 
   private nextKey = 1;
@@ -220,11 +225,6 @@ export class TransactionForm {
   private async load(id: string): Promise<void> {
     try {
       const transaction = await this.store.get(id);
-      if (transaction.source === TransactionSource.OPEN_FINANCE) {
-        // Veio do banco: conta, data e valor não mudam; a tela é a da revisão (UC-23).
-        await this.router.navigate(['/transactions', id, 'review'], { replaceUrl: true });
-        return;
-      }
       this.original.set(transaction);
       this.autoMonth = null;
       this.model.set(transactionToForm(transaction));
@@ -252,16 +252,56 @@ export class TransactionForm {
     const body = formToBody(this.model(), this.items());
     try {
       const original = this.original();
-      if (original) {
-        await this.store.update(original.id, { ...body, updatedAt: original.updatedAt });
-      } else {
-        await this.store.create(body);
+      const saved = original
+        ? await this.store.update(original.id, { ...body, updatedAt: original.updatedAt })
+        : await this.store.create(body);
+      const suggestions = await this.billsPaidBy(saved);
+      if (suggestions.length > 0) {
+        this.paysBills.set(suggestions);
+        return undefined;
       }
       await this.router.navigateByUrl('/transactions');
     } catch (error) {
       this.handleError(error);
     }
     return undefined;
+  }
+
+  /** Contas da casa abertas que o lançamento salvo pode pagar; falha aqui não atrapalha o salvar. */
+  private async billsPaidBy(saved: Transaction): Promise<OccurrenceSuggestion[]> {
+    if (saved.type !== TransactionType.EXPENSE && saved.type !== TransactionType.INCOME) return [];
+    try {
+      return (await this.store.occurrenceSuggestions()).filter(
+        (suggestion) => suggestion.transaction.id === saved.id,
+      );
+    } catch {
+      return [];
+    }
+  }
+
+  /** "Sim": liga o lançamento à conta; "Não": a sugestão não volta (UC-32). */
+  protected async answerBill(suggestion: OccurrenceSuggestion, pays: boolean): Promise<void> {
+    this.busy.set(true);
+    this.serverError.set(null);
+    try {
+      if (pays) await this.store.acceptOccurrence(suggestion);
+      else await this.store.dismissOccurrence(suggestion);
+      // Uma conta paga tira as outras sugestões deste lançamento.
+      const remaining = pays
+        ? []
+        : this.paysBills().filter((item) => item.occurrence.id !== suggestion.occurrence.id);
+      this.paysBills.set(remaining);
+      if (remaining.length === 0) await this.router.navigateByUrl('/transactions');
+    } catch (error) {
+      this.serverError.set(errorMessageOf(error));
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  protected dueLabel(isoDate: string): string {
+    const [year, month, day] = isoDate.split('-');
+    return `${day}/${month}/${year}`;
   }
 
   private handleError(error: unknown): void {

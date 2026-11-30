@@ -54,13 +54,12 @@ export class BudgetService extends IBudgetService {
     context: RequestContext,
     scope: BudgetScope = BudgetScope.TOTAL,
   ): Promise<BudgetMonth> {
-    const [mode, lines, overrides, totals, unclassified, occurrences, categories, users, versions] =
+    const [mode, lines, overrides, totals, occurrences, categories, users, versions] =
       await Promise.all([
         this.repository.mode(referenceMonth),
         this.repository.lines(),
         this.repository.overrides(referenceMonth),
         this.repository.monthTotals(referenceMonth),
-        this.repository.unclassifiedExpenseCents(referenceMonth),
         this.repository.occurrences(referenceMonth, this.audit(context)),
         this.categoriesService.listTree(),
         this.usersService.listActiveSafe(),
@@ -76,7 +75,6 @@ export class BudgetService extends IBudgetService {
       lines,
       overrides,
       totals,
-      unclassifiedExpenseCents: unclassified,
       occurrences,
       privateLabel: (ownerId) => `Mesada — ${nameOf(ownerId)}`,
       allowanceBudget: {

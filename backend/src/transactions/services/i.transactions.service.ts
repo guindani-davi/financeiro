@@ -2,9 +2,6 @@ import type {
   CreateTransactionBody,
   ListTransactionsQuery,
   PaginatedResponse,
-  ReviewBatchBody,
-  ReviewBatchResponse,
-  ReviewTransactionBody,
   Transaction,
   UpdateTransactionBody,
 } from '@financeiro/shared';
@@ -42,19 +39,6 @@ export abstract class ITransactionsService {
     body: UpdateTransactionBody,
     context: RequestContext,
   ): Promise<Transaction>;
-
-  /** Revisão de uma importada (UC-23): conta, data e valor ficam os do banco. */
-  public abstract review(
-    id: Transaction['id'],
-    body: ReviewTransactionBody,
-    context: RequestContext,
-  ): Promise<Transaction>;
-
-  /** Revisão em lote: a mesma subcategoria em várias, ou só confirmar as sem itens. */
-  public abstract reviewBatch(
-    body: ReviewBatchBody,
-    context: RequestContext,
-  ): Promise<ReviewBatchResponse>;
 
   public abstract archive(
     id: Transaction['id'],

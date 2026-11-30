@@ -26,7 +26,7 @@ import { EntityNotFoundException } from '../../../common/exceptions/domain/imple
 import { ValidationFailedException } from '../../../common/exceptions/domain/implementations/validation-failed/validation-failed.exception.js';
 import type { AuditStamp } from '../../../common/models/audit-stamp.js';
 import { IIdGenerator } from '../../../ids/i.id-generator.js';
-import { MatchNotAvailableException } from '../../../matches/exceptions/match-not-available/match-not-available.exception.js';
+import { SuggestionNotAvailableException } from '../../../common/exceptions/domain/implementations/suggestion-not-available/suggestion-not-available.exception.js';
 import { ITransactionsService } from '../../../transactions/services/i.transactions.service.js';
 import { IUsersService } from '../../../users/services/i.users.service.js';
 import { CommitmentSubcategoryInvalidException } from '../../exceptions/commitment-subcategory-invalid/commitment-subcategory-invalid.exception.js';
@@ -293,7 +293,7 @@ export class CommitmentsService extends ICommitmentsService {
         (ref) => ref.occurrenceId === body.occurrenceId && ref.transactionId === body.transactionId,
       )
     ) {
-      throw new MatchNotAvailableException();
+      throw new SuggestionNotAvailableException();
     }
     await this.repository.dismissSuggestion(
       this.idGenerator.generate(),

@@ -5,24 +5,15 @@ import {
   type RefundDetail,
   type RefundLinkBody,
   type RefundPurchaseItem,
-  type RefundSuggestion,
-  type AcceptMatchBody,
   type Account,
-  type ApplyRulesResponse,
   type Attachment,
   type AttachmentDownload,
   type CategoryKind,
   type CreateTransactionBody,
   type CreateTransferBody,
-  type MatchRef,
-  type MatchSuggestion,
   type OccurrenceSuggestion,
   type PaginatedResponse,
   ReferenceMonth,
-  type ReviewBatchBody,
-  type ReviewBatchResponse,
-  ReviewStatus,
-  type ReviewTransactionBody,
   type Subcategory,
   type Transaction,
   type TransactionType,
@@ -34,8 +25,6 @@ import { firstValueFrom } from 'rxjs';
 import { ITransactionsApi } from '../data/i.transactions.api';
 
 const PAGE_SIZE = 50;
-/** A caixa de entrada mostra até o limite da API; o resto aparece depois de revisar estas. */
-const INBOX_PAGE_SIZE = 100;
 
 export interface TransactionFilters {
   readonly referenceMonth: ReferenceMonth;
@@ -126,34 +115,6 @@ export class TransactionsStore {
     return firstValueFrom(this.api.update(id, body));
   }
 
-  public review(id: Transaction['id'], body: ReviewTransactionBody): Promise<Transaction> {
-    return firstValueFrom(this.api.review(id, body));
-  }
-
-  public matches(): Promise<MatchSuggestion[]> {
-    return firstValueFrom(this.api.listMatches());
-  }
-
-  public acceptMatch(suggestion: MatchSuggestion): Promise<void> {
-    const body: AcceptMatchBody = {
-      kind: suggestion.kind,
-      firstId: suggestion.first.id,
-      secondId: suggestion.second.id,
-      firstUpdatedAt: suggestion.first.updatedAt,
-      secondUpdatedAt: suggestion.second.updatedAt,
-    };
-    return firstValueFrom(this.api.acceptMatch(body));
-  }
-
-  public dismissMatch(suggestion: MatchSuggestion): Promise<void> {
-    const ref: MatchRef = {
-      kind: suggestion.kind,
-      firstId: suggestion.first.id,
-      secondId: suggestion.second.id,
-    };
-    return firstValueFrom(this.api.dismissMatch(ref));
-  }
-
   public occurrenceSuggestions(): Promise<OccurrenceSuggestion[]> {
     return firstValueFrom(this.api.listOccurrenceSuggestions());
   }
@@ -196,47 +157,6 @@ export class TransactionsStore {
 
   public refundPurchaseItems(id: Transaction['id']): Promise<RefundPurchaseItem[]> {
     return firstValueFrom(this.api.listRefundPurchaseItems(id));
-  }
-
-  public refundSuggestions(): Promise<RefundSuggestion[]> {
-    return firstValueFrom(this.api.listRefundSuggestions());
-  }
-
-  public acceptRefundSuggestion(suggestion: RefundSuggestion): Promise<RefundDetail> {
-    return firstValueFrom(
-      this.api.acceptRefundSuggestion({
-        refundId: suggestion.refund.id,
-        targetKey: suggestion.targetKey,
-        updatedAt: suggestion.refund.updatedAt,
-      }),
-    );
-  }
-
-  public dismissRefundSuggestion(suggestion: RefundSuggestion): Promise<void> {
-    return firstValueFrom(
-      this.api.dismissRefundSuggestion({
-        refundId: suggestion.refund.id,
-        targetKey: suggestion.targetKey,
-      }),
-    );
-  }
-
-  public applyRules(): Promise<ApplyRulesResponse> {
-    return firstValueFrom(this.api.applyRules());
-  }
-
-  public reviewBatch(body: ReviewBatchBody): Promise<ReviewBatchResponse> {
-    return firstValueFrom(this.api.reviewBatch(body));
-  }
-
-  /**
-   * Caixa de entrada: importadas ainda não revisadas das contas de quem vê (as dos outros nem
-   * chegam, G13), de todos os meses, mais recentes primeiro.
-   */
-  public async inbox(): Promise<PaginatedResponse<Transaction>> {
-    return firstValueFrom(
-      this.api.list({ reviewStatus: ReviewStatus.PENDING, page: 1, limit: INBOX_PAGE_SIZE }),
-    );
   }
 
   public archive(transaction: Transaction): Promise<void> {

@@ -23,21 +23,6 @@ export type ManualTransactionType =
   | TransactionType.ADJUSTMENT
   | TransactionType.REFUND;
 
-/** Tipos que uma transação importada pode receber na revisão (UC-23). */
-export type ReviewTransactionType = Exclude<
-  TransactionType,
-  TransactionType.TRANSFER | TransactionType.ADJUSTMENT
->;
-
-export const REVIEW_TRANSACTION_TYPES: readonly ReviewTransactionType[] = [
-  TransactionType.EXPENSE,
-  TransactionType.INCOME,
-  TransactionType.CARD_BILL_PAYMENT,
-  TransactionType.INVESTMENT_DEPOSIT,
-  TransactionType.INVESTMENT_WITHDRAWAL,
-  TransactionType.REFUND,
-];
-
 /** Sentido de um ajuste de saldo. */
 export enum AdjustmentDirection {
   INCREASE = 'increase',

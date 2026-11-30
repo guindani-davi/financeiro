@@ -51,7 +51,6 @@ describe('AllowancePrivacyPolicy.groupMonthTotals (painel)', () => {
       benefitCents: 0,
       subcategories: [],
       isPrivateSummary: true,
-      isUnclassified: false,
     });
     // A própria mesada aparece com o detalhe, na categoria normal.
     const own = grouped.find((item) => item.name === 'Mesada');

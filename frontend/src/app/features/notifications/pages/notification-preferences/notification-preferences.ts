@@ -22,10 +22,6 @@ const LABELS: Record<NotificationType, { title: string; hint: string }> = {
     title: 'Fatura do cartão a vencer',
     hint: '3 dias antes, enquanto houver valor em aberto.',
   },
-  [NotificationType.REVIEW_PENDING]: {
-    title: 'Lançamentos esperando revisão',
-    hint: 'Há mais de 7 dias em A revisar (uma vez por semana).',
-  },
 };
 
 /** Configurações › Avisos: o que chega por e-mail (a central mostra sempre). */

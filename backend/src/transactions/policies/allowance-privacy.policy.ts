@@ -137,7 +137,6 @@ export class AllowancePrivacyPolicy {
           benefitCents: 0,
           subcategories: [],
           isPrivateSummary: true,
-          isUnclassified: false,
         };
         summary.totalCents += row.totalCents;
         summary.benefitCents += row.benefitCents;
@@ -152,7 +151,6 @@ export class AllowancePrivacyPolicy {
         benefitCents: 0,
         subcategories: [],
         isPrivateSummary: false,
-        isUnclassified: false,
         order: row.categoryOrder,
       };
       category.totalCents += row.totalCents;

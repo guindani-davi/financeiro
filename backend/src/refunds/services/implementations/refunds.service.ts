@@ -4,9 +4,6 @@ import {
   type RefundLinkBody,
   RefundLinkKind,
   type RefundPurchaseItem,
-  type RefundSuggestion,
-  type RefundSuggestionBody,
-  RefundSuggestionKind,
   type SaveRefundLinksBody,
   type Transaction,
   TransactionType,
@@ -17,7 +14,6 @@ import { IClock } from '../../../clock/i.clock.js';
 import { ConcurrentModificationException } from '../../../common/exceptions/domain/implementations/concurrent-modification/concurrent-modification.exception.js';
 import { ValidationFailedException } from '../../../common/exceptions/domain/implementations/validation-failed/validation-failed.exception.js';
 import { IIdGenerator } from '../../../ids/i.id-generator.js';
-import { MatchNotAvailableException } from '../../../matches/exceptions/match-not-available/match-not-available.exception.js';
 import { IPeopleService } from '../../../people/services/i.people.service.js';
 import { TransactionWriteForbiddenException } from '../../../transactions/exceptions/transaction-write-forbidden/transaction-write-forbidden.exception.js';
 import { ITransactionsService } from '../../../transactions/services/i.transactions.service.js';
@@ -29,10 +25,7 @@ import {
   refundLink,
   remainingCents,
 } from '../../policies/refund-allocation.js';
-import {
-  IRefundsRepository,
-  type RefundSuggestionRef,
-} from '../../repositories/i.refunds.repository.js';
+import { IRefundsRepository } from '../../repositories/i.refunds.repository.js';
 import { IRefundsService } from '../i.refunds.service.js';
 
 @Injectable()
@@ -87,49 +80,6 @@ export class RefundsService extends IRefundsService {
     return this.repository.purchaseItems(context.userId, id);
   }
 
-  public async suggestions(context: RequestContext): Promise<RefundSuggestion[]> {
-    const refs = await this.repository.suggestions(context.userId);
-    const suggestions: RefundSuggestion[] = [];
-    for (const ref of refs) {
-      const suggestion = await this.build(ref, context);
-      if (suggestion) suggestions.push(suggestion);
-    }
-    return suggestions.sort((a, b) =>
-      b.refund.transactionDate.localeCompare(a.refund.transactionDate),
-    );
-  }
-
-  public async acceptSuggestion(
-    body: RefundSuggestionBody,
-    context: RequestContext,
-  ): Promise<RefundDetail> {
-    const suggestion = await this.findSuggestion(body, context);
-    if (!suggestion) throw new MatchNotAvailableException();
-    let refund = suggestion.refund;
-    if (body.updatedAt !== undefined && body.updatedAt !== refund.updatedAt) {
-      throw new ConcurrentModificationException();
-    }
-    await this.writableRefund(refund.id, context, false);
-
-    // Receita importada a revisar: aceitar a sugestão a revisa como reembolso.
-    if (refund.type !== TransactionType.REFUND) {
-      refund = await this.transactionsService.review(
-        refund.id,
-        {
-          type: TransactionType.REFUND,
-          referenceMonth: refund.referenceMonth,
-          description: refund.description,
-          items: [],
-          updatedAt: refund.updatedAt,
-        },
-        context,
-      );
-    }
-    const current = await this.repository.findLinks(refund.id);
-    await this.save(refund, [...current, ...suggestion.links], refund.updatedAt, context);
-    return this.get(refund.id, context);
-  }
-
   public async applyCredit(personId: string, context: RequestContext): Promise<number> {
     let applied = 0;
     for (const credit of await this.repository.creditRefunds(personId)) {
@@ -152,23 +102,6 @@ export class RefundsService extends IRefundsService {
       applied += total;
     }
     return applied;
-  }
-
-  public async dismissSuggestion(
-    body: RefundSuggestionBody,
-    context: RequestContext,
-  ): Promise<void> {
-    const refs = await this.repository.suggestions(context.userId);
-    if (!refs.some((ref) => ref.refundId === body.refundId && ref.targetKey === body.targetKey)) {
-      throw new MatchNotAvailableException();
-    }
-    await this.repository.dismiss(
-      this.idGenerator.generate(),
-      context.userId,
-      body.refundId,
-      body.targetKey,
-      { at: this.clock.nowIso(), by: context.userId },
-    );
   }
 
   /** Reembolso que quem pede pode alterar (G1). `requireRefund` = já do tipo reembolso. */
@@ -217,50 +150,5 @@ export class RefundsService extends IRefundsService {
       { at: this.clock.nowIso(), by: context.userId },
     );
     if (!saved) throw new ConcurrentModificationException();
-  }
-
-  private async findSuggestion(
-    body: RefundSuggestionBody,
-    context: RequestContext,
-  ): Promise<RefundSuggestion | null> {
-    const refs = await this.repository.suggestions(context.userId);
-    const ref = refs.find(
-      (candidate) => candidate.refundId === body.refundId && candidate.targetKey === body.targetKey,
-    );
-    return ref ? this.build(ref, context) : null;
-  }
-
-  /** Monta a sugestão com a distribuição proposta; `null` quando não sobra nada a vincular. */
-  private async build(
-    ref: RefundSuggestionRef,
-    context: RequestContext,
-  ): Promise<RefundSuggestion | null> {
-    const refund = await this.transactionsService.getVisible(ref.refundId, context);
-    const current =
-      refund.type === TransactionType.REFUND ? await this.repository.findLinks(refund.id) : [];
-    const remaining = remainingCents(refund.amountCents, current);
-    if (remaining <= 0) return null;
-
-    if (ref.kind === RefundSuggestionKind.PERSON && ref.personId) {
-      const [person] = await this.peopleService.findByIds([ref.personId]);
-      const links = allocateToShares(remaining, await this.repository.openShares(ref.personId));
-      if (!person || links.length === 0) return null;
-      return { kind: ref.kind, refund, targetKey: ref.targetKey, targetLabel: person.name, links };
-    }
-    if (ref.kind === RefundSuggestionKind.PURCHASE && ref.purchaseId) {
-      const items = (await this.repository.purchaseItems(context.userId, refund.id)).filter(
-        (item) => item.transactionId === ref.purchaseId,
-      );
-      const links = allocateToItems(remaining, items);
-      if (items.length === 0 || links.length === 0) return null;
-      return {
-        kind: ref.kind,
-        refund,
-        targetKey: ref.targetKey,
-        targetLabel: items[0]!.description,
-        links,
-      };
-    }
-    return null;
   }
 }

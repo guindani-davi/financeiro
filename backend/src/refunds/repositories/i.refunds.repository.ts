@@ -1,20 +1,5 @@
-import type {
-  OpenShare,
-  RefundLink,
-  RefundLinkBody,
-  RefundPurchaseItem,
-  RefundSuggestionKind,
-} from '@financeiro/shared';
+import type { OpenShare, RefundLink, RefundLinkBody, RefundPurchaseItem } from '@financeiro/shared';
 import type { AuditStamp } from '../../common/models/audit-stamp.js';
-
-/** Sugestão como `find_refund_suggestions` devolve. */
-export interface RefundSuggestionRef {
-  readonly kind: RefundSuggestionKind;
-  readonly refundId: string;
-  readonly targetKey: string;
-  readonly personId: string | null;
-  readonly purchaseId: string | null;
-}
 
 /** Reembolso ativo com crédito guardado para uma pessoa. */
 export interface CreditRefund {
@@ -43,14 +28,4 @@ export abstract class IRefundsRepository {
 
   /** Itens de compra que o estorno pode abater (visíveis para `viewerId`). */
   public abstract purchaseItems(viewerId: string, refundId: string): Promise<RefundPurchaseItem[]>;
-
-  public abstract suggestions(viewerId: string): Promise<RefundSuggestionRef[]>;
-
-  public abstract dismiss(
-    id: string,
-    userId: string,
-    refundId: string,
-    targetKey: string,
-    audit: AuditStamp,
-  ): Promise<void>;
 }

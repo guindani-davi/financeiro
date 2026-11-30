@@ -50,13 +50,9 @@ export type {
 
 export {
   AdjustmentDirection,
-  REVIEW_TRANSACTION_TYPES,
   TransactionType,
 } from './transactions/enums/transaction-type.enum.js';
-export type {
-  ManualTransactionType,
-  ReviewTransactionType,
-} from './transactions/enums/transaction-type.enum.js';
+export type { ManualTransactionType } from './transactions/enums/transaction-type.enum.js';
 export { Transaction, TransactionItem } from './transactions/models/transaction.model.js';
 export type { Counterparty } from './transactions/models/transaction.model.js';
 export {
@@ -65,7 +61,6 @@ export {
   TransactionSource,
 } from './transactions/enums/transaction-status.enum.js';
 export {
-  REVIEW_BATCH_MAX,
   TRANSACTION_DESCRIPTION_MAX_LENGTH,
   TRANSACTION_ITEM_NOTES_MAX_LENGTH,
   TRANSACTION_ITEMS_MAX,
@@ -76,9 +71,6 @@ export type {
   ListTransactionsQuery,
   ReclassifySubcategoryBody,
   ReclassifySubcategoryResponse,
-  ReviewBatchBody,
-  ReviewBatchResponse,
-  ReviewTransactionBody,
   TransactionItemBody,
   UpdateTransactionBody,
 } from './transactions/dtos/transaction.dto.js';
@@ -105,20 +97,8 @@ export type {
 
 export { AccountSource } from './accounts/enums/account-source.enum.js';
 
-export {
-  RULE_NAME_MAX_LENGTH,
-  RULE_TEXT_MAX_LENGTH,
-  RuleDirection,
-} from './rules/models/rule.model.js';
-export type { Rule, RuleActions, RuleConditions } from './rules/models/rule.model.js';
-export type { ApplyRulesResponse, CreateRuleBody, UpdateRuleBody } from './rules/dtos/rule.dto.js';
-
 export { CardBillStatus } from './cards/models/card-summary.model.js';
 export type { CardBill, CardSummary, InstallmentPlan } from './cards/models/card-summary.model.js';
-
-export { MatchKind } from './matches/models/match.model.js';
-export type { MatchSuggestion } from './matches/models/match.model.js';
-export type { AcceptMatchBody, MatchRef } from './matches/dtos/match.dto.js';
 
 export {
   COMMITMENT_MAX_REMINDER_DAYS,
@@ -191,17 +171,16 @@ export type { Person } from './people/models/person.model.js';
 export type { CreatePersonBody, UpdatePersonBody } from './people/dtos/person.dto.js';
 export type { SplitShare } from './transactions/models/transaction.model.js';
 
-export { RefundLinkKind, RefundSuggestionKind } from './refunds/models/refund.model.js';
+export { RefundLinkKind } from './refunds/models/refund.model.js';
 export type {
   OpenShare,
   RefundDetail,
   RefundLink,
   RefundLinkBody,
   RefundPurchaseItem,
-  RefundSuggestion,
 } from './refunds/models/refund.model.js';
 export { REFUND_LINKS_MAX } from './refunds/dtos/refund.dto.js';
-export type { RefundSuggestionBody, SaveRefundLinksBody } from './refunds/dtos/refund.dto.js';
+export type { SaveRefundLinksBody } from './refunds/dtos/refund.dto.js';
 
 export type {
   PersonReceivable,

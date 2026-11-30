@@ -21,12 +21,10 @@ import { EmailModule } from './email/email.module.js';
 import { HealthModule } from './health/health.module.js';
 import { IdsModule } from './ids/ids.module.js';
 import { InstitutionsModule } from './institutions/institutions.module.js';
-import { MatchesModule } from './matches/matches.module.js';
 import { NotificationsModule } from './notifications/notifications.module.js';
 import { PeopleModule } from './people/people.module.js';
 import { ReceivablesModule } from './receivables/receivables.module.js';
 import { RefundsModule } from './refunds/refunds.module.js';
-import { RulesModule } from './rules/rules.module.js';
 import { StorageModule } from './storage/storage.module.js';
 import { TransactionsModule } from './transactions/transactions.module.js';
 import { TransfersModule } from './transfers/transfers.module.js';
@@ -59,8 +57,6 @@ import { UsersModule } from './users/users.module.js';
     AttachmentsModule,
     DashboardModule,
     CardsModule,
-    MatchesModule,
-    RulesModule,
     CommitmentsModule,
     BudgetModule,
     NotificationsModule,

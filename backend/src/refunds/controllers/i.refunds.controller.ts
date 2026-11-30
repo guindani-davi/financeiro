@@ -1,26 +1,8 @@
-import type {
-  OpenShare,
-  RefundDetail,
-  RefundPurchaseItem,
-  RefundSuggestion,
-} from '@financeiro/shared';
+import type { OpenShare, RefundDetail, RefundPurchaseItem } from '@financeiro/shared';
 import type { RequestContext } from '../../auth/models/request-context.js';
-import type {
-  OpenSharesQueryDTO,
-  RefundSuggestionBodyDTO,
-  SaveRefundLinksBodyDTO,
-} from '../dtos/refund.dtos.js';
+import type { OpenSharesQueryDTO, SaveRefundLinksBodyDTO } from '../dtos/refund.dtos.js';
 
 export abstract class IRefundsController {
-  public abstract suggestions(context: RequestContext): Promise<RefundSuggestion[]>;
-
-  public abstract accept(
-    body: RefundSuggestionBodyDTO,
-    context: RequestContext,
-  ): Promise<RefundDetail>;
-
-  public abstract dismiss(body: RefundSuggestionBodyDTO, context: RequestContext): Promise<void>;
-
   public abstract openShares(query: OpenSharesQueryDTO): Promise<OpenShare[]>;
 
   public abstract get(id: string, context: RequestContext): Promise<RefundDetail>;

@@ -7,8 +7,6 @@ export enum NotificationType {
   COMMITMENT_INPUT_NEEDED = 'commitment_input_needed',
   /** Fatura fechada e não paga a 3 dias do vencimento. */
   CARD_BILL_DUE_SOON = 'card_bill_due_soon',
-  /** Lançamentos do banco a revisar há mais de 7 dias (só a quantidade, G20). */
-  REVIEW_PENDING = 'review_pending',
 }
 
 /** Se cada tipo vai por e-mail quando a pessoa não escolheu (UC-38). */
@@ -17,7 +15,6 @@ export const NOTIFICATION_EMAIL_DEFAULTS: Readonly<Record<NotificationType, bool
   [NotificationType.COMMITMENT_OVERDUE]: true,
   [NotificationType.COMMITMENT_INPUT_NEEDED]: true,
   [NotificationType.CARD_BILL_DUE_SOON]: true,
-  [NotificationType.REVIEW_PENDING]: false,
 };
 
 /** Aviso da central (nunca cita conteúdo privado, G20). */

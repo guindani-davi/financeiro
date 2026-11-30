@@ -15,11 +15,7 @@ import { addDaysTo, todayInSaoPaulo } from '../../../commitments/policies/months
 import { IEmailService } from '../../../email/i.email.service.js';
 import { IIdGenerator } from '../../../ids/i.id-generator.js';
 import { IUsersService } from '../../../users/services/i.users.service.js';
-import {
-  CARD_BILL_DAYS_BEFORE,
-  isoWeek,
-  notificationDrafts,
-} from '../../policies/notification-rules.js';
+import { CARD_BILL_DAYS_BEFORE, notificationDrafts } from '../../policies/notification-rules.js';
 import { INotificationsRepository } from '../../repositories/i.notifications.repository.js';
 import {
   type DailyNotificationsResult,
@@ -28,8 +24,6 @@ import {
 
 /** Até onde olhar as contas da casa (a antecedência máxima do lembrete é 30 dias). */
 const BILLS_HORIZON_DAYS = 30;
-/** Revisão pendente vira aviso depois de 7 dias. */
-const STALE_REVIEW_DAYS = 7;
 /** Um e-mail que falhou é tentado de novo nos dias seguintes, até este limite. */
 const EMAIL_RETRY_DAYS = 3;
 const LIST_LIMIT = 50;
@@ -65,12 +59,10 @@ export class NotificationsService extends INotificationsService {
     const now = this.clock.now();
     const at = now.toISOString();
     const today = todayInSaoPaulo(now);
-    const staleBefore = new Date(now.getTime() - STALE_REVIEW_DAYS * 86_400_000).toISOString();
 
-    const [bills, cardBills, staleReviews, users] = await Promise.all([
+    const [bills, cardBills, users] = await Promise.all([
       this.repository.openBills(addDaysTo(today, BILLS_HORIZON_DAYS)),
       this.repository.openCardBills(today, addDaysTo(today, CARD_BILL_DAYS_BEFORE)),
-      this.repository.staleReviews(staleBefore),
       this.usersService.listActiveSafe(),
     ]);
 
@@ -79,14 +71,13 @@ export class NotificationsService extends INotificationsService {
       userIds: users.map((user) => user.id),
       bills,
       cardBills,
-      staleReviews,
     });
     const notificationsCreated = await this.repository.insert(
       drafts.map((draft) => ({ ...draft, id: this.idGenerator.generate() })),
       at,
     );
 
-    // O assunto se resolveu (paga, informada, passou do prazo, revisada): sai dos não lidos.
+    // O assunto se resolveu (paga, informada, passou do prazo): sai dos não lidos.
     const ids = (list: readonly { occurrenceId: string }[]) =>
       new Set(list.map((bill) => bill.occurrenceId));
     await this.repository.resolveMissing(
@@ -101,7 +92,6 @@ export class NotificationsService extends INotificationsService {
           NotificationType.CARD_BILL_DUE_SOON,
           new Set(cardBills.filter((bill) => bill.openCents > 0).map((bill) => bill.billId)),
         ],
-        [NotificationType.REVIEW_PENDING, new Set(staleReviews.length > 0 ? [isoWeek(today)] : [])],
       ]),
       at,
     );

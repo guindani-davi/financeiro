@@ -21,12 +21,6 @@ export interface OpenCardBill {
   readonly openCents: number;
 }
 
-/** Importadas a revisar há mais de 7 dias, por dono da conta. */
-export interface StaleReview {
-  readonly ownerId: string;
-  readonly count: number;
-}
-
 export interface NotificationDraft {
   readonly userId: string;
   readonly type: NotificationType;
@@ -41,7 +35,6 @@ export interface NotificationRulesInput {
   readonly userIds: readonly string[];
   readonly bills: readonly OpenBill[];
   readonly cardBills: readonly OpenCardBill[];
-  readonly staleReviews: readonly StaleReview[];
 }
 
 /** Antecedência do aviso de fatura (UC-38). */
@@ -61,23 +54,6 @@ export function dueText(today: string, dueDate: string): string {
   if (days === 0) return 'hoje';
   if (days === 1) return 'amanhã';
   return `em ${days} dias (${dayMonth(dueDate)})`;
-}
-
-/** Semana ISO (`2026-W48`): o aviso de revisão pendente volta no máximo uma vez por semana. */
-export function isoWeek(date: string): string {
-  const day = new Date(`${date}T00:00:00Z`);
-  const weekday = (day.getUTCDay() + 6) % 7;
-  day.setUTCDate(day.getUTCDate() - weekday + 3);
-  const firstThursday = new Date(Date.UTC(day.getUTCFullYear(), 0, 4));
-  const week =
-    1 +
-    Math.round(
-      ((day.getTime() - firstThursday.getTime()) / 86_400_000 -
-        3 +
-        ((firstThursday.getUTCDay() + 6) % 7)) /
-        7,
-    );
-  return `${day.getUTCFullYear()}-W${String(week).padStart(2, '0')}`;
 }
 
 const money = (cents: number) => Money.fromCents(cents).format();
@@ -140,21 +116,6 @@ export function notificationDrafts(input: NotificationRulesInput): NotificationD
         link: `/accounts/${card.accountId}/card`,
       });
     }
-  }
-
-  for (const review of input.staleReviews) {
-    if (review.count <= 0) continue;
-    drafts.push({
-      userId: review.ownerId,
-      type: NotificationType.REVIEW_PENDING,
-      referenceKey: isoWeek(input.today),
-      title:
-        review.count === 1
-          ? '1 lançamento do banco espera revisão'
-          : `${review.count} lançamentos do banco esperam revisão`,
-      body: 'Há mais de 7 dias em A revisar.',
-      link: '/transactions/inbox',
-    });
   }
 
   return drafts;

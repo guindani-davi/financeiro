@@ -3,17 +3,13 @@ import {
   type RefundDetail,
   type RefundLink,
   type RefundPurchaseItem,
-  type RefundSuggestion,
-  type RefundSuggestionBody,
   type SaveRefundLinksBody,
   type Person,
   Account,
-  type AcceptMatchBody,
   type DismissOccurrenceSuggestionBody,
   type OccurrenceSuggestion,
   type SettleOccurrenceBody,
   AccountType,
-  type ApplyRulesResponse,
   Attachment,
   BankStatus,
   type AttachmentDownload,
@@ -22,12 +18,7 @@ import {
   type CreateTransactionBody,
   type CreateTransferBody,
   type ListTransactionsQuery,
-  type MatchRef,
-  type MatchSuggestion,
   type PaginatedResponse,
-  type ReviewBatchBody,
-  type ReviewBatchResponse,
-  type ReviewTransactionBody,
   ReviewStatus,
   SafeUser,
   Subcategory,
@@ -158,34 +149,6 @@ export class FakeTransactionsApi extends ITransactionsApi {
     return of(this.toTransaction(id, body));
   }
 
-  public readonly reviewed: { id: string; body: ReviewTransactionBody }[] = [];
-  public readonly batches: ReviewBatchBody[] = [];
-
-  public review(id: string, body: ReviewTransactionBody): Observable<Transaction> {
-    this.reviewed.push({ id, body });
-    return this.get(id);
-  }
-
-  public suggestions: MatchSuggestion[] = [];
-  public readonly accepted: AcceptMatchBody[] = [];
-  public readonly dismissed: MatchRef[] = [];
-
-  public listMatches(): Observable<MatchSuggestion[]> {
-    return of([...this.suggestions]);
-  }
-
-  public acceptMatch(body: AcceptMatchBody): Observable<void> {
-    this.accepted.push(body);
-    this.suggestions = this.suggestions.filter((s) => s.first.id !== body.firstId);
-    return of(undefined);
-  }
-
-  public dismissMatch(ref: MatchRef): Observable<void> {
-    this.dismissed.push(ref);
-    this.suggestions = this.suggestions.filter((s) => s.first.id !== ref.firstId);
-    return of(undefined);
-  }
-
   public occurrenceSuggestions: OccurrenceSuggestion[] = [];
   public readonly settledOccurrences: { occurrenceId: string; body: SettleOccurrenceBody }[] = [];
   public readonly dismissedOccurrences: DismissOccurrenceSuggestionBody[] = [];
@@ -208,18 +171,6 @@ export class FakeTransactionsApi extends ITransactionsApi {
       (s) => s.occurrence.id !== body.occurrenceId || s.transaction.id !== body.transactionId,
     );
     return of(undefined);
-  }
-
-  public rulesApplied = 0;
-
-  public applyRules(): Observable<ApplyRulesResponse> {
-    this.rulesApplied += 1;
-    return of({ classified: 0, reviewed: 0 });
-  }
-
-  public reviewBatch(body: ReviewBatchBody): Observable<ReviewBatchResponse> {
-    this.batches.push(body);
-    return of({ reviewed: body.transactions.length });
   }
 
   public archive(): Observable<void> {
@@ -342,10 +293,7 @@ export class FakeTransactionsApi extends ITransactionsApi {
   public refundLinks = new Map<string, RefundLink[]>();
   public openShares: OpenShare[] = [];
   public purchaseItems: RefundPurchaseItem[] = [];
-  public refundSuggestions: RefundSuggestion[] = [];
   public savedRefundLinks: { id: string; body: SaveRefundLinksBody }[] = [];
-  public acceptedRefundSuggestions: RefundSuggestionBody[] = [];
-  public dismissedRefundSuggestions: RefundSuggestionBody[] = [];
 
   public getRefund(id: string): Observable<RefundDetail> {
     return of(this.refundDetail(id));
@@ -366,26 +314,6 @@ export class FakeTransactionsApi extends ITransactionsApi {
 
   public listRefundPurchaseItems(): Observable<RefundPurchaseItem[]> {
     return of([...this.purchaseItems]);
-  }
-
-  public listRefundSuggestions(): Observable<RefundSuggestion[]> {
-    return of([...this.refundSuggestions]);
-  }
-
-  public acceptRefundSuggestion(body: RefundSuggestionBody): Observable<RefundDetail> {
-    this.acceptedRefundSuggestions.push(body);
-    this.refundSuggestions = this.refundSuggestions.filter(
-      (item) => item.refund.id !== body.refundId || item.targetKey !== body.targetKey,
-    );
-    return of(this.refundDetail(body.refundId));
-  }
-
-  public dismissRefundSuggestion(body: RefundSuggestionBody): Observable<void> {
-    this.dismissedRefundSuggestions.push(body);
-    this.refundSuggestions = this.refundSuggestions.filter(
-      (item) => item.refund.id !== body.refundId || item.targetKey !== body.targetKey,
-    );
-    return of(undefined);
   }
 
   private refundDetail(id: string): RefundDetail {
