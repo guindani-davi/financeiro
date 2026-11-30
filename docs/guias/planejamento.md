@@ -34,20 +34,16 @@ A tela mostra as contas do mês por vencimento, com **Previsto**, **Pago** e **A
 - **Pular**: o mês não teve a conta (ex.: isenção), com o motivo.
 - **Desfazer**: paga ou pulada volta a prevista.
 
-Se o lançamento ligado for excluído, ou o banco cancelar a transação, a conta volta a prevista. Se um lançamento manual que pagava a conta for casado com o que veio do banco (**Já lançado à mão**), a conta passa para o do banco.
+Se o lançamento ligado for excluído, a conta volta a prevista.
 
-### Sugestões
+### Pergunta ao lançar
 
-O app sugere o pagamento de cada conta prevista, na própria conta e no topo de **Lançamentos › A revisar** (seção **Contas da casa**):
+Ao salvar uma despesa (ou receita) com um item na subcategoria de uma conta da casa ainda prevista no mês, o formulário pergunta **"Isto paga [conta] de [mês]?"**:
 
-- lançamento até 10 dias antes ou depois do vencimento, ainda não ligado a outra conta, e
-- com item na subcategoria do compromisso, ou importado do banco ainda sem itens e com valor até 10% do previsto.
+- **Sim** liga o lançamento à conta, que fica **Paga**;
+- **Não** só fecha a pergunta (dá para ligar depois, pela conta).
 
-**Aceitar** liga; **Ignorar** tira a sugestão só para você.
-
-### Regra automática
-
-Em **Configurações › Regras**, a ação **Pagar a conta da casa do mês** liga o lançamento que chegar do banco à conta prevista do mês dele (pelo mês de competência). Sem tipo e subcategoria na regra, valem os do compromisso. Ex.: descrição contém "enel" → pagar "Conta de luz", já revisada. **Aplicar regras** na caixa de entrada só classifica; o vínculo dos que já estavam lá aparece como sugestão.
+Vale também para o lançamento rápido. Não há regras automáticas nem caixa "A revisar" (saíram na virada para o manual, em 2026-11-30).
 
 ### Arquivar
 
@@ -64,7 +60,6 @@ Em **Planejamento › Orçamento**, por mês e **por categoria de despesa**:
 - Cada categoria mostra o **gasto** (lançamentos com competência no mês), o **a pagar** (contas da casa ainda previstas) e quanto **sobra** ou **estourou**. As contas "a informar" aparecem à parte, sem somar.
 - **Por subcategoria** abre o detalhe; a mesada do outro aparece só como um total ("Mesada — Josy").
 - **Mesada** não tem orçamento manual: vem do valor das mesadas (próximo PR).
-- **A classificar**: o que veio do banco e ainda não tem subcategoria, fora das categorias.
 - **Receitas**: previstas (contas da casa de receita) × recebidas.
 
 ### Modo Emergência
@@ -97,15 +92,14 @@ Todo dia de manhã (7h) o app gera os avisos e manda **um e-mail-resumo** por pe
 | Conta da casa a vencer | dentro da antecedência do compromisso | responsável (ou os dois, se for do casal) | sim |
 | Conta da casa atrasada | passou do vencimento sem pagamento | idem | sim |
 | Valor a informar | conta "informada a cada mês" sem valor, perto do vencimento | idem | sim |
-| Fatura a vencer | fatura fechada com valor em aberto, 3 dias antes | dono do cartão | sim |
-| Lançamentos esperando revisão | há mais de 7 dias em A revisar (uma vez por semana) | dono da conta, só a quantidade | não |
+| Fatura a vencer | fatura calculada fechada com valor a pagar, 3 dias antes do vencimento ([cartões](cartoes.md)) | dono do cartão | sim |
 
 - O **sino** no topo mostra quantos estão em aberto. A **central** (clicar no sino) lista os avisos; abrir um marca como lido e leva ao assunto. **Marcar todos como lidos** limpa o sino.
-- Quando o assunto se resolve (a conta foi paga ou pulada, a fatura foi paga), o aviso aparece como **resolvido** e sai do sino sozinho.
+- Quando o assunto se resolve (a conta foi paga ou pulada, os pagamentos quitaram a fatura), o aviso aparece como **resolvido** e sai do sino sozinho.
 - Cada aviso é gerado uma vez só (o job pode rodar de novo sem repetir).
 - **Configurações › Avisos**: escolha quais tipos chegam por e-mail. A central mostra todos.
 - Nenhum aviso cita mesada ou lançamentos privados.
 
 ## Implantação
 
-O job diário `GET /api/jobs/daily-planning` (cron da Vercel às 7h de São Paulo) cria as contas do mês atual e do seguinte, gera os avisos e manda os e-mails-resumo (pelo provedor de `EMAIL_PROVIDER`, com links para `APP_URL`). Usa o mesmo `CRON_SECRET` da sincronização.
+O job diário `GET /api/jobs/daily-planning` (cron da Vercel às 7h de São Paulo) cria as contas do mês atual e do seguinte, gera os avisos e manda os e-mails-resumo (pelo provedor de `EMAIL_PROVIDER`, com links para `APP_URL`). É o único cron do app e usa o `CRON_SECRET`.

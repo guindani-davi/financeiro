@@ -158,7 +158,7 @@ Um **único projeto Vercel** (`financeiro`, plano Hobby) com dois **Services**, 
 - **Node 24.x**: `engines` nos `package.json` e configuração do projeto.
 - **`.vercelignore`**: impede o envio de `.env` e de artefatos locais quando o deploy sai da CLI.
 - **Cabeçalhos de segurança** do front (HSTS, `nosniff`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`) no `vercel.json`. A CSP entra depois, testada com o Angular.
-- **Cron**: no Hobby, no máximo **uma execução por dia** por job (precisão de ±59 min). Os jobs ficam em `/api/jobs/*`, protegidos por `CRON_SECRET` (`CronSecretGuard`): `open-finance-sync` às 9h UTC (fase 2) e `daily-planning` às 10h UTC (fase 3), uma hora depois.
+- **Cron**: no Hobby, no máximo **uma execução por dia** por job (precisão de ±59 min). Os jobs ficam em `/api/jobs/*`, protegidos por `CRON_SECRET` (`CronSecretGuard`). Há um só: `daily-planning` às 10h UTC (7h em São Paulo). O `open-finance-sync` da fase 2 saiu na virada para o manual (2026-11-30).
 - **Deploy só pelo GitHub Actions** (`deploy.yml`): o projeto não tem integração Git na Vercel.
 
 ## 9. Variáveis de ambiente
@@ -170,13 +170,11 @@ Um **único projeto Vercel** (`financeiro`, plano Hobby) com dois **Services**, 
 | `PASSWORD_PEPPER`, `BCRYPT_COST` | back | Pepper (mín. 32 caracteres) e custo do bcrypt (14 em produção) |
 | `JWT_SECRET`, `ACCESS_TOKEN_TTL_SECONDS` | back | Access token (padrão: 15 minutos) |
 | `REFRESH_TOKEN_TTL_DAYS`, `PASSWORD_RESET_TTL_MINUTES` | back | Validade do refresh token (30 dias) e do link de redefinição (60 minutos) |
-| `ENCRYPTION_KEY` | back | Chave AES-256 (32 bytes em base64) que cifra o Client Secret do Pluggy. Opcional: sem ela a API sobe, mas as rotas do Open Finance respondem erro |
-| `CRON_SECRET` | back | Segredo (mín. 32 caracteres) que o cron da Vercel manda em `Authorization: Bearer` para `GET /api/jobs/open-finance-sync`. Sem ele, a rota responde 401 e não há sincronização automática |
 | `EMAIL_PROVIDER`, `EMAIL_FROM` | back | E-mails: `log` em desenvolvimento; `resend`, `mailgun` ou `disabled` em produção (hoje `resend`) |
 | `MAILGUN_API_KEY`, `MAILGUN_DOMAIN`, `MAILGUN_API_URL` | back | Mailgun: chave da API, domínio de envio e região (padrão EUA) |
 | `RESEND_API_KEY` | back | Resend: chave só de envio, restrita ao domínio `financeiro.familiajd.com.br` |
 | `APP_URL` | back | Links nos e-mails |
-| `CRON_SECRET` | back | Autenticação dos jobs |
+| `CRON_SECRET` | back | Segredo (mín. 32 caracteres) que o cron da Vercel manda em `Authorization: Bearer` para `GET /api/jobs/daily-planning`. Sem ele, a rota responde 401 |
 
 - Local: `backend/.env` (ignorado pelo Git), a partir do `backend/.env.example` (versionado, sem valores).
 - Produção: variáveis do projeto na Vercel. Segredos do CI: *secrets* do GitHub.
@@ -186,7 +184,7 @@ Um **único projeto Vercel** (`financeiro`, plano Hobby) com dois **Services**, 
 
 | Onde | O quê |
 |---|---|
-| Vercel (projeto `financeiro`, ambiente Production) | `NODE_ENV`, `SUPABASE_URL`, `APP_URL`, `EMAIL_PROVIDER`, `EMAIL_FROM`, `BCRYPT_COST` e os segredos `SUPABASE_SECRET_KEY`, `PASSWORD_PEPPER`, `JWT_SECRET`, `RESEND_API_KEY`, `ENCRYPTION_KEY`, `CRON_SECRET` |
+| Vercel (projeto `financeiro`, ambiente Production) | `NODE_ENV`, `SUPABASE_URL`, `APP_URL`, `EMAIL_PROVIDER`, `EMAIL_FROM`, `BCRYPT_COST` e os segredos `SUPABASE_SECRET_KEY`, `PASSWORD_PEPPER`, `JWT_SECRET`, `RESEND_API_KEY`, `CRON_SECRET` (a `ENCRYPTION_KEY` da fase 2 sai depois do deploy da remoção da integração) |
 | GitHub (variáveis do repositório) | `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`, `SUPABASE_PROJECT_REF`, `APP_URL` |
 | GitHub (variáveis do repositório, backup) | `BACKUP_REPO`, `BACKUP_AGE_RECIPIENT` (chave pública) |
 | GitHub (segredos do ambiente `production`) | `VERCEL_TOKEN`, `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `SUPABASE_SECRET_KEY` (backup do Storage), `BACKUP_REPO_TOKEN`, `BACKUP_AGE_IDENTITY` (chave privada, só no teste de restauração) |

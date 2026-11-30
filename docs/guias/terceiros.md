@@ -4,11 +4,11 @@ Para gastos divididos com outras pessoas (pai, mãe, amigos). Tudo aqui é do ca
 
 ## Pessoas
 
-Em **Configurações › Pessoas**: nome e, se quiser, CPF ou CNPJ, chave Pix e uma observação. O CPF serve para o app reconhecer o Pix de volta (veja Reembolsos). **Arquivar** tira a pessoa dos formulários; o histórico continua.
+Em **Configurações › Pessoas**: nome e, se quiser, CPF ou CNPJ, chave Pix e uma observação. São só para consulta. **Arquivar** tira a pessoa dos formulários; o histórico continua.
 
 ## Dividir um gasto
 
-No lançamento (ou na revisão de um que veio do banco), em cada item de despesa: **Dividir com pessoas**.
+No lançamento (ou ao editar), em cada item de despesa: **Dividir com pessoas**.
 
 - Cada parte tem a pessoa e o valor que ela deve devolver. O que sobra é do **casal** (aparece embaixo).
 - **Dividir igualmente** divide o item entre o casal e as pessoas listadas; o centavo que sobra fica com o casal (R$ 100,00 ÷ 3 = 33,34 + 33,33 + 33,33).
@@ -19,31 +19,23 @@ Só a **parte do casal** conta no Início, no orçamento e no previsto × realiz
 
 ## Compra parcelada
 
-Ao dividir uma parcela de uma compra parcelada do cartão, o mesmo rateio vale para as outras parcelas da compra:
+Numa compra **em N vezes** no cartão ([cartões](cartoes.md)), o rateio feito no lançamento vale para todas as parcelas: cada uma nasce com os mesmos itens e partes, na mesma proporção.
 
-- as que já chegaram recebem os mesmos itens e partes;
-- as próximas que o banco mandar já chegam classificadas, divididas e revisadas.
-
-Dá para mudar uma parcela depois; a próxima segue a última editada.
+Ao mudar o rateio de uma parcela depois, o app oferece aplicar às outras parcelas da compra.
 Uma parcela que já tem estorno vinculado e ficaria inválida com a cópia fica como está.
 
 ## Reembolsos
 
 Um reembolso é uma **entrada** que devolve dinheiro: o Pix do pai, o estorno da loja. Ele **nunca conta como receita**; o que ele faz depende de para onde vai o valor.
 
-- **Lançar à mão**: em Novo lançamento, tipo **Reembolso** (sem itens). Os que vêm do banco como estorno já chegam como reembolso; uma receita importada pode virar reembolso na revisão.
-- **Distribuir** (botão *Distribuir o reembolso* no lançamento, ou depois de revisar): o valor vai para
+- **Lançar à mão**: em Novo lançamento, tipo **Reembolso** (sem itens).
+- **Distribuir** (botão *Distribuir o reembolso* no lançamento): o valor vai para
   - **partes de uma pessoa** em aberto: escolha a pessoa e vincule parte a parte ou **Quitar das mais antigas**;
-  - **itens de uma compra** (estorno sem pessoa): abate a despesa **no mês da compra**, até a parte do casal no item;
+  - **itens de uma compra** (estorno sem pessoa): a tela lista as **compras candidatas** (até 90 dias antes, mesma conta e mesmo valor primeiro); abate a despesa **no mês da compra**, até a parte do casal no item;
   - o **excedente**: **crédito da pessoa** (abate os próximos valores dela) ou **receita** (Outras receitas › Outros, ou outra subcategoria de receita), no mês do reembolso.
 - Um reembolso cobre várias partes, e uma parte pode receber vários reembolsos parciais. A soma nunca passa do reembolso, e uma parte nunca recebe mais que o esperado.
 
-### Sugestões
-
-No topo de **A revisar**, a seção **Reembolsos** sugere, com *Aceitar*, *Distribuir à mão* e *Ignorar*:
-
-- entrada de alguém com o **CPF/CNPJ cadastrado numa pessoa** → as partes em aberto dela, das mais antigas para as mais novas, até o valor (aceitar revisa a entrada como reembolso);
-- **estorno no cartão** → a compra do mesmo cartão com o mesmo valor, até 90 dias antes.
+Não há sugestões automáticas: o vínculo é sempre escolhido na tela (as sugestões pelo CPF do Pix saíram na virada para o manual, em 2026-11-30).
 
 ### Editar depois
 

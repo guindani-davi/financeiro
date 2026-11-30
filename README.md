@@ -1,6 +1,6 @@
 # Financeiro
 
-Aplicação web de controle financeiro do casal: entradas, despesas, cartões, benefícios, investimentos, reservas e financiamento, com importação via Open Finance.
+Aplicação web de controle financeiro do casal: entradas, despesas, cartões, benefícios, investimentos, reservas e financiamento, tudo lançado à mão (com lançamento rápido no celular).
 
 - **Front-end:** Angular (TypeScript)
 - **Back-end:** NestJS (TypeScript)

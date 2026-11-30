@@ -3,6 +3,7 @@
 > Rascunho · 2026-11-16 · Convenções em [04 — Banco de dados](../04-banco-de-dados.md) · Lista completa em [especificação, 8.1](../../especificacao.md#81-tabelas-principais).
 > **Omitidas em todos os diagramas:** `created_at`, `created_by`, `updated_at`, `updated_by` (existem em todas as tabelas de negócio, ver 04 §4.3).
 > **Modelo completo (todas as fases).** Cada fase cria só as colunas que usa; o que a fase 1 cria está em [04, 14.3](../04-banco-de-dados.md#143-tabelas).
+> **Virada para o manual (2026-11-30):** saíram as tabelas e colunas do Open Finance, as regras e as faturas importadas ([04, seção 20](../04-banco-de-dados.md#20-virada-para-o-manual)). As faturas de cartão são calculadas, sem tabela.
 > Notação: `||--o{` = um para muitos · `|o--o{` = FK opcional · `PK`/`FK`/`UK` = chave primária, estrangeira, única.
 
 ## 1. Usuários e autenticação
@@ -35,21 +36,16 @@ erDiagram
     }
 ```
 
-## 2. Contas e Open Finance
+## 2. Contas
 
 ```mermaid
 erDiagram
     users |o--o{ accounts : "dono (null = casal)"
     institutions ||--o{ accounts : ""
-    users ||--o{ open_finance_connections : ""
-    users ||--o{ provider_credentials : ""
-    open_finance_connections |o--o{ accounts : "importa"
-    open_finance_connections ||--o{ sync_runs : ""
 
     institutions {
         uuid id PK
         text name
-        text provider_code
         timestamptz archived_at
     }
     accounts {
@@ -60,39 +56,9 @@ erDiagram
         text nickname
         bigint opening_balance_cents
         date opening_balance_date
-        account_source source "open_finance, manual"
-        uuid connection_id FK
-        text external_id
+        smallint closing_day "só cartão: dia de fechamento"
+        smallint due_day "só cartão: dia de vencimento"
         timestamptz archived_at
-    }
-    open_finance_connections {
-        uuid id PK
-        uuid user_id FK
-        text provider "pluggy"
-        text external_item_id UK
-        uuid institution_id FK "o conector é sempre MeuPluggy"
-        connection_status status "active, error, expired"
-        timestamptz consent_expires_at "1 ano"
-        timestamptz last_synced_at
-        text last_error
-        text webhook_token
-        timestamptz archived_at
-    }
-    provider_credentials {
-        uuid id PK
-        uuid user_id FK
-        text provider
-        text client_id
-        text encrypted_client_secret "AES-256-GCM, omitida do log"
-    }
-    sync_runs {
-        uuid id PK
-        uuid connection_id FK
-        timestamptz started_at
-        timestamptz finished_at
-        sync_status status
-        jsonb counts
-        text error
     }
 ```
 
@@ -111,10 +77,6 @@ erDiagram
     transaction_items |o--o{ refund_links : "estorno sem pessoa"
     split_shares ||--o{ refund_write_offs : "perdoa"
     transactions ||--o{ attachments : "comprovantes"
-    card_bills |o--o{ transactions : "fatura"
-    installment_purchases |o--o{ transactions : "parcela"
-    accounts ||--o{ card_bills : ""
-    accounts ||--o{ installment_purchases : ""
 
     categories {
         uuid id PK
@@ -139,20 +101,12 @@ erDiagram
         date reference_month "dia 1"
         bigint amount_cents "negativo = saída"
         transaction_type type
-        text original_description
         text description
-        jsonb counterparty "Pix/TED: nome e documento"
-        text provider_category "do Pluggy, imutável"
-        text provider_category_id
-        text operation_type "PIX, PAGAMENTO_FATURA..."
-        transaction_source source
-        text external_id "UK(source, external_id)"
-        bank_status bank_status "pending, posted, canceled"
-        review_status review_status "pending = caixa de entrada"
-        uuid transfer_id "par da transferência interna"
-        uuid card_bill_id FK
-        uuid installment_purchase_id FK
+        uuid transfer_id "par da transferência; também pagamento de fatura e aporte/resgate"
+        uuid installment_group_id "parcelas criadas juntas (compra parcelada)"
         int installment_number
+        int installment_count
+        date purchase_date "data da compra parcelada"
         timestamptz archived_at "excluída (G4)"
     }
     transaction_items {
@@ -197,26 +151,9 @@ erDiagram
         int size_bytes
         timestamptz archived_at
     }
-    card_bills {
-        uuid id PK
-        uuid account_id FK
-        date reference_month
-        date closing_date
-        date due_date
-        bigint total_cents
-        bill_status status
-    }
-    installment_purchases {
-        uuid id PK
-        uuid account_id FK
-        text description
-        bigint total_cents
-        int installment_count
-        date purchase_date
-    }
 ```
 
-## 4. Planejamento: compromissos, orçamento, mesada e regras
+## 4. Planejamento: compromissos, orçamento e mesada
 
 ```mermaid
 erDiagram
@@ -298,15 +235,6 @@ erDiagram
         uuid reserve_id FK
         uuid transaction_id FK
     }
-    rules {
-        uuid id PK
-        text name
-        int priority
-        jsonb conditions
-        jsonb actions
-        boolean is_active
-        timestamptz archived_at
-    }
 ```
 
 ## 5. Patrimônio: saldos, investimentos, reservas e financiamento
@@ -328,8 +256,7 @@ erDiagram
         uuid id PK
         uuid account_id FK
         date snapshot_date "UK(account_id, snapshot_date)"
-        bigint balance_cents
-        snapshot_source source
+        bigint balance_cents "informado à mão"
     }
     investment_movements {
         uuid id PK
