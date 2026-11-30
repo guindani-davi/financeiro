@@ -26,17 +26,6 @@ export const TRANSACTIONS_ROUTES: Routes = [
         loadComponent: () => import('./pages/quick-entry/quick-entry').then((m) => m.QuickEntry),
       },
       {
-        path: 'inbox',
-        title: 'A revisar · Financeiro',
-        loadComponent: () => import('./pages/inbox/inbox').then((m) => m.Inbox),
-      },
-      {
-        path: ':transactionId/review',
-        title: 'Revisar lançamento · Financeiro',
-        loadComponent: () =>
-          import('./pages/transaction-review/transaction-review').then((m) => m.TransactionReview),
-      },
-      {
         path: ':transactionId/refund',
         title: 'Distribuir reembolso · Financeiro',
         loadComponent: () => import('./pages/refund-links/refund-links').then((m) => m.RefundLinks),

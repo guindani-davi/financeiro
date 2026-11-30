@@ -34,9 +34,6 @@ export abstract class IBudgetRepository {
   /** `get_month_totals`: por subcategoria e dono da conta (a privacidade fica no serviço). */
   public abstract monthTotals(referenceMonth: string): Promise<BudgetTotalRow[]>;
 
-  /** Importadas de despesa ainda sem itens, de todos (`get_unclassified_totals`). */
-  public abstract unclassifiedExpenseCents(referenceMonth: string): Promise<number>;
-
   /** Gera as ocorrências do mês, se faltarem, e devolve as do mês. */
   public abstract occurrences(
     referenceMonth: string,

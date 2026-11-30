@@ -41,7 +41,6 @@ class FakeBudgetApi extends IPlanningApi {
     referenceMonth: '2026-11-01',
     mode: BudgetMode.NORMAL,
     scope: BudgetScope.TOTAL,
-    unclassifiedCents: 5_000,
     totals: {
       budgetedCents: 0,
       realizedCents: 48_000,

@@ -20,8 +20,6 @@ export interface CategoryTotal {
   subcategories: SubcategoryTotal[];
   /** Linha que junta os itens privados de outro usuário. */
   isPrivateSummary: boolean;
-  /** Linha "A classificar": importadas ainda sem itens, por dono da conta (16.4). */
-  isUnclassified: boolean;
 }
 
 export interface AccountBalance {
@@ -47,8 +45,6 @@ export interface MonthDashboard {
   incomeCategories: CategoryTotal[];
   /** Contas ativas com o saldo atual. */
   accounts: AccountBalance[];
-  /** Transações importadas de quem vê, ainda não revisadas (todos os meses). */
-  reviewPendingCount: number;
   /** Resumo do orçamento do mês (UC-35). */
   budget: BudgetTotals;
   /** Contas da casa de despesa a vencer em até 7 dias e as atrasadas (de qualquer mês). */

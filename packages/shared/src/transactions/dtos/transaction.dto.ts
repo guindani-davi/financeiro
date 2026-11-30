@@ -1,16 +1,10 @@
-import type { ReviewStatus } from '../enums/transaction-status.enum.js';
-import type {
-  AdjustmentDirection,
-  ManualTransactionType,
-  ReviewTransactionType,
-} from '../enums/transaction-type.enum.js';
+import type { AdjustmentDirection, ManualTransactionType } from '../enums/transaction-type.enum.js';
 import type { SplitShare, Transaction, TransactionItem } from '../models/transaction.model.js';
 
 export const TRANSACTION_DESCRIPTION_MAX_LENGTH = 200;
 export const TRANSACTION_ITEM_NOTES_MAX_LENGTH = 500;
 export const TRANSACTION_ITEMS_MAX = 50;
 export const TRANSACTIONS_PAGE_LIMIT_MAX = 100;
-export const REVIEW_BATCH_MAX = 100;
 
 export interface TransactionItemBody {
   /** Na edição, o id de um item que já existe: ele mantém o id (e os reembolsos vinculados). */
@@ -45,33 +39,6 @@ export interface UpdateTransactionBody extends CreateTransactionBody {
   updatedAt: Transaction['updatedAt'];
 }
 
-/**
- * Revisão de uma transação importada (UC-23). Conta, data e valor vêm do banco e não mudam
- * (G12); o tipo precisa combinar com o sinal (despesa sai, receita entra). Despesa e receita
- * levam itens somando o valor; os outros tipos, nenhum. Vale também para reeditar uma já revisada.
- */
-export interface ReviewTransactionBody {
-  type: ReviewTransactionType;
-  referenceMonth: Transaction['referenceMonth'];
-  description: Transaction['description'];
-  items: TransactionItemBody[];
-  updatedAt: Transaction['updatedAt'];
-}
-
-/**
- * Revisão em lote. Com `subcategoryId`, cada despesa/receita ganha um item único com o valor
- * inteiro nessa subcategoria; sem ela, só confirma as que não levam itens (fatura, investimento,
- * estorno).
- */
-export interface ReviewBatchBody {
-  transactions: { id: Transaction['id']; updatedAt: Transaction['updatedAt'] }[];
-  subcategoryId: string | null;
-}
-
-export interface ReviewBatchResponse {
-  reviewed: number;
-}
-
 /** Filtros da lista (query string). */
 export interface ListTransactionsQuery {
   /** `AAAA-MM-01`. */
@@ -83,8 +50,6 @@ export interface ListTransactionsQuery {
   owner?: string;
   type?: Transaction['type'];
   subcategoryId?: string;
-  /** `pending` = caixa de entrada. */
-  reviewStatus?: ReviewStatus;
   /** Texto na descrição. */
   search?: string;
   page?: number;

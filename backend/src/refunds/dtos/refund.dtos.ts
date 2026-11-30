@@ -2,7 +2,6 @@ import {
   REFUND_LINKS_MAX,
   type RefundLinkBody,
   RefundLinkKind,
-  type RefundSuggestionBody,
   type SaveRefundLinksBody,
 } from '@financeiro/shared';
 import { Type } from 'class-transformer';
@@ -60,19 +59,6 @@ export class SaveRefundLinksBodyDTO implements SaveRefundLinksBody {
 
   @IsISO8601({ strict: true })
   public updatedAt!: string;
-}
-
-export class RefundSuggestionBodyDTO implements RefundSuggestionBody {
-  @IsUUID('all')
-  public refundId!: string;
-
-  @IsString()
-  @MaxLength(80)
-  public targetKey!: string;
-
-  @IsOptional()
-  @IsISO8601({ strict: true })
-  public updatedAt?: string;
 }
 
 export class OpenSharesQueryDTO {

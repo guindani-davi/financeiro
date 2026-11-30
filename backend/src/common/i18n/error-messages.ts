@@ -57,9 +57,7 @@ export const ERROR_MESSAGES: Readonly<Record<DomainExceptionCode, MessageBuilder
     'Envie um PDF ou uma imagem (JPG, PNG ou HEIC).',
   [DomainExceptionCode.ATTACHMENT_TOO_LARGE]: () =>
     'O arquivo passa de 4 MB. Reduza a foto ou envie um PDF menor.',
-  [DomainExceptionCode.IMPORTED_TRANSACTION_LOCKED]: () =>
-    'Este lançamento veio do banco: conta, data e valor não mudam e ele não pode ser excluído. Revise o tipo, os itens e a descrição.',
-  [DomainExceptionCode.MATCH_NOT_AVAILABLE]: () =>
+  [DomainExceptionCode.SUGGESTION_NOT_AVAILABLE]: () =>
     'Esta sugestão não está mais disponível: algum dos lançamentos mudou. Recarregue a lista.',
   [DomainExceptionCode.COMMITMENT_SUBCATEGORY_INVALID]: () =>
     'O compromisso é do casal: escolha uma subcategoria do mesmo tipo (despesa ou receita) e que não seja privada.',

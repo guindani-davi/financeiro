@@ -93,8 +93,6 @@ export interface BudgetMonth {
   scope: BudgetScope;
   /** Despesas por categoria, na ordem das categorias. */
   categories: BudgetCategoryMonth[];
-  /** Importadas de despesa ainda sem itens (de todos): ficam fora das categorias. */
-  unclassifiedCents: number;
   totals: BudgetTotals;
   incomes: BudgetIncomeMonth[];
 }

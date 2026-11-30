@@ -88,7 +88,6 @@ const input = (overrides: Partial<BudgetMonthInput> = {}): BudgetMonthInput => (
       totalCents: 900_000,
     }),
   ],
-  unclassifiedExpenseCents: 3_000,
   occurrences: [
     {
       subcategoryId: 'sub-light',
@@ -144,7 +143,6 @@ describe('budgetMonth', () => {
       cutCents: 0,
       balanceCents: 15_000,
     });
-    expect(month.unclassifiedCents).toBe(3_000);
     expect(month.totals).toEqual({
       budgetedCents: 50_000,
       realizedCents: 35_000,

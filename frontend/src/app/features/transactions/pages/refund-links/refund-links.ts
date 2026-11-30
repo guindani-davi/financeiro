@@ -8,7 +8,6 @@ import {
   type RefundLinkBody,
   RefundLinkKind,
   type RefundPurchaseItem,
-  TransactionSource,
   TransactionType,
 } from '@financeiro/shared';
 import { MoneyPipe } from '../../../../core/formatting/money.pipe';
@@ -241,32 +240,6 @@ export class RefundLinks {
         this.links().length === 0 ? 'Reembolso desvinculado.' : 'Distribuição salva.',
       );
     });
-  }
-
-  /** Receita importada a revisar: vira reembolso (a revisão, UC-23). */
-  protected async makeRefund(): Promise<void> {
-    const transaction = this.transaction();
-    if (!transaction) return;
-    await this.run(async () => {
-      await this.store.review(transaction.id, {
-        type: TransactionType.REFUND,
-        referenceMonth: transaction.referenceMonth,
-        description: transaction.description,
-        items: [],
-        updatedAt: transaction.updatedAt,
-      });
-      await this.load(transaction.id);
-    });
-  }
-
-  protected canBecomeRefund(): boolean {
-    const transaction = this.transaction();
-    return (
-      transaction !== null &&
-      transaction.source === TransactionSource.OPEN_FINANCE &&
-      transaction.amountCents > 0 &&
-      this.canEdit()
-    );
   }
 
   protected done(): Promise<boolean> {

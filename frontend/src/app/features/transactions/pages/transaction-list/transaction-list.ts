@@ -1,12 +1,6 @@
-import { Component, inject, type OnInit, signal } from '@angular/core';
+import { Component, inject, type OnInit } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import {
-  BankStatus,
-  ReviewStatus,
-  type Transaction,
-  TransactionSource,
-  TransactionType,
-} from '@financeiro/shared';
+import { type Transaction, TransactionType } from '@financeiro/shared';
 import { MoneyPipe } from '../../../../core/formatting/money.pipe';
 import { errorMessageOf } from '../../../../core/http/api-error';
 import { formatDay, TRANSACTION_TYPE_LABELS } from '../../transaction-labels';
@@ -30,20 +24,11 @@ export class TransactionList implements OnInit {
     TransactionType.REFUND,
   ];
   protected readonly formatDay = formatDay;
-  protected readonly BankStatus = BankStatus;
-  protected readonly ReviewStatus = ReviewStatus;
   protected readonly errorMessageOf = errorMessageOf;
   private searchTimer: ReturnType<typeof setTimeout> | undefined;
 
-  /** Quantas importadas esperam revisão (todas as do usuário, de qualquer mês). */
-  protected readonly inboxCount = signal(0);
-
   public ngOnInit(): void {
     void this.store.reload();
-    void this.store
-      .inbox()
-      .then((page) => this.inboxCount.set(page.total))
-      .catch(() => this.inboxCount.set(0));
   }
 
   protected changeMonth(delta: number): void {
@@ -77,9 +62,7 @@ export class TransactionList implements OnInit {
   /** Transferências abrem a tela da transferência (as duas pontas juntas). */
   protected link(transaction: Transaction): string[] {
     if (transaction.transferId) return ['transfers', transaction.transferId];
-    return transaction.source === TransactionSource.OPEN_FINANCE
-      ? [transaction.id, 'review']
-      : [transaction.id];
+    return [transaction.id];
   }
 
   protected accountLabel(transaction: Transaction): string {

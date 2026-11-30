@@ -8,7 +8,6 @@ import { MonthDashboardPage } from './month-dashboard';
 
 const DATA: MonthDashboard = {
   referenceMonth: '2026-11-01',
-  reviewPendingCount: 2,
   budget: {
     budgetedCents: 300_000,
     realizedCents: 120_000,
@@ -36,7 +35,6 @@ const DATA: MonthDashboard = {
       name: 'Moradia',
       totalCents: 1_000_000,
       isPrivateSummary: false,
-      isUnclassified: false,
       benefitCents: 0,
       subcategories: [
         { subcategoryId: 'sub-rent', name: 'Parcela do apartamento', totalCents: 1_000_000 },
@@ -47,7 +45,6 @@ const DATA: MonthDashboard = {
       name: 'Mesada — Josy',
       totalCents: 200_000,
       isPrivateSummary: true,
-      isUnclassified: false,
       benefitCents: 0,
       subcategories: [],
     },
@@ -58,7 +55,6 @@ const DATA: MonthDashboard = {
       name: 'Salário',
       totalCents: 1_000_000,
       isPrivateSummary: false,
-      isUnclassified: false,
       benefitCents: 0,
       subcategories: [],
     },
@@ -123,14 +119,6 @@ describe('MonthDashboardPage', () => {
     expect(text).toContain('Mesada — Josy');
     expect(text).toContain('Parcela do apartamento');
     expect(text).toContain('Casal');
-  });
-
-  it('avisa quantos lançamentos do banco esperam revisão', async () => {
-    const root = await render();
-    const banner = root.querySelector<HTMLAnchorElement>('a[href="/transactions/inbox"]');
-    expect(banner?.textContent?.replace(/\s+/g, ' ')).toContain(
-      '2 lançamentos do banco esperam revisão.',
-    );
   });
 
   it('pede o mês atual e troca de mês pelas setas', async () => {

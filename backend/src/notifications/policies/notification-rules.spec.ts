@@ -1,21 +1,18 @@
 import { NotificationType } from '@financeiro/shared';
-import { dueText, isoWeek, notificationDrafts } from './notification-rules.js';
+import { dueText, notificationDrafts } from './notification-rules.js';
 
 const base = {
   today: '2026-11-27',
   userIds: ['ana', 'bia'],
   bills: [],
   cardBills: [],
-  staleReviews: [],
 };
 
 describe('notification-rules', () => {
-  it('textos de vencimento e semana ISO', () => {
+  it('textos de vencimento', () => {
     expect(dueText('2026-11-27', '2026-11-27')).toBe('hoje');
     expect(dueText('2026-11-27', '2026-11-28')).toBe('amanhã');
     expect(dueText('2026-11-27', '2026-11-30')).toBe('em 3 dias (30/11)');
-    expect(isoWeek('2026-11-27')).toBe('2026-W48');
-    expect(isoWeek('2027-01-01')).toBe('2026-W53');
   });
 
   it('conta da casa: a vencer, atrasada e a informar; responsável ou os dois', () => {
@@ -103,17 +100,5 @@ describe('notification-rules', () => {
         link: '/accounts/acc/card',
       }),
     ]);
-  });
-
-  it('revisão pendente: só a quantidade, para o dono, uma vez por semana', () => {
-    const [draft] = notificationDrafts({ ...base, staleReviews: [{ ownerId: 'bia', count: 4 }] });
-    expect(draft).toEqual({
-      userId: 'bia',
-      type: NotificationType.REVIEW_PENDING,
-      referenceKey: '2026-W48',
-      title: '4 lançamentos do banco esperam revisão',
-      body: 'Há mais de 7 dias em A revisar.',
-      link: '/transactions/inbox',
-    });
   });
 });

@@ -4,7 +4,6 @@ import {
   type RefundLinkBody,
   RefundLinkKind,
   type RefundPurchaseItem,
-  type RefundSuggestionKind,
 } from '@financeiro/shared';
 import { Injectable } from '@nestjs/common';
 import type { AuditStamp } from '../../../common/models/audit-stamp.js';
@@ -15,11 +14,7 @@ import {
 } from '../../../database/errors/postgres-error.mapper.js';
 import type { Json } from '../../../database/types.js';
 import { RefundLinksInvalidException } from '../../exceptions/refund-links-invalid/refund-links-invalid.exception.js';
-import {
-  type CreditRefund,
-  IRefundsRepository,
-  type RefundSuggestionRef,
-} from '../i.refunds.repository.js';
+import { type CreditRefund, IRefundsRepository } from '../i.refunds.repository.js';
 
 const LABELS: EntityLabels = { definite: 'o reembolso', indefinite: 'um reembolso' };
 
@@ -192,43 +187,5 @@ export class RefundsRepository extends IRefundsRepository {
       coupleAmountCents: row.couple_amount_cents,
       refundedAmountCents: row.refunded_amount_cents,
     }));
-  }
-
-  public async suggestions(viewerId: string): Promise<RefundSuggestionRef[]> {
-    const { data, error } = await this.database.client.rpc('find_refund_suggestions', {
-      p_viewer_id: viewerId,
-    });
-    if (error) throw toDomainException(error, LABELS);
-    return data.map((row) => ({
-      kind: row.kind as RefundSuggestionKind,
-      refundId: row.refund_id,
-      targetKey: row.target_key,
-      personId: row.person_id,
-      purchaseId: row.purchase_id,
-    }));
-  }
-
-  public async dismiss(
-    id: string,
-    userId: string,
-    refundId: string,
-    targetKey: string,
-    audit: AuditStamp,
-  ): Promise<void> {
-    const { error } = await this.database.client.from('refund_dismissals').upsert(
-      {
-        id,
-        user_id: userId,
-        refund_transaction_id: refundId,
-        target_key: targetKey,
-        dismissed_at: audit.at,
-        created_at: audit.at,
-        created_by: audit.by,
-        updated_at: audit.at,
-        updated_by: audit.by,
-      },
-      { onConflict: 'user_id,refund_transaction_id,target_key', ignoreDuplicates: true },
-    );
-    if (error) throw toDomainException(error, LABELS);
   }
 }

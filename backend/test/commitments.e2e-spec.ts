@@ -346,38 +346,6 @@ describe('Compromissos e ocorrências (e2e)', () => {
     expect(await forOccurrence('ana')).toEqual([]);
   });
 
-  it('regra "ligar ao compromisso": recusa tipo que não combina', async () => {
-    const rule = (actions: Record<string, unknown>) =>
-      as('ana', 'post', '/rules').send({
-        name: `Luz ${suffix}`,
-        priority: 50,
-        isActive: true,
-        conditions: {
-          accountId: null,
-          descriptionContains: `enel ${suffix}`,
-          providerCategory: null,
-          counterpartyDocument: null,
-          direction: null,
-          minAmountCents: null,
-          maxAmountCents: null,
-        },
-        actions: {
-          type: null,
-          subcategoryId: null,
-          markReviewed: true,
-          commitmentId: light.id,
-          ...actions,
-        },
-      });
-
-    const wrong = await rule({ type: TransactionType.INCOME });
-    expect(wrong.status).toBe(400);
-
-    const created = await rule({});
-    expect(created.status).toBe(201);
-    expect(created.body.data.actions).toMatchObject({ commitmentId: light.id, type: null });
-  });
-
   it('o job diário exige o CRON_SECRET', async () => {
     expect((await request(app.getHttpServer()).get('/api/jobs/daily-planning')).status).toBe(401);
     const response = await request(app.getHttpServer())

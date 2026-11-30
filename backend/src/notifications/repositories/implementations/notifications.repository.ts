@@ -11,7 +11,6 @@ import type {
   NotificationDraft,
   OpenBill,
   OpenCardBill,
-  StaleReview,
 } from '../../policies/notification-rules.js';
 import { INotificationsRepository, type PendingEmail } from '../i.notifications.repository.js';
 
@@ -65,26 +64,6 @@ export class NotificationsRepository extends INotificationsRepository {
       dueDate: row.due_date,
       openCents: Math.max(0, row.total_cents - row.paid_cents),
     }));
-  }
-
-  public async staleReviews(before: string): Promise<StaleReview[]> {
-    const { data, error } = await this.database.client
-      .from('transactions')
-      .select('id, accounts!inner(owner_id)')
-      .eq('source', 'open_finance')
-      .eq('review_status', 'pending')
-      .neq('bank_status', 'canceled')
-      .is('archived_at', null)
-      .lt('created_at', before)
-      .not('accounts.owner_id', 'is', null)
-      .limit(5000);
-    if (error) throw toDomainException(error, LABELS);
-    const counts = new Map<string, number>();
-    for (const row of data) {
-      const owner = row.accounts.owner_id!;
-      counts.set(owner, (counts.get(owner) ?? 0) + 1);
-    }
-    return [...counts.entries()].map(([ownerId, count]) => ({ ownerId, count }));
   }
 
   public async insert(

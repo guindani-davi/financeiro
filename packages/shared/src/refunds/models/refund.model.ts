@@ -69,20 +69,3 @@ export interface RefundDetail {
   /** A pessoa pode alterar os vínculos (dona da conta do reembolso ou conta do casal). */
   canEdit: boolean;
 }
-
-export enum RefundSuggestionKind {
-  /** Entrada de quem tem o documento cadastrado numa pessoa → as partes em aberto dela. */
-  PERSON = 'person',
-  /** Estorno no cartão → a compra do mesmo cartão e valor. */
-  PURCHASE = 'purchase',
-}
-
-export interface RefundSuggestion {
-  kind: RefundSuggestionKind;
-  refund: Transaction;
-  targetKey: string;
-  /** "Pai" ou a descrição da compra. */
-  targetLabel: string;
-  /** O que aceitar grava (somado aos vínculos que o reembolso já tem). */
-  links: RefundLinkBody[];
-}

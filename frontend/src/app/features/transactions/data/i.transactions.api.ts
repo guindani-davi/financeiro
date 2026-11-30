@@ -2,27 +2,18 @@ import type {
   OpenShare,
   RefundDetail,
   RefundPurchaseItem,
-  RefundSuggestion,
-  RefundSuggestionBody,
   SaveRefundLinksBody,
-  AcceptMatchBody,
   DismissOccurrenceSuggestionBody,
   OccurrenceSuggestion,
   SettleOccurrenceBody,
   Account,
-  ApplyRulesResponse,
   Attachment,
   AttachmentDownload,
   Category,
   CreateTransactionBody,
   CreateTransferBody,
   ListTransactionsQuery,
-  MatchRef,
-  MatchSuggestion,
   PaginatedResponse,
-  ReviewBatchBody,
-  ReviewBatchResponse,
-  ReviewTransactionBody,
   Person,
   SafeUser,
   Transaction,
@@ -45,20 +36,6 @@ export abstract class ITransactionsApi {
     body: UpdateTransactionBody,
   ): Observable<Transaction>;
 
-  public abstract review(
-    id: Transaction['id'],
-    body: ReviewTransactionBody,
-  ): Observable<Transaction>;
-
-  public abstract reviewBatch(body: ReviewBatchBody): Observable<ReviewBatchResponse>;
-
-  /** Sugestões de casamento (UC-25). */
-  public abstract listMatches(): Observable<MatchSuggestion[]>;
-
-  public abstract acceptMatch(body: AcceptMatchBody): Observable<void>;
-
-  public abstract dismissMatch(ref: MatchRef): Observable<void>;
-
   /** Contas da casa que um lançamento pode pagar (UC-32). */
   public abstract listOccurrenceSuggestions(): Observable<OccurrenceSuggestion[]>;
 
@@ -70,9 +47,6 @@ export abstract class ITransactionsApi {
   public abstract dismissOccurrenceSuggestion(
     body: DismissOccurrenceSuggestionBody,
   ): Observable<void>;
-
-  /** Aplica as regras automáticas à caixa de entrada (POST /rules/apply). */
-  public abstract applyRules(): Observable<ApplyRulesResponse>;
 
   public abstract archive(
     id: Transaction['id'],
@@ -129,10 +103,4 @@ export abstract class ITransactionsApi {
 
   /** Itens de compra que um estorno pode abater. */
   public abstract listRefundPurchaseItems(id: Transaction['id']): Observable<RefundPurchaseItem[]>;
-
-  public abstract listRefundSuggestions(): Observable<RefundSuggestion[]>;
-
-  public abstract acceptRefundSuggestion(body: RefundSuggestionBody): Observable<RefundDetail>;
-
-  public abstract dismissRefundSuggestion(body: RefundSuggestionBody): Observable<void>;
 }

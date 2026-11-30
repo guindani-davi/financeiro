@@ -25,7 +25,6 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
 export class SettingsNav {
   protected readonly items = [
     { path: '/settings/categories', label: 'Categorias' },
-    { path: '/settings/rules', label: 'Regras' },
     { path: '/settings/people', label: 'Pessoas' },
     { path: '/settings/notifications', label: 'Avisos' },
   ];

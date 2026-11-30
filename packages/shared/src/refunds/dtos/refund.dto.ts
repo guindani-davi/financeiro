@@ -8,10 +8,3 @@ export interface SaveRefundLinksBody {
   /** Versão do reembolso que a pessoa viu. */
   updatedAt: string;
 }
-
-export interface RefundSuggestionBody {
-  refundId: string;
-  targetKey: string;
-  /** Versão do reembolso que a pessoa viu (só no aceitar). */
-  updatedAt?: string;
-}

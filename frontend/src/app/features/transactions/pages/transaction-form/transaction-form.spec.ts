@@ -1,10 +1,18 @@
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
-import { AdjustmentDirection, TransactionType } from '@financeiro/shared';
+import {
+  AdjustmentDirection,
+  CategoryKind,
+  CommitmentAmountType,
+  OccurrenceDisplayStatus,
+  OccurrenceStatus,
+  TransactionType,
+} from '@financeiro/shared';
 import { Session } from '../../../../core/session/session';
 import { SessionStore } from '../../../../core/session/session.store';
 import {
   FakeTransactionsApi,
+  imported,
   ME,
   MY_ACCOUNT,
   PARTNER_ACCOUNT,
@@ -149,5 +157,51 @@ describe('TransactionForm', () => {
       adjustmentDirection: AdjustmentDirection.DECREASE,
       items: [],
     });
+  });
+
+  it('depois de salvar, pergunta se a despesa paga a conta da casa do mês (UC-32)', async () => {
+    api.occurrenceSuggestions = [
+      {
+        occurrence: {
+          id: 'o-mercado',
+          commitmentId: 'c-mercado',
+          name: 'Mercado do mês',
+          kind: CategoryKind.EXPENSE,
+          subcategoryId: 'sub-market',
+          amountType: CommitmentAmountType.FIXED,
+          payerId: null,
+          isEssential: true,
+          referenceMonth: '2026-11-01',
+          dueDate: '2026-11-10',
+          expectedAmountCents: 15_000,
+          isAmountManual: false,
+          status: OccurrenceStatus.EXPECTED,
+          displayStatus: OccurrenceDisplayStatus.EXPECTED,
+          notes: null,
+          transaction: null,
+          updatedAt: 'v-o',
+        },
+        transaction: imported('tx-1', TransactionType.EXPENSE, -15_000),
+      },
+    ];
+    const navigate = TestBed.inject(Router).navigateByUrl as unknown as ReturnType<typeof vi.fn>;
+    setValue(fixture, '#account', MY_ACCOUNT.id);
+    setValue(fixture, '#amount', '150,00');
+    setValue(fixture, '#description', 'Mercado');
+    setValue(fixture, '#date', '2026-11-10');
+    await fixture.whenStable();
+    setValue(fixture, '[aria-label="Subcategoria do item 1"]', 'sub-market');
+    await submit(fixture);
+
+    expect(element(fixture).textContent).toContain('Ele paga uma conta da casa?');
+    expect(element(fixture).textContent).toContain('Mercado do mês');
+    expect(navigate).not.toHaveBeenCalled();
+
+    clickButton(fixture, 'Sim, paga esta conta');
+    await fixture.whenStable();
+    expect(api.settledOccurrences).toEqual([
+      { occurrenceId: 'o-mercado', body: { transactionId: 'tx-1', updatedAt: 'v-o' } },
+    ]);
+    expect(navigate).toHaveBeenCalledWith('/transactions');
   });
 });

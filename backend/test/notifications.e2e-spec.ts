@@ -171,7 +171,7 @@ describe('Avisos (e2e)', () => {
   it('preferências de e-mail: padrão por tipo e por pessoa', async () => {
     const defaults = (await as('bia', 'get', '/notifications/preferences')).body
       .data as NotificationPreference[];
-    expect(defaults).toContainEqual({ type: NotificationType.REVIEW_PENDING, email: false });
+    expect(defaults).toContainEqual({ type: NotificationType.CARD_BILL_DUE_SOON, email: true });
     expect(defaults).toContainEqual({ type: NotificationType.COMMITMENT_OVERDUE, email: true });
 
     const saved = await as('bia', 'put', '/notifications/preferences').send({
