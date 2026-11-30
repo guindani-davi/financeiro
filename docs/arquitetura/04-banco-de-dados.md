@@ -779,7 +779,7 @@ Todas com auditoria, RLS sem políticas e log (6).
 | 2 | Remover a integração do código (Pluggy, cifra, `ENCRYPTION_KEY`, cron de sincronização, telas) | — |
 | 3 | Remover do código o que só servia aos importados: "A revisar", regras, casamentos, "A classificar", aviso `review_pending`, sugestões de reembolso; pergunta da conta da casa no formulário | — |
 | 4 | Limpeza do banco e dos dados de produção | `drop_open_finance` (20.2 e 20.3) |
-| 5 | Cartões manuais: dias de fechamento e vencimento, fatura calculada, compra parcelada | `manual_card_bills` (20.4) |
+| 5 | Cartões manuais: dias de fechamento e vencimento, fatura calculada, compra parcelada | `manual_cards` (20.4) |
 
 ### 20.2 Dados de produção (PR 4)
 
@@ -810,17 +810,17 @@ Antes da migration, conferir em produção **só contagens**: contas por origem,
 
 ### 20.4 Cartões manuais (PR 5)
 
-- `accounts.closing_day` e `accounts.due_day` (`smallint`, 1–31). Check: preenchidos **se e só se** `type = 'credit_card'`. As contas de cartão existentes recebem os dias numa migration de dados (o Davi informa os de cada cartão no PR).
-- **Competência** de uma compra no cartão = mês da fatura em que ela cai: com fechamento no dia F, a compra de data D cai na fatura que fecha no primeiro dia F (limitado ao fim do mês) **≥ D**. O back-end calcula ao lançar; a pessoa pode trocar (G7).
+Migration `manual_cards`:
+
+- `accounts.closing_day` e `accounts.due_day` (`smallint`, 1–31, opcionais). Check: os dois juntos, e só no cartão. Sem eles, o cartão não tem faturas calculadas.
 - **Sem tabela de faturas.** `card_bills` sai junto com `transactions.card_bill_id`.
-- **Compra parcelada**: continua com `installment_number`, `installment_count` e `purchase_date` em `transactions`. A compra é identificada por um `installment_group_id uuid` novo (as N parcelas criadas juntas têm o mesmo), em vez de reconhecida pelo valor e pela data. Check: os quatro campos juntos ou nenhum; `1 ≤ installment_number ≤ installment_count ≤ 48`.
-- `create_installment_purchase(p_transaction, p_items, p_count, p_audit)`: cria as N parcelas numa transação do banco, com os itens e as partes proporcionais e o resto dos centavos na primeira.
+- **Competência** de uma compra no cartão = mês do vencimento da fatura em que ela cai (`cardBillMonth` no pacote compartilhado, usada pelo formulário e pelo lançamento rápido).
+- **Compra parcelada**: continua com `installment_number`, `installment_count` e `purchase_date`. As parcelas de uma compra são as do mesmo cartão com a mesma data da compra e o mesmo nº de parcelas. O back-end cria as N parcelas ao lançar (`installmentCount` no corpo), com o valor dividido (o resto na primeira) e os itens e partes proporcionais; editar os itens de uma parcela propaga às outras, na proporção.
 
 | Função | Faz |
 |---|---|
-| `get_card_bills(p_account_id, p_from_month, p_to_month)` | Por mês: data de fechamento e de vencimento, total das compras, estornos, pagamentos (transferências `card_bill_payment` para o cartão depois do fechamento e até o seguinte) e saldo. A fatura atual (ainda não fechada) entra como aberta |
-| `get_card_installments(p_account_id)` | Compras parceladas com parcelas futuras: descrição, valor da parcela, parcelas pagas e restantes; o total comprometido |
+| `get_card_months(p_account_id)` | Por competência: compras menos estornos (positivo = devido) e pagamentos (transferências e pagamentos de fatura que entram no cartão). O back-end calcula fechamento, vencimento, quanto de cada fatura foi pago (os pagamentos quitam as mais antigas primeiro) e o status |
 
-- O aviso `card_bill_due_soon` (UC-38) passa a usar `get_card_bills`; a `reference_key` é o cartão + o mês da fatura.
-- O patrimônio (G35) subtrai o saldo das faturas abertas e fechadas não pagas.
-- **Testes pgTAP**: `121_card_bills` (fechamento no fim do mês curto, compra no dia do fechamento, pagamento parcial, fatura paga) e `122_installments` (N parcelas, centavos na primeira, itens e partes proporcionais).
+- O aviso `card_bill_due_soon` (UC-38) usa as faturas calculadas; a `reference_key` é o cartão + o mês da fatura.
+- O patrimônio (G35, fase 5) vai subtrair o que falta pagar nas faturas.
+- **Testes**: pgTAP `118_card_months` (soma por competência, pagamentos, arquivados fora, dias só no cartão); unitários do ciclo (`card-cycle`), das faturas (`card-bills`) e do parcelamento (`installments`); e2e `cards`.

@@ -56,6 +56,8 @@ export const TransactionsMapper = {
       json.balanceCents,
       json.archivedAt,
       json.updatedAt,
+      json.closingDay ?? null,
+      json.dueDay ?? null,
     );
   },
 

@@ -19,6 +19,10 @@ export class Account {
     public readonly archivedAt: string | null,
     /** ISO 8601. Enviado de volta nas edições (optimistic locking). */
     public readonly updatedAt: string,
+    /** Cartão: dia do fechamento da fatura (1 a 31); `null` nas outras contas. */
+    public readonly closingDay: number | null = null,
+    /** Cartão: dia do vencimento da fatura (1 a 31); `null` nas outras contas. */
+    public readonly dueDay: number | null = null,
   ) {}
 
   public isActive(): boolean {

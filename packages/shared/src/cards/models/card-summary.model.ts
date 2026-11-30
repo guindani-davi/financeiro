@@ -1,32 +1,33 @@
-/** Situação de pagamento de uma fatura fechada. */
+/** Situação de uma fatura (UC-18), calculada pelos lançamentos do cartão. */
 export enum CardBillStatus {
+  /** Ainda não fechou: as compras continuam entrando. */
+  OPEN = 'open',
   PAID = 'paid',
   PARTIALLY_PAID = 'partially_paid',
   UNPAID = 'unpaid',
 }
 
-/** Fatura fechada do cartão, como o banco informa (valores positivos = devido). */
+/** Fatura de um mês, calculada pelo app (valores positivos = devido). */
 export interface CardBill {
-  id: string;
   /** Competência = mês do vencimento (`AAAA-MM-01`). */
   referenceMonth: string;
-  closingDate: string | null;
+  closingDate: string;
   dueDate: string;
+  /** Compras menos estornos da competência. */
   totalCents: number;
-  minimumPaymentCents: number | null;
+  /** Pagamentos aplicados a esta fatura (os pagamentos quitam as mais antigas primeiro). */
   paidCents: number;
   status: CardBillStatus;
 }
 
-/** Compra parcelada: as parcelas do mesmo cartão, data da compra, nº de parcelas e valor. */
+/** Compra parcelada: as parcelas criadas juntas no lançamento. */
 export interface InstallmentPlan {
   description: string;
-  purchaseDate: string | null;
+  purchaseDate: string;
   installmentCount: number;
-  /** Última parcela que já chegou do banco. */
-  lastInstallmentNumber: number;
-  installmentCents: number;
-  /** Parcelas que ainda vão cair e quanto somam. */
+  /** Valor total da compra. */
+  totalCents: number;
+  /** Parcelas em faturas que ainda não fecharam e quanto somam. */
   remainingCount: number;
   remainingCents: number;
 }
@@ -34,8 +35,13 @@ export interface InstallmentPlan {
 /** Faturas e parcelamentos de um cartão (UC-18). */
 export interface CardSummary {
   accountId: string;
-  /** Mais recentes primeiro. */
+  /** `null` = cartão sem dias de fechamento e vencimento (sem faturas calculadas). */
+  closingDay: number | null;
+  dueDay: number | null;
+  /** Mais recentes primeiro (inclui as futuras com parcelas). */
   bills: CardBill[];
+  /** Soma do que falta pagar nas faturas já fechadas. */
+  closedOpenCents: number;
   /** Só para o dono do cartão (as descrições podem ser da mesada); vazio para o outro. */
   installments: InstallmentPlan[];
   /** Saldo futuro comprometido: soma das parcelas que ainda vão cair. */

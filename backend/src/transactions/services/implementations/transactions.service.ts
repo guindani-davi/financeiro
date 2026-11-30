@@ -1,5 +1,7 @@
 import {
   type Account,
+  AccountType,
+  addMonthsToDate,
   AdjustmentDirection,
   type CreateTransactionBody,
   type ListTransactionsQuery,
@@ -37,6 +39,7 @@ import type {
 } from '../../mappers/transaction.mapper.js';
 import type { TransactionRecord } from '../../models/transaction-record.js';
 import { AllowancePrivacyPolicy } from '../../policies/allowance-privacy.policy.js';
+import { scaleItems, splitInstallments } from '../../policies/installments.js';
 import { TransactionWritePolicy } from '../../policies/transaction-write.policy.js';
 import { ITransactionsRepository } from '../../repositories/i.transactions.repository.js';
 import { type AttachmentAccess, ITransactionsService } from '../i.transactions.service.js';
@@ -130,8 +133,54 @@ export class TransactionsService extends ITransactionsService {
 
   public async create(body: CreateTransactionBody, context: RequestContext): Promise<Transaction> {
     const data = await this.prepare(this.idGenerator.generate(), body, context, null);
-    await this.repository.create(data, context.userId);
+    const count = body.installmentCount ?? 1;
+    if (count > 1) {
+      await this.assertInstallmentsAllowed(data);
+      for (const parcel of this.installments(data, count)) {
+        await this.repository.create(parcel, context.userId);
+      }
+    } else {
+      await this.repository.create(data, context.userId);
+    }
     return this.getVisible(data.id, context);
+  }
+
+  /** Compra parcelada (UC-18): só despesa de cartão. */
+  private async assertInstallmentsAllowed(data: TransactionData): Promise<void> {
+    const account = await this.accountsService.getById(data.accountId);
+    if (data.type !== TransactionType.EXPENSE || account.type !== AccountType.CREDIT_CARD) {
+      throw new ValidationFailedException([
+        'installmentCount: só uma despesa no cartão de crédito pode ser parcelada',
+      ]);
+    }
+  }
+
+  /**
+   * As parcelas de uma compra (UC-18): a primeira na competência e na data informadas, cada
+   * próxima um mês depois. Valor dividido em partes iguais (o resto na primeira), itens e partes
+   * de pessoas na mesma proporção.
+   */
+  private installments(data: TransactionData, count: number): TransactionData[] {
+    const amounts = splitInstallments(Math.abs(data.amountCents), count);
+    return amounts.map((amount, index) => {
+      const items = scaleItems(data.items, amount);
+      return {
+        ...data,
+        id: index === 0 ? data.id : this.idGenerator.generate(),
+        transactionDate: addMonthsToDate(data.transactionDate, index),
+        referenceMonth: addMonthsToDate(data.referenceMonth, index),
+        amountCents: -amount,
+        items:
+          index === 0
+            ? items
+            : items.map((item) => ({
+                ...item,
+                id: this.idGenerator.generate(),
+                shares: item.shares.map((part) => ({ ...part, id: this.idGenerator.generate() })),
+              })),
+        installment: { number: index + 1, count, purchaseDate: data.transactionDate },
+      };
+    });
   }
 
   public async update(
@@ -411,9 +460,9 @@ export class TransactionsService extends ITransactionsService {
   }
 
   /**
-   * Compra parcelada (decisão de 2026-11-27): o rateio de uma parcela vale para as outras da
-   * mesma compra. Copia os itens e as partes (as parcelas têm o mesmo valor) quando a salva ou
-   * alguma outra tem rateio. Uma parcela que mudou ao mesmo tempo fica como está.
+   * Compra parcelada (UC-18, UC-41): editar uma parcela vale para as outras da mesma compra.
+   * Copia os itens e as partes na proporção do valor de cada parcela. Uma parcela que mudou ao
+   * mesmo tempo (ou que um reembolso vinculado não deixa mudar) fica como está.
    */
   private async propagateToInstallments(
     saved: TransactionData,
@@ -424,14 +473,6 @@ export class TransactionsService extends ITransactionsService {
     const siblings = (await Promise.all(ids.map((id) => this.repository.findById(id)))).filter(
       (record): record is TransactionRecord => record !== null && record.archivedAt === null,
     );
-    const hasShares = (items: readonly { shares: readonly unknown[] }[]) =>
-      items.some((item) => item.shares.length > 0);
-    if (
-      !hasShares(saved.items) &&
-      !siblings.some((record) => hasShares(record.transaction.items))
-    ) {
-      return;
-    }
     for (const record of siblings) {
       const sibling = record.transaction;
       const data: TransactionData = {
@@ -442,8 +483,9 @@ export class TransactionsService extends ITransactionsService {
         referenceMonth: sibling.referenceMonth,
         amountCents: sibling.amountCents,
         description: sibling.description,
-        // O item na mesma posição e a parte da mesma pessoa mantêm os ids da parcela.
-        items: saved.items.map((item, index) => {
+        // Na proporção do valor da parcela; o item na mesma posição e a parte da mesma pessoa
+        // mantêm os ids dela.
+        items: scaleItems(saved.items, Math.abs(sibling.amountCents)).map((item, index) => {
           const kept = sibling.items[index];
           return {
             ...item,

@@ -55,6 +55,7 @@ export {
 export type { ManualTransactionType } from './transactions/enums/transaction-type.enum.js';
 export { Transaction, TransactionItem } from './transactions/models/transaction.model.js';
 export {
+  INSTALLMENTS_MAX,
   TRANSACTION_DESCRIPTION_MAX_LENGTH,
   TRANSACTION_ITEM_NOTES_MAX_LENGTH,
   TRANSACTION_ITEMS_MAX,
@@ -91,6 +92,7 @@ export type {
 
 export { CardBillStatus } from './cards/models/card-summary.model.js';
 export type { CardBill, CardSummary, InstallmentPlan } from './cards/models/card-summary.model.js';
+export { addMonthsToDate, cardBillDates, cardBillMonth } from './cards/card-cycle.js';
 
 export {
   COMMITMENT_MAX_REMINDER_DAYS,

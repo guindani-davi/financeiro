@@ -1,6 +1,6 @@
 import type { AppNotification, NotificationPreference, NotificationType } from '@financeiro/shared';
 import type { AuditStamp } from '../../common/models/audit-stamp.js';
-import type { NotificationDraft, OpenBill, OpenCardBill } from '../policies/notification-rules.js';
+import type { NotificationDraft, OpenBill } from '../policies/notification-rules.js';
 
 /** Aviso ainda não mandado por e-mail, com quem recebe. */
 export interface PendingEmail {
@@ -15,9 +15,6 @@ export interface PendingEmail {
 export abstract class INotificationsRepository {
   /** Contas da casa de despesa ainda previstas com vencimento até `dueBy` (inclui atrasadas). */
   public abstract openBills(dueBy: string): Promise<OpenBill[]>;
-
-  /** Faturas fechadas com vencimento entre as datas e ainda com valor em aberto. */
-  public abstract openCardBills(fromDate: string, toDate: string): Promise<OpenCardBill[]>;
 
   /** Grava os que ainda não existem (único por pessoa, tipo e referência); devolve quantos. */
   public abstract insert(

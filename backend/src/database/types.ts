@@ -6,8 +6,10 @@ export type Database = {
       accounts: {
         Row: {
           archived_at: string | null;
+          closing_day: number | null;
           created_at: string;
           created_by: string;
+          due_day: number | null;
           id: string;
           institution_id: string;
           nickname: string;
@@ -21,8 +23,10 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           archived_at?: string | null;
+          closing_day?: number | null;
           created_at: string;
           created_by: string;
+          due_day?: number | null;
           id: string;
           institution_id: string;
           nickname: string;
@@ -35,8 +39,10 @@ export type Database = {
         };
         Update: {
           archived_at?: string | null;
+          closing_day?: number | null;
           created_at?: string;
           created_by?: string;
+          due_day?: number | null;
           id?: string;
           institution_id?: string;
           nickname?: string;
@@ -401,77 +407,6 @@ export type Database = {
           },
           {
             foreignKeyName: 'budget_months_updated_by_fkey';
-            columns: ['updated_by'];
-            isOneToOne: false;
-            referencedRelation: 'users';
-            referencedColumns: ['id'];
-          },
-        ];
-      };
-      card_bills: {
-        Row: {
-          account_id: string;
-          closing_date: string | null;
-          created_at: string;
-          created_by: string;
-          due_date: string;
-          external_id: string;
-          id: string;
-          minimum_payment_cents: number | null;
-          paid_cents: number;
-          reference_month: string;
-          total_cents: number;
-          updated_at: string;
-          updated_by: string;
-        };
-        ComputedFields: never;
-        Insert: {
-          account_id: string;
-          closing_date?: string | null;
-          created_at: string;
-          created_by: string;
-          due_date: string;
-          external_id: string;
-          id: string;
-          minimum_payment_cents?: number | null;
-          paid_cents?: number;
-          reference_month: string;
-          total_cents: number;
-          updated_at: string;
-          updated_by: string;
-        };
-        Update: {
-          account_id?: string;
-          closing_date?: string | null;
-          created_at?: string;
-          created_by?: string;
-          due_date?: string;
-          external_id?: string;
-          id?: string;
-          minimum_payment_cents?: number | null;
-          paid_cents?: number;
-          reference_month?: string;
-          total_cents?: number;
-          updated_at?: string;
-          updated_by?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: 'card_bills_account_id_fkey';
-            columns: ['account_id'];
-            isOneToOne: false;
-            referencedRelation: 'accounts';
-            referencedColumns: ['id'];
-          },
-          {
-            foreignKeyName: 'card_bills_created_by_fkey';
-            columns: ['created_by'];
-            isOneToOne: false;
-            referencedRelation: 'users';
-            referencedColumns: ['id'];
-          },
-          {
-            foreignKeyName: 'card_bills_updated_by_fkey';
             columns: ['updated_by'];
             isOneToOne: false;
             referencedRelation: 'users';
@@ -1567,7 +1502,6 @@ export type Database = {
           account_id: string;
           amount_cents: number;
           archived_at: string | null;
-          card_bill_id: string | null;
           created_at: string;
           created_by: string;
           description: string;
@@ -1588,7 +1522,6 @@ export type Database = {
           account_id: string;
           amount_cents: number;
           archived_at?: string | null;
-          card_bill_id?: string | null;
           created_at: string;
           created_by: string;
           description: string;
@@ -1608,7 +1541,6 @@ export type Database = {
           account_id?: string;
           amount_cents?: number;
           archived_at?: string | null;
-          card_bill_id?: string | null;
           created_at?: string;
           created_by?: string;
           description?: string;
@@ -1630,13 +1562,6 @@ export type Database = {
             columns: ['account_id'];
             isOneToOne: false;
             referencedRelation: 'accounts';
-            referencedColumns: ['id'];
-          },
-          {
-            foreignKeyName: 'transactions_card_bill_id_fkey';
-            columns: ['card_bill_id'];
-            isOneToOne: false;
-            referencedRelation: 'card_bills';
             referencedColumns: ['id'];
           },
           {
@@ -1760,6 +1685,14 @@ export type Database = {
           subcategory_id: string;
           subcategory_name: string;
           total_cents: number;
+        }[];
+      };
+      get_card_months: {
+        Args: { p_account_id: string };
+        Returns: {
+          charges_cents: number;
+          payments_cents: number;
+          reference_month: string;
         }[];
       };
       get_month_totals: {

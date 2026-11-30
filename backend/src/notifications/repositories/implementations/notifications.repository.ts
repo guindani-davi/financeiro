@@ -7,11 +7,7 @@ import {
   type EntityLabels,
   toDomainException,
 } from '../../../database/errors/postgres-error.mapper.js';
-import type {
-  NotificationDraft,
-  OpenBill,
-  OpenCardBill,
-} from '../../policies/notification-rules.js';
+import type { NotificationDraft, OpenBill } from '../../policies/notification-rules.js';
 import { INotificationsRepository, type PendingEmail } from '../i.notifications.repository.js';
 
 const LABELS: EntityLabels = { definite: 'o aviso', indefinite: 'um aviso' };
@@ -44,25 +40,6 @@ export class NotificationsRepository extends INotificationsRepository {
       expectedAmountCents: row.expected_amount_cents,
       payerId: row.commitments.payer_id,
       reminderDaysBefore: row.commitments.reminder_days_before,
-    }));
-  }
-
-  public async openCardBills(fromDate: string, toDate: string): Promise<OpenCardBill[]> {
-    const { data, error } = await this.database.client
-      .from('card_bills')
-      .select(
-        'id, account_id, due_date, total_cents, paid_cents, accounts!inner(nickname, owner_id)',
-      )
-      .gte('due_date', fromDate)
-      .lte('due_date', toDate);
-    if (error) throw toDomainException(error, LABELS);
-    return data.map((row) => ({
-      billId: row.id,
-      accountId: row.account_id,
-      accountName: row.accounts.nickname,
-      ownerId: row.accounts.owner_id,
-      dueDate: row.due_date,
-      openCents: Math.max(0, row.total_cents - row.paid_cents),
     }));
   }
 

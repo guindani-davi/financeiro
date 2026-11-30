@@ -1,10 +1,17 @@
-import type { CardBill } from '@financeiro/shared';
+/** Soma de uma competência do cartão (`get_card_months`). */
+export interface CardMonthRow {
+  readonly referenceMonth: string;
+  /** Compras menos estornos (positivo = devido). */
+  readonly chargesCents: number;
+  /** Pagamentos que entraram no cartão. */
+  readonly paymentsCents: number;
+}
 
 /** Parcela de uma compra, como está nas transações do cartão. */
 export interface InstallmentRow {
   readonly description: string;
-  readonly purchaseDate: string | null;
-  readonly transactionDate: string;
+  readonly purchaseDate: string;
+  readonly referenceMonth: string;
   readonly installmentNumber: number;
   readonly installmentCount: number;
   /** Sinal do app (compra negativa). */
@@ -12,9 +19,8 @@ export interface InstallmentRow {
 }
 
 export abstract class ICardsRepository {
-  /** Faturas da conta, mais recentes primeiro (sem a situação, que o serviço calcula). */
-  public abstract listBills(accountId: string, limit: number): Promise<Omit<CardBill, 'status'>[]>;
+  public abstract months(accountId: string): Promise<CardMonthRow[]>;
 
-  /** Parcelas ativas (não arquivadas nem canceladas) da conta. */
+  /** Parcelas ativas (não arquivadas) da conta. */
   public abstract listInstallments(accountId: string): Promise<InstallmentRow[]>;
 }

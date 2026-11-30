@@ -11,6 +11,8 @@ export interface NewAccountData {
   readonly nickname: string;
   readonly openingBalanceCents: number;
   readonly openingBalanceDate: string;
+  readonly closingDay: number | null;
+  readonly dueDay: number | null;
 }
 
 export interface AccountChanges {
@@ -20,6 +22,9 @@ export interface AccountChanges {
   readonly nickname?: string;
   readonly openingBalanceCents?: number;
   readonly openingBalanceDate?: string;
+  /** Os dois juntos (`null` tira os dias do cartão). */
+  readonly closingDay?: number | null;
+  readonly dueDay?: number | null;
   /** `Date` arquiva; `null` reativa; ausente não mexe. */
   readonly archivedAt?: Date | null;
 }
@@ -38,6 +43,8 @@ export class AccountMapper {
       balanceCents,
       row.archived_at,
       row.updated_at,
+      row.closing_day,
+      row.due_day,
     );
   }
 
@@ -50,6 +57,8 @@ export class AccountMapper {
       nickname: data.nickname,
       opening_balance_cents: data.openingBalanceCents,
       opening_balance_date: data.openingBalanceDate,
+      closing_day: data.closingDay,
+      due_day: data.dueDay,
       created_at: audit.at,
       created_by: audit.by,
       updated_at: audit.at,
@@ -69,6 +78,8 @@ export class AccountMapper {
       ...(changes.openingBalanceDate !== undefined && {
         opening_balance_date: changes.openingBalanceDate,
       }),
+      ...(changes.closingDay !== undefined && { closing_day: changes.closingDay }),
+      ...(changes.dueDay !== undefined && { due_day: changes.dueDay }),
       ...(changes.archivedAt !== undefined && {
         archived_at: changes.archivedAt?.toISOString() ?? null,
       }),

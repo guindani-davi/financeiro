@@ -1,11 +1,10 @@
-import type { CardBill } from '@financeiro/shared';
 import { Injectable } from '@nestjs/common';
 import { IDatabaseClient } from '../../../database/clients/i.database.client.js';
 import {
   type EntityLabels,
   toDomainException,
 } from '../../../database/errors/postgres-error.mapper.js';
-import { ICardsRepository, type InstallmentRow } from '../i.cards.repository.js';
+import { type CardMonthRow, ICardsRepository, type InstallmentRow } from '../i.cards.repository.js';
 
 const LABELS: EntityLabels = { definite: 'a fatura', indefinite: 'uma fatura' };
 
@@ -18,22 +17,15 @@ export class CardsRepository extends ICardsRepository {
     this.database = database;
   }
 
-  public async listBills(accountId: string, limit: number): Promise<Omit<CardBill, 'status'>[]> {
-    const { data, error } = await this.database.client
-      .from('card_bills')
-      .select('*')
-      .eq('account_id', accountId)
-      .order('due_date', { ascending: false })
-      .limit(limit);
+  public async months(accountId: string): Promise<CardMonthRow[]> {
+    const { data, error } = await this.database.client.rpc('get_card_months', {
+      p_account_id: accountId,
+    });
     if (error) throw toDomainException(error, LABELS);
     return data.map((row) => ({
-      id: row.id,
       referenceMonth: row.reference_month,
-      closingDate: row.closing_date,
-      dueDate: row.due_date,
-      totalCents: row.total_cents,
-      minimumPaymentCents: row.minimum_payment_cents,
-      paidCents: row.paid_cents,
+      chargesCents: row.charges_cents,
+      paymentsCents: row.payments_cents,
     }));
   }
 
@@ -41,7 +33,7 @@ export class CardsRepository extends ICardsRepository {
     const { data, error } = await this.database.client
       .from('transactions')
       .select(
-        'description, purchase_date, transaction_date, installment_number, installment_count, amount_cents',
+        'description, purchase_date, reference_month, installment_number, installment_count, amount_cents',
       )
       .eq('account_id', accountId)
       .not('installment_count', 'is', null)
@@ -49,8 +41,8 @@ export class CardsRepository extends ICardsRepository {
     if (error) throw toDomainException(error, LABELS);
     return data.map((row) => ({
       description: row.description,
-      purchaseDate: row.purchase_date,
-      transactionDate: row.transaction_date,
+      purchaseDate: row.purchase_date ?? row.reference_month,
+      referenceMonth: row.reference_month,
       installmentNumber: row.installment_number!,
       installmentCount: row.installment_count!,
       amountCents: row.amount_cents,

@@ -3,7 +3,7 @@ import { form, maxLength, required, validate } from '@angular/forms/signals';
 import {
   type Account,
   ACCOUNT_NICKNAME_MAX_LENGTH,
-  type AccountType,
+  AccountType,
   type CreateAccountBody,
 } from '@financeiro/shared';
 import { SHARED_OWNER } from '../account-labels';
@@ -17,6 +17,9 @@ export interface AccountFormModel {
   openingBalanceCents: number | null;
   /** `AAAA-MM-DD` (campo `type="date"`). */
   openingBalanceDate: string;
+  /** Cartão: dias do fechamento e do vencimento da fatura (UC-18). */
+  closingDay: number | null;
+  dueDay: number | null;
 }
 
 export function emptyAccountForm(today: string): AccountFormModel {
@@ -27,6 +30,8 @@ export function emptyAccountForm(today: string): AccountFormModel {
     nickname: '',
     openingBalanceCents: 0,
     openingBalanceDate: today,
+    closingDay: null,
+    dueDay: null,
   };
 }
 
@@ -38,6 +43,8 @@ export function accountToForm(account: Account): AccountFormModel {
     nickname: account.nickname,
     openingBalanceCents: account.openingBalanceCents,
     openingBalanceDate: account.openingBalanceDate,
+    closingDay: account.closingDay,
+    dueDay: account.dueDay,
   };
 }
 
@@ -50,6 +57,9 @@ export function formToBody(model: AccountFormModel): CreateAccountBody {
     nickname: model.nickname.trim(),
     openingBalanceCents: model.openingBalanceCents ?? 0,
     openingBalanceDate: model.openingBalanceDate,
+    ...(model.type === AccountType.CREDIT_CARD
+      ? { closingDay: model.closingDay, dueDay: model.dueDay }
+      : { closingDay: null, dueDay: null }),
   };
 }
 
@@ -78,6 +88,15 @@ export function createAccountForm(
           : undefined,
       );
       required(path.openingBalanceDate, { message: 'Informe a data do saldo.' });
+      for (const day of [path.closingDay, path.dueDay]) {
+        validate(day, ({ value, valueOf }) => {
+          if (valueOf(path.type) !== AccountType.CREDIT_CARD) return undefined;
+          const current = value();
+          return current === null || !Number.isInteger(current) || current < 1 || current > 31
+            ? { kind: 'day', message: 'Informe um dia de 1 a 31.' }
+            : undefined;
+        });
+      }
     },
     { submission: { action } },
   );

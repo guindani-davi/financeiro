@@ -82,6 +82,30 @@
       <app-field-error [field]="accountForm.type" />
     </div>
 
+    @if (model().type === 'credit_card') {
+      <div class="grid grid-cols-2 gap-4">
+        <div>
+          <label class="field-label" for="closing-day">Dia do fechamento</label>
+          <input
+            id="closing-day"
+            class="field-input"
+            type="number"
+            [formField]="accountForm.closingDay"
+          />
+          <app-field-error [field]="accountForm.closingDay" />
+        </div>
+        <div>
+          <label class="field-label" for="due-day">Dia do vencimento</label>
+          <input id="due-day" class="field-input" type="number" [formField]="accountForm.dueDay" />
+          <app-field-error [field]="accountForm.dueDay" />
+        </div>
+        <p class="col-span-2 -mt-2 text-xs text-slate-500">
+          O app monta a fatura de cada mês: a compra entra na fatura que fecha no mesmo dia ou
+          depois dela, e conta no mês do vencimento.
+        </p>
+      </div>
+    }
+
     <div>
       <label class="field-label" for="nickname">Apelido</label>
       <input
