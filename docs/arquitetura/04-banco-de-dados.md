@@ -99,7 +99,7 @@ No PR, o `db-check.yml` repete os passos 3 a 5 e falha se o `types.ts` gerado fo
 | Momento | `timestamptz` | Gravado em UTC. O fuso do banco continua UTC |
 | Texto | `text` | Limites de tamanho com `CHECK (char_length(x) <= n)` em campos digitados pelo usuário |
 | Conjunto fixo de valores | `enum` do Postgres | Gera união de strings no `types.ts`. Valor novo: `alter type ... add value` numa migration própria (o valor não pode ser usado na mesma transação) |
-| Estrutura flexível | `jsonb` | Só onde a estrutura varia de verdade (`rules.conditions`, `audit_logs.old_data`, dados brutos do Pluggy) |
+| Estrutura flexível | `jsonb` | Só onde a estrutura varia de verdade (`audit_logs.old_data`, `audit_logs.new_data`) |
 
 ### 4.3 Colunas obrigatórias
 
@@ -118,7 +118,7 @@ updated_by  uuid        not null references public.users (id)
 - Exceções:
   - `users.created_by`/`updated_by` aceitam `NULL` para o cadastro inicial feito por script.
   - `institutions`, `categories` e `subcategories` também aceitam `NULL`, só nas linhas da carga inicial por migration (14.6).
-  - Os jobs (sync do Open Finance, lembretes) gravam com o usuário dono do dado (ex.: o dono da conexão), nunca com `NULL`.
+  - Os jobs (geração de ocorrências, lembretes) gravam com o usuário dono do dado (ex.: quem alterou o compromisso por último), nunca com `NULL`.
   - `audit_logs` não tem colunas de auditoria (ele **é** a auditoria).
 
 ### 4.4 Arquivamento e unicidade
@@ -137,8 +137,7 @@ updated_by  uuid        not null references public.users (id)
 ### 4.5 Índices
 
 - **Toda FK tem índice** (o Postgres não cria sozinho).
-- Índices para os filtros comuns: `transactions (account_id, transaction_date desc)`, `transactions (reference_month)`, `transactions (review_status) where review_status = 'pending'`.
-- `UNIQUE (source, external_id)` em `transactions` garante a idempotência da importação do Open Finance.
+- Índices para os filtros comuns: `transactions (account_id, transaction_date desc)`, `transactions (reference_month)`.
 - Índice novo só com consulta real que precise dele (verificado com `explain analyze`).
 
 ### 4.6 Concorrência entre os dois usuários
@@ -206,10 +205,9 @@ select private.enable_auditing('public.accounts');
 |---|---|---|---|
 | Tabelas de negócio | sim | sim | — |
 | `users` | sim | sim | `hashed_password` |
-| `provider_credentials` | sim | sim | `encrypted_client_secret` |
 | `refresh_tokens`, `password_reset_tokens` | sim | **não** (alto volume, dado sensível, sem valor de negócio) | — |
 | `audit_logs` | não | não | — |
-| `sync_runs`, `notifications` | sim | não (são registros de sistema) | — |
+| `notifications` | sim | não (são registros de sistema) | — |
 
 ### 6.2 Trigger de log
 
@@ -433,7 +431,7 @@ O backup diário também acessa o banco todo dia, o que evita a **pausa por inat
    3. enviar os arquivos: `node scripts/backup/restore-storage.mjs <pasta-do-backup>`, com `SUPABASE_URL` e `SUPABASE_SECRET_KEY` do projeto;
    4. rodar `supabase test db --remote` para conferir as regras de segurança.
 5. Projeto novo: atualizar `SUPABASE_URL` e `SUPABASE_SECRET_KEY` na Vercel e `SUPABASE_PROJECT_REF`/`SUPABASE_DB_PASSWORD` no GitHub, e reimplantar.
-6. Conferir os saldos de cada conta no app contra os bancos. O que aconteceu entre o backup e o incidente volta pela reimportação do Open Finance e pelos ajustes manuais refeitos.
+6. Conferir os saldos de cada conta no app contra os bancos. O que aconteceu entre o backup e o incidente é relançado à mão.
 
 ## 14. Fase 1: contas, categorias e transações
 
@@ -441,7 +439,7 @@ O backup diário também acessa o banco todo dia, o que evita a **pausa por inat
 
 ### 14.1 Princípio: cada fase cria só o que usa
 
-As tabelas nascem com as colunas que a fase usa. As colunas das fases seguintes entram nas migrations delas. Exemplos: `accounts.source`/`connection_id`/`external_id` e `transactions.source`/`external_id`/`bank_status`/`review_status` na fase 2; `card_bill_id` e parcelas na fase 2; rateio na fase 4. O [ER](diagramas/modelo-de-dados.md) continua mostrando o modelo completo.
+As tabelas nascem com as colunas que a fase usa. As colunas das fases seguintes entram nas migrations delas. Exemplos: parcelas na fase 2 (refeitas na virada, seção 20); rateio na fase 4; dias de fechamento e vencimento do cartão na virada. O [ER](diagramas/modelo-de-dados.md) continua mostrando o modelo completo.
 
 ### 14.2 Migrations (uma por PR da fase)
 
@@ -518,7 +516,7 @@ As cargas iniciais por migration (instituições e categorias) rodam antes de ex
 
 ## 16. Fase 2: Open Finance
 
-> Escrito no início da fase 2 (2026-11-23), depois da inspeção dos dados reais. Casos de uso em [casos de uso, fase 2](diagramas/casos-de-uso.md#fase-2--especificação-dos-casos-de-uso).
+> Escrito no início da fase 2 (2026-11-23), depois da inspeção dos dados reais. **Histórico**: a integração foi abandonada em 2026-11-30 e quase tudo desta seção sai do banco na [seção 20](#20-virada-para-o-manual). Fica registrado para explicar as migrations antigas, que nunca são editadas. Casos de uso em [casos de uso, fase 2](diagramas/casos-de-uso.md#fase-2--open-finance-abandonada).
 
 ### 16.1 Migrations (uma por PR da fase)
 
@@ -551,7 +549,10 @@ As cargas iniciais por migration (instituições e categorias) rodam antes de ex
 | `card_bills` | `account_id`, `external_id`, `reference_month` (mês do vencimento), `closing_date`, `due_date`, `total_cents`, `minimum_payment_cents`, `paid_cents` (soma dos pagamentos que o banco informa). Único `(account_id, external_id)`. Só as faturas **fechadas** (é o que o `/bills` traz) |
 | `transactions.card_bill_id`, `installment_number`, `installment_count`, `purchase_date` | Fatura em que a compra caiu (`billId`, que só aparece depois do fechamento: a sincronização liga as compras antigas quando ele chega) e a parcela. **Sem tabela de compras parceladas**: a compra é reconhecida na leitura pelo cartão + data da compra + nº de parcelas + valor da parcela (sem data, pela descrição). O Pluggy só manda as parcelas já lançadas, então não há o que guardar além delas |
 
-### 16.3 Credenciais cifradas
+### 16.3 Credenciais cifradas (removidas)
+
+> A cifra, a `ENCRYPTION_KEY` e as credenciais saem na virada (seção 20).
+
 
 - `ICipher` com **AES-256-GCM** (`node:crypto`), chave de 32 bytes em `ENCRYPTION_KEY` (base64), cadastrada só na Vercel.
 - Formato gravado: `v1:<iv>:<authTag>:<ciphertext>` (base64). O prefixo de versão permite trocar a chave no futuro (decifra com a antiga, cifra com a nova).
@@ -577,7 +578,7 @@ As cargas iniciais por migration (instituições e categorias) rodam antes de ex
 | `get_month_totals` | passa a ignorar `canceled` |
 | `get_unclassified_totals(p_reference_month)` | Importadas de despesa/receita ainda sem itens, por tipo e dono da conta: o painel soma no mês como "A classificar" (o outro vê só o total) |
 
-### 16.6 Mapeamento Pluggy → app (da inspeção)
+### 16.6 Mapeamento Pluggy → app (da inspeção; histórico)
 
 | Pluggy | App |
 |---|---|
@@ -604,12 +605,12 @@ As cargas iniciais por migration (instituições e categorias) rodam antes de ex
 |---|---|---|
 | 1 | Este documento, os casos de uso e o diagrama do job diário | — |
 | 2 | Compromissos e ocorrências: cadastro, geração, ligar/pular/informar valor, tela Contas da casa, job diário só com a geração | `create_commitments`: `commitment_recurrence`, `commitment_amount_type`, `payment_method`, `occurrence_status` (o tipo usa `category_kind`), `commitments`, `commitment_amounts`, `commitment_occurrences`, triggers de integridade (17.3), `ensure_commitment_occurrences()` |
-| 3 | Sugestões de vínculo, ação "ligar ao compromisso" nas regras, valor estimado pela média | `create_occurrence_suggestions`: `occurrence_dismissals`, `find_occurrence_suggestions()`; `rules.action_commitment_id`; o upsert do Open Finance liga pela regra; `accept_match` passa o vínculo para a importada |
+| 3 | Sugestões de vínculo, ação "ligar ao compromisso" nas regras, valor estimado pela média (as regras e a parte do Open Finance saem na virada, seção 20; as sugestões viram a pergunta no formulário) | `create_occurrence_suggestions`: `occurrence_dismissals`, `find_occurrence_suggestions()`; `rules.action_commitment_id`; o upsert do Open Finance liga pela regra; `accept_match` passa o vínculo para a importada |
 | 4 | Orçamento, modo Emergência, previsto x realizado e o resumo no painel | `create_budget`: `budget_mode`, `budget_lines`, `budget_month_overrides`, `budget_months`, trigger da categoria. O cálculo do mês fica no back-end (17.4) |
 | 5 | Mesadas, tela Mesada e a mesada no orçamento | `create_allowances`: `allowance_kind`, `allowances`, `get_allowance_spending()`. Sobra e acumulado no back-end (17.4); o orçamento passa a somar as mesadas |
 | 6 | Avisos: central, preferências, e-mail-resumo no job diário | `create_notifications`: `notification_type`, `notifications`, `notification_preferences` |
 
-O job diário (`GET /api/jobs/daily-planning`, `0 10 * * *` = 7h em São Paulo) entra no PR 2 e cresce nos PRs 3 e 6. No Hobby cada cron roda uma vez por dia (±59 min); ele fica uma hora depois da sincronização, para os pagamentos do dia já estarem importados.
+O job diário (`GET /api/jobs/daily-planning`, `0 10 * * *` = 7h em São Paulo) entra no PR 2 e cresce nos PRs 3 e 6. No Hobby cada cron roda uma vez por dia (±59 min). Desde a virada (2026-11-30), é o único cron do app.
 
 ### 17.2 Tabelas
 
@@ -618,23 +619,23 @@ O job diário (`GET /api/jobs/daily-planning`, `0 10 * * *` = 7h em São Paulo) 
 | `commitments` | `name` (1–80), `kind` (`expense`/`income`), `subcategory_id` (do mesmo tipo e **não privada**: trigger, como a regra de conta do casal), `recurrence` (`monthly`; check), `due_day` (1–31), `amount_type` (`fixed`/`estimated`/`monthly_input`), `payer_id` (null = casal), `default_account_id` (null), `payment_method` (`boleto`/`pix`/`card`/`auto_debit`/`other`, null), `is_essential`, `reminder_days_before` (0–30, padrão 3), `start_month` (dia 1), `archived_at`. Nome único entre os ativos (`lower(name)`) |
 | `commitment_amounts` | `commitment_id`, `amount_cents` (> 0), `valid_from` (dia 1). Único `(commitment_id, valid_from)`. `monthly_input` não tem versões; `fixed` precisa de ao menos uma; `estimated` usa a versão como valor de partida |
 | `commitment_occurrences` | `commitment_id`, `reference_month`, `due_date`, `expected_amount_cents` (null = a informar), `status` (`expected`/`settled`/`skipped`), `transaction_id` (único quando não nulo), `notes`. Único `(commitment_id, reference_month)`. Check: `settled` ⇔ `transaction_id` não nulo |
-| `occurrence_dismissals` | `user_id`, `occurrence_id`, `transaction_id`, `dismissed_at`. Único pelos três. Como `match_dismissals` |
-| `rules.action_commitment_id` | Compromisso a ligar (null). Conta como ação (ao menos tipo, subcategoria ou compromisso) |
+| `occurrence_dismissals` | `user_id`, `occurrence_id`, `transaction_id`, `dismissed_at`. Único pelos três (destino decidido na limpeza, seção 20) |
+| `rules.action_commitment_id` | Compromisso a ligar (null). Sai com `rules` na virada (seção 20) |
 | `budget_lines` | `category_id` (de despesa), `amount_cents` e `emergency_amount_cents` (≥ 0; null nos dois = linha encerrada a partir daí), `valid_from` (dia 1). Único `(category_id, valid_from)`. Trigger: não aceita a categoria da mesada (a que tem subcategorias privadas) |
 | `budget_month_overrides` | `reference_month`, `category_id`, `amount_cents`, `emergency_amount_cents`. Único `(reference_month, category_id)` |
 | `budget_months` | `reference_month` (único), `mode` (`normal`/`emergency`). Sem linha = `normal` |
 | `allowances` | `user_id`, `kind` (`basic`/`extra`), `amount_cents` (≥ 0), `valid_from` (dia 1). Único `(user_id, kind, valid_from)` |
-| `notifications` | `user_id`, `type`, `reference_key` (id da ocorrência, da fatura, ou a semana ISO no aviso de revisão), `title`, `body`, `link`, `created_at`, `read_at`, `resolved_at`, `emailed_at`. Único `(user_id, type, reference_key)`: o job é idempotente. Sem colunas de auditoria e sem `audit_logs` (registro de sistema, como `sync_runs`). A geração (`notifications/policies/notification-rules.ts`) e o e-mail-resumo ficam no back-end; o e-mail que falha é tentado de novo por até 3 dias |
+| `notifications` | `user_id`, `type`, `reference_key` (id da ocorrência ou o cartão + mês da fatura calculada), `title`, `body`, `link`, `created_at`, `read_at`, `resolved_at`, `emailed_at`. Único `(user_id, type, reference_key)`: o job é idempotente. Sem colunas de auditoria e sem `audit_logs` (registro de sistema). A geração (`notifications/policies/notification-rules.ts`) e o e-mail-resumo ficam no back-end; o e-mail que falha é tentado de novo por até 3 dias |
 | `notification_preferences` | `user_id`, `type`, `email` (bool). Único `(user_id, type)`. Sem linha = padrão do tipo (UC-38) |
 
 Todas com as colunas de auditoria, RLS sem políticas e o trigger de log (6), exceto onde indicado. Valores em centavos, meses como `date` no dia 1 (check `extract(day) = 1`).
 
 ### 17.3 Integridade
 
-- **Ocorrência ligada** (trigger de restrição adiado, como os da 14.4): a transação existe, não está arquivada nem `canceled`, é despesa (num compromisso de despesa) ou receita (num de receita), com o sinal certo, e não é só de itens privados. Ajuste e transferência não pagam conta.
+- **Ocorrência ligada** (trigger de restrição adiado, como os da 14.4): a transação existe, não está arquivada, é despesa (num compromisso de despesa) ou receita (num de receita), com o sinal certo, e não é só de itens privados. Ajuste e transferência não pagam conta.
 - **Subcategoria do compromisso**: do mesmo tipo e não privada (trigger `before`); e a subcategoria de um compromisso ativo não pode virar privada.
 - **Geração pelo job**: sem usuário na requisição, as ocorrências ficam em nome de quem alterou o compromisso por último (`updated_by`), porque as colunas de auditoria exigem um usuário.
-- **Transação que sai de cena**: ao arquivar ou cancelar uma transação ligada, a ocorrência volta a `expected` (trigger em `transactions`). No `accept_match` de lançamento repetido, o vínculo passa para a importada antes de arquivar o manual.
+- **Transação que sai de cena**: ao arquivar uma transação ligada, a ocorrência volta a `expected` (trigger em `transactions`).
 - **Privacidade**: o compromisso não aceita subcategoria privada, então nenhuma ocorrência revela mesada. A ocorrência mostra a transação ligada pelo mesmo caminho de leitura das transações (UC-17).
 
 ### 17.4 Funções SQL
@@ -643,10 +644,8 @@ Todas com as colunas de auditoria, RLS sem políticas e o trigger de log (6), ex
 |---|---|
 | `ensure_commitment_occurrences(p_from_month, p_to_month, p_today, p_audit)` | Cria as ocorrências que faltam dos compromissos ativos no intervalo, com vencimento e valor previsto (`fixed`: versão vigente; `estimated`: média das 3 últimas pagas, senão a versão (a média entra no PR 3; no PR 2, a versão); `monthly_input`: null; o previsto digitado numa ocorrência, `is_amount_manual`, não é sobrescrito). Também atualiza o previsto das ainda `expected` quando a versão vigente mudou. Devolve quantas criou |
 | Ligar, pular, desfazer e informar o previsto | `update` simples com `updated_at` esperado (optimistic locking), sem função: o trigger adiado da 17.3 confere a transação ligada e o único em `transaction_id` impede pagar duas ocorrências com ela |
-| `find_occurrence_suggestions(p_viewer_id)` | Pares ocorrência prevista × transação visível para quem vê (importada a revisar só do dono, G13), pelos critérios do UC-32, menos os ignorados por ela |
-| `upsert_open_finance_transactions` (PR 3) | Recebe `commitment_id` por linha (regra "ligar ao compromisso") e liga a nova à ocorrência prevista do mês de competência, só quando o tipo combina (a checagem da ocorrência nunca derruba a sincronização) |
-| `accept_match` (PR 3) | Transferência e pagamento de fatura reabrem a ocorrência de qualquer ponta; no lançamento repetido, o vínculo passa do manual para a importada |
-| Orçamento do mês (PR 4: **no back-end**, `budget/policies/budget-month.ts`, em vez de uma função SQL) | A partir de `get_month_totals`, `get_unclassified_totals`, das ocorrências do mês (geradas antes, G18), das linhas, ajustes e modo. Por categoria de despesa: orçado (conforme o modo; ajuste do mês no lugar da linha), realizado (itens com competência no mês), a pagar (ocorrências `expected`; no modo Emergência, só as essenciais, e as outras viram "a cortar"), saldo e o realizado por subcategoria (a mesada de outra pessoa só como "Mesada — {nome}", P2). Mais o "a classificar" e as receitas previstas × recebidas. Ficou no back-end para reaproveitar a privacidade do painel (`AllowancePrivacyPolicy`) e ter teste unitário |
+| `find_occurrence_suggestions(p_viewer_id)` | Pares ocorrência prevista × transação visível para quem vê, pelos critérios do UC-32. Na virada, perde o ramo das importadas e passa a servir à pergunta do formulário e à lista de candidatas da ocorrência |
+| Orçamento do mês (PR 4: **no back-end**, `budget/policies/budget-month.ts`, em vez de uma função SQL) | A partir de `get_month_totals`, das ocorrências do mês (geradas antes, G18), das linhas, ajustes e modo. Por categoria de despesa: orçado (conforme o modo; ajuste do mês no lugar da linha), realizado (itens com competência no mês), a pagar (ocorrências `expected`; no modo Emergência, só as essenciais, e as outras viram "a cortar"), saldo e o realizado por subcategoria (a mesada de outra pessoa só como "Mesada — {nome}", P2). Mais as receitas previstas × recebidas (o "a classificar" saiu na virada). Ficou no back-end para reaproveitar a privacidade do painel (`AllowancePrivacyPolicy`) e ter teste unitário |
 | Gravações do orçamento | Versão da linha, ajuste do mês e modo: cada gravação define o valor inteiro (sem mesclar campos), então vale a última, sem `updated_at` esperado; o log guarda as anteriores. O ajuste do mês pode ser apagado (volta a valer a linha) |
 | `get_allowance_spending(p_from_month, p_to_month)` | Gasto da mesada por pessoa, mês e subcategoria: itens de despesa em subcategorias privadas, nas contas da pessoa (PR 5) |
 | Resumo da mesada (PR 5: **no back-end**, `budget/policies/allowances.ts`) | Por pessoa e mês, desde a primeira versão: valor (básica + extra; só básica nos meses em Emergência), gasto, sobra (`max(0, valor − gasto)`) e acumulado. A subcategoria do gasto só vai para a própria pessoa; para a outra, só os totais (P2). No orçamento, a categoria da mesada orça a soma das mesadas vigentes (normal: básica + extra; emergência: só a básica) |
@@ -654,7 +653,7 @@ Todas com as colunas de auditoria, RLS sem políticas e o trigger de log (6), ex
 ### 17.5 Testes pgTAP novos
 
 - `109_commitments`: geração idempotente, dia 31 em mês curto, versões, `estimated` pela média, arquivar pula as futuras, subcategoria privada recusada.
-- `110_occurrence_links`: as regras da 17.3, volta a prevista ao arquivar/cancelar, sugestões (janela, valor, ignorados, privacidade).
+- `110_occurrence_links`: as regras da 17.3, volta a prevista ao arquivar, sugestões (janela, subcategoria, privacidade).
 - `111_budget`: categoria de despesa e não da mesada, uma versão por mês, os dois valores juntos (ou nulos para encerrar). O cálculo do mês tem teste unitário (`budget-month.spec.ts`) e e2e.
 - `112_allowances`: uma versão por pessoa, tipo e mês; vigência no dia 1; o gasto conta só itens privados, por subcategoria e no intervalo. Sobra, acumulado, Emergência e a visão do outro têm teste unitário (`allowances.spec.ts`) e e2e.
 - `113_notifications`: um aviso por pessoa, tipo e referência (o job roda de novo sem repetir). As regras de cada aviso têm teste unitário (`notification-rules.spec.ts`) e o job, e2e (com o e-mail falso).
@@ -668,8 +667,8 @@ Todas com as colunas de auditoria, RLS sem políticas e o trigger de log (6), ex
 | PR | Entrega | Migration |
 |---|---|---|
 | 1 | Este documento e os casos de uso | — |
-| 2 | Pessoas e rateio (lançamento, edição e revisão), propagação às parcelas da mesma compra, parte do casal nos totais (painel, orçamento, mesada) | `create_people_and_splits`: `people`, `split_shares` (`on delete cascade` com o item); `create/update_transaction_with_items` e o upsert do Open Finance gravam as partes que vêm em `items[].shares`; `list_transactions` devolve as partes; `get_month_totals` devolve a parte do casal (item todo de outras pessoas sai). Integridade num só trigger adiado (`check_split_shares`) em partes, itens e no tipo da transação |
-| 3 | Reembolsos: vincular a partes, itens, crédito ou receita; sugestões (Pix da pessoa, estorno do cartão); despesa líquida nos totais | `create_refunds`: `refund_link_kind`, `refund_links`, `refund_dismissals`, `save_refund_links()`, `find_refund_suggestions()`; `get_month_totals` abate os estornos e soma o excedente que virou receita |
+| 2 | Pessoas e rateio (lançamento e edição), propagação às parcelas da mesma compra, parte do casal nos totais (painel, orçamento, mesada) | `create_people_and_splits`: `people`, `split_shares` (`on delete cascade` com o item); `create/update_transaction_with_items` gravam as partes que vêm em `items[].shares`; `list_transactions` devolve as partes; `get_month_totals` devolve a parte do casal (item todo de outras pessoas sai). Integridade num só trigger adiado (`check_split_shares`) em partes, itens e no tipo da transação |
+| 3 | Reembolsos: vincular a partes, itens, crédito ou receita; sugestões (Pix da pessoa, estorno do cartão; saem na virada, seção 20); despesa líquida nos totais | `create_refunds`: `refund_link_kind`, `refund_links`, `refund_dismissals`, `save_refund_links()`, `find_refund_suggestions()`; `get_month_totals` abate os estornos e soma o excedente que virou receita |
 | 4 | A receber por pessoa, baixas, crédito e o total no Início | `create_write_offs`: `refund_write_offs`, `get_receivables()`; `get_month_totals` soma as baixas como despesa |
 | 5 | Caju: lançamento rápido, renda × benefícios, composição por tipo de conta, orçamento total ou bolso | `split_benefit_totals`: `get_month_totals` devolve `is_benefit` (conta do tipo `benefit`) e separa benefício e bolso; os repositórios juntam as linhas com `benefitCents`. Benefícios = receitas em contas de benefício |
 
@@ -680,7 +679,7 @@ Todas com as colunas de auditoria, RLS sem políticas e o trigger de log (6), ex
 | `people` | `name` (1–80, único entre as ativas, `lower`), `document` (só dígitos, 11 ou 14, nulo), `pix_key` (nulo), `notes`, `archived_at` |
 | `split_shares` | `transaction_item_id`, `person_id`, `expected_amount_cents` (> 0). Único `(transaction_item_id, person_id)`. Apagável (recriada com os itens, como `transaction_items`). Trigger adiado: a soma das partes de um item não passa do item; item só de despesa e não privado (G23) |
 | `refund_links` | `refund_transaction_id`, `kind` (`share`/`item`/`credit`/`income`), `split_share_id` (em `share`), `transaction_item_id` (em `item`), `person_id` (em `credit`), `income_subcategory_id` (em `income`), `amount_cents` (> 0). Check: só o alvo do tipo preenchido. Trigger adiado: transação `refund` de entrada, ativa; soma dos vínculos ≤ valor; parte em `share` com recebido ≤ esperado; item em `item` de despesa e não privado |
-| `refund_dismissals` | `user_id`, `refund_transaction_id`, `target_key`, `dismissed_at`. Como `match_dismissals` |
+| `refund_dismissals` | `user_id`, `refund_transaction_id`, `target_key`, `dismissed_at`. Sai com as sugestões na virada (seção 20) |
 | `refund_write_offs` | `split_share_id`, `amount_cents` (> 0), `subcategory_id` (despesa, não privada), `reference_month`, `reason`, `archived_at` (desfazer = arquivar). Trigger: recebido + baixado ≤ esperado |
 
 Todas com auditoria, RLS sem políticas e log (6). Crédito de uma pessoa = soma dos vínculos `credit` dela − o crédito já aplicado (aplicar crédito move o valor de um vínculo `credit` para vínculos `share` do mesmo reembolso).
@@ -694,7 +693,7 @@ Todas com auditoria, RLS sem políticas e log (6). Crédito de uma pessoa = soma
 
 Cada linha vem separada por tipo de conta (`is_benefit`, PR 5): o painel mostra renda × benefícios e a composição da categoria, e o orçamento pode ser visto só pelo bolso.
 
-Painel, orçamento, mesada e previsto × realizado passam a usar esses valores sem mudar o próprio código. O "A classificar" continua igual.
+Painel, orçamento, mesada e previsto × realizado passam a usar esses valores sem mudar o próprio código.
 
 ### 18.4 Funções SQL
 
@@ -703,48 +702,42 @@ Painel, orçamento, mesada e previsto × realizado passam a usar esses valores s
 | `save_refund_links(p_refund_id, p_links, p_expected_updated_at, p_audit)` | Troca todos os vínculos de um reembolso numa transação (optimistic locking pelo `updated_at` do reembolso) |
 | `get_open_shares(p_person_id)` | Partes com recebido + baixado < esperado (só reembolsos e baixas ativos contam), das mais antigas para as mais novas, com a subcategoria do item (padrão da baixa) |
 | `find_refund_purchases(p_viewer, p_refund_id)` | Itens de despesa visíveis, fora da mesada, até 90 dias antes do reembolso, com a parte do casal e o já estornado por outros reembolsos; mesma conta e mesmo valor primeiro |
-| `find_refund_suggestions(p_viewer)` | Reembolsos com valor a distribuir × alvos: partes em aberto da pessoa com o documento da contraparte (as mais antigas primeiro); compra do mesmo cartão e valor até 90 dias antes. Menos as ignoradas |
+| `find_refund_suggestions(p_viewer)` | Sugestões pelo documento da contraparte e pelo estorno importado. **Sai na virada** (seção 20); `find_refund_purchases` fica |
 | `get_receivables()` | Por pessoa: esperado, recebido, baixado e crédito (o saldo em aberto e as partes em aberto o back-end monta com `get_open_shares`) |
 
-Ids estáveis (PR 3): editar ou revisar uma transação mantém o id do item que vem com `items[].id` e o da parte da mesma pessoa no mesmo item, para os vínculos de reembolso continuarem valendo (as chaves de `refund_links` para itens e partes são adiadas). O back-end recusa (`REFUND_LINKED`) a edição que apagaria um item vinculado ou uma parte que recebeu reembolso ou tem baixa (PR 4), tiraria o tipo despesa dele ou o tipo reembolso de uma transação com vínculos. Os vínculos de um reembolso arquivado ou cancelado deixam de contar.
+Ids estáveis (PR 3): editar uma transação mantém o id do item que vem com `items[].id` e o da parte da mesma pessoa no mesmo item, para os vínculos de reembolso continuarem valendo (as chaves de `refund_links` para itens e partes são adiadas). O back-end recusa (`REFUND_LINKED`) a edição que apagaria um item vinculado ou uma parte que recebeu reembolso ou tem baixa (PR 4), tiraria o tipo despesa dele ou o tipo reembolso de uma transação com vínculos. Os vínculos de um reembolso arquivado deixam de contar.
 
 ### 18.5 Parcelas (decisão de 2026-11-27)
 
-A compra parcelada é reconhecida como no UC-18 (cartão + data da compra + nº de parcelas + valor da parcela). Ao salvar o rateio de uma parcela, o back-end copia itens e partes, na mesma proporção, para as outras parcelas já importadas da compra. Na sincronização, a parcela nova de uma compra cuja parcela anterior está revisada entra com os itens e as partes da última editada e `review_status = reviewed`. Uma regra automática, quando casa, tem prioridade sobre a cópia.
+A compra parcelada era reconhecida pelas parcelas importadas (cartão + data da compra + nº de parcelas + valor da parcela), e a sincronização copiava itens e partes para a parcela nova. **Na virada (seção 20)**, a compra parcelada passa a ser criada de uma vez no formulário: as N parcelas nascem com os mesmos itens e partes, e editar o rateio de uma oferece copiar para as outras da mesma compra (a cópia já existente continua, sem a parte da sincronização).
 
 ### 18.6 Testes pgTAP novos
 
 - `114_splits`: soma das partes ≤ item; sem rateio em item privado ou de receita; parte do casal em `get_month_totals`.
-- `115_refunds`: alvos por tipo; soma dos vínculos; recebido ≤ esperado; despesa líquida no mês do item; excedente como receita; sugestões.
+- `115_refunds`: alvos por tipo; soma dos vínculos; recebido ≤ esperado; despesa líquida no mês do item; excedente como receita (as sugestões saem na virada).
 - `116_write_offs`: recebido + baixado ≤ esperado; baixa como despesa no mês dela; desfazer.
 
 ## 19. Fase 5: Patrimônio
 
-> Escrito no início da fase 5 (2026-11-29). Casos de uso em [casos de uso, fase 5](diagramas/casos-de-uso.md#fase-5--especificação-dos-casos-de-uso). Em produção, nesta data, só há contas correntes e cartões: as tabelas novas começam vazias.
+> Escrito no início da fase 5 (2026-11-29), revisto na virada para o manual (2026-11-30): investimentos só com retrato e movimentos manuais. Casos de uso em [casos de uso, fase 5](diagramas/casos-de-uso.md#fase-5--especificação-dos-casos-de-uso). Em produção, nesta data, só há contas correntes e cartões: as tabelas novas começam vazias.
 
 ### 19.1 PRs e migrations
 
 | PR | Entrega | Migration |
 |---|---|---|
 | 1 | Este documento e os casos de uso | — |
-| 2 | Investimentos: conferir (anonimizado) se o nome do CDB separa as caixinhas; caixinhas como contas de investimento do Open Finance; sincronização de `/investments` (retratos e movimentos com IR/IOF); retrato e movimento manuais; saldo da conta pelo retrato; casamento do aporte do extrato com o da caixinha; tela Investimentos (saldo, evolução, aportes × resgates, rendimento por mês, IR/IOF) | `create_investments`: `investment_movement_kind`, `investment_snapshots`, `investment_movements`; `get_account_balances` usa o último retrato nas contas de investimento; `get_investment_months()` |
+| 2 | Investimentos: uma conta `investment` manual por caixinha; retrato de saldo e movimentos manuais (aporte e resgate lançados como transferência, com IR/IOF no movimento); saldo da conta pelo último retrato; tela Investimentos (saldo, evolução, aportes × resgates, rendimento por mês, IR/IOF) | `create_investments`: `investment_movement_kind`, `investment_snapshots`, `investment_movements`; `get_account_balances` usa o último retrato nas contas de investimento; `get_investment_months()` |
 | 3 | Reservas: cadastro, vínculos com vigência, saldo, progresso e projeção; destinar sobra da mesada (UC-37); reservas e patrimônio (G35) no Início | `create_reserves`: `reserve_share_kind`, `reserves`, `reserve_accounts`, `allowance_allocations`; `get_reserve_balances()`; o acumulado da mesada desconta as destinações |
 | 4 | Financiamento: contrato, parcelas com decomposição e vínculo ao pagamento, amortizações extras, saldo devedor e projeção SAC | `create_financing`: `financing_system`, `financing_prepayment_mode`, `financing_contracts`, `financing_installments`, `financing_prepayments`; `get_account_balances` dá o saldo devedor (negativo) na conta do financiamento |
 
-A conexão da Josy no Pluggy (Reserva Itaú) entra depois, sem PR próprio: se o Itaú mandar `/investments`, a reserva dela vira mais uma caixinha; se não, retrato manual.
+A Reserva Itaú da Josy entra depois, sem PR próprio, como mais uma caixinha manual. Os PRs 2 a 4 vêm depois dos PRs da virada (seção 20).
 
-### 19.2 Caixinhas como contas do Open Finance
-
-- Cada caixinha é uma conta `investment` com `source = 'open_finance'`, `connection_id` da conexão e `external_id = 'investment:' || <nome normalizado do CDB>` (minúsculas, sem acentos e espaços repetidos; até 100 caracteres).
-- A sincronização agrupa os CDBs por esse nome e os oferece no mesmo vínculo de contas da fase 2 (`PUT /open-finance/connections/:id/links`). Caixinha nova = item novo "não vinculado".
-- Os ids dos CDBs ficam nos movimentos (`external_id`); não há tabela de CDBs.
-
-### 19.3 Tabelas
+### 19.2 Tabelas
 
 | Tabela | Colunas e restrições |
 |---|---|
-| `investment_snapshots` | `account_id` (conta `investment`), `snapshot_date`, `balance_cents` (≥ 0), `source` (`manual` / `open_finance`). Único `(account_id, snapshot_date)`: a sincronização do mesmo dia atualiza (update e, sem linha, insert; sem upsert, 6.3) |
-| `investment_movements` | `account_id`, `kind` (`deposit` / `withdrawal` / `adjustment`), `movement_date`, `gross_cents` (> 0; no ajuste, com sinal), `income_tax_cents` e `iof_cents` (≥ 0, só no resgate), `net_cents` (= bruto − IR − IOF), `source`, `external_id` (id do CDB + tipo; único por conta), `transaction_id` (a outra ponta no extrato, opcional, única), `archived_at` |
+| `investment_snapshots` | `account_id` (conta `investment`), `snapshot_date`, `balance_cents` (≥ 0). Único `(account_id, snapshot_date)`: registrar de novo no mesmo dia atualiza (update e, sem linha, insert; sem upsert, 6.3) |
+| `investment_movements` | `account_id`, `kind` (`deposit` / `withdrawal` / `adjustment`), `movement_date`, `gross_cents` (> 0; no ajuste, com sinal), `income_tax_cents` e `iof_cents` (≥ 0, só no resgate), `net_cents` (= bruto − IR − IOF), `transfer_id` (a transferência entre a conta corrente e a caixinha, opcional), `archived_at` |
 | `reserves` | `name` (1–80, único entre as ativas), `description`, `target_cents` e `target_date` (opcionais), `priority`, `archived_at` |
 | `reserve_accounts` | `reserve_id`, `account_id` (conta `investment`), `share_kind` (`full` / `amount` / `percent`), `share_value` (centavos no `amount`, centésimos de ponto percentual no `percent`, nulo no `full`), `valid_from`, `valid_to` (nulo = vigente). Sem sobreposição de vigência para a mesma reserva e conta (exclusion constraint). Trigger adiado: na mesma data, os percentuais (e o integral = 100%) de uma conta somando as reservas não passam de 100% |
 | `allowance_allocations` | `user_id`, `reserve_id`, `investment_movement_id` (um aporte, `kind = 'deposit'`), `amount_cents` (> 0, ≤ o aporte somando as destinações ativas dele), `allocated_on`, `archived_at` (desfazer = arquivar) |
@@ -754,7 +747,7 @@ A conexão da Josy no Pluggy (Reserva Itaú) entra depois, sem PR próprio: se o
 
 Todas com auditoria, RLS sem políticas e log (6).
 
-### 19.4 Funções SQL
+### 19.3 Funções SQL
 
 | Função | Faz |
 |---|---|
@@ -762,15 +755,72 @@ Todas com auditoria, RLS sem políticas e log (6).
 | `get_investment_months(p_from, p_to)` | Por conta de investimento e mês: saldo no fim do mês anterior e no fim do mês (último retrato até a data), aportes, resgates brutos, IR e IOF. O back-end calcula o rendimento (G29); mês sem retrato no fim fica sem rendimento |
 | `get_reserve_balances(p_date)` | Por reserva: a soma das partes vigentes na data, sobre o último retrato de cada conta até a data (G31) |
 
-### 19.5 Regras no back-end
+### 19.4 Regras no back-end
 
-- **Movimentos do Open Finance**: CDB novo (id ainda sem movimento) → aporte com `amountOriginal` na data de `issueDate`/`purchaseDate`; `amountWithdrawal` maior que o já registrado → resgate da diferença, com o IR e o IOF proporcionais (`taxes`, `taxes2`). A regra fica numa policy pura, com testes de unidade, como `budget-month.ts`.
-- **Casamento** (UC-50): aporte da caixinha × `investment_deposit` do extrato da mesma conexão, mesmo valor, até 2 dias (e o resgate × `investment_withdrawal` pelo líquido). Sugestão em A revisar, como os casamentos da fase 2.
+- **Aporte e resgate** (UC-50): o back-end grava numa função SQL a transferência (as duas pontas, como `create_transfer`, tipo `investment_deposit`/`investment_withdrawal`) e o movimento ligado a ela. No resgate, a transferência é pelo líquido.
 - **Projeção SAC** (UC-55): amortização = saldo devedor ÷ parcelas restantes; juros = saldo × ((1 + taxa anual)^(1/12) − 1); seguros e taxas repetem a última parcela. Calculada a cada leitura, não gravada.
-- **Patrimônio** (G35): `get_account_balances()` + as faturas em aberto (fase 2, `card_bills`).
+- **Patrimônio** (G35): `get_account_balances()` − as faturas em aberto calculadas (`get_card_bills`, seção 20.4).
 
-### 19.6 Testes pgTAP novos
+### 19.5 Testes pgTAP novos
 
 - `118_investments`: retrato único por conta e dia; saldo da conta pelo último retrato; líquido = bruto − IR − IOF; meses com e sem retrato.
 - `119_reserves`: vigência sem sobreposição; soma de percentuais até 100%; saldo da reserva na data; destinação até o aporte.
 - `120_financing`: partes da parcela = total; saldo devedor (G33) com parcelas e amortizações extras.
+
+## 20. Virada para o manual
+
+> Escrito em 2026-11-30, quando o casal abandonou o Open Finance ([especificação, seção 6](../especificacao.md#6-integração-open-finance-abandonada-em-2026-11-30)). Casos de uso em [casos de uso, virada para o manual](diagramas/casos-de-uso.md#virada-para-o-manual--especificação-2026-11-30). As migrations antigas não mudam: tudo é feito por **migrations novas**.
+
+### 20.1 PRs
+
+| PR | Entrega | Banco |
+|---|---|---|
+| 1 | Docs (este texto, especificação 0.7, casos de uso, guias) | — |
+| 2 | Remover a integração do código (Pluggy, cifra, `ENCRYPTION_KEY`, cron de sincronização, telas) | — |
+| 3 | Remover do código o que só servia aos importados: "A revisar", regras, casamentos, "A classificar", aviso `review_pending`, sugestões de reembolso; pergunta da conta da casa no formulário | — |
+| 4 | Limpeza do banco e dos dados de produção | `drop_open_finance` (20.2 e 20.3) |
+| 5 | Cartões manuais: dias de fechamento e vencimento, fatura calculada, compra parcelada | `manual_card_bills` (20.4) |
+
+### 20.2 Dados de produção (PR 4)
+
+Antes da migration, conferir em produção **só contagens**: contas por origem, transações por origem e status, `card_bills`, `rules` e avisos abertos. Depois:
+
+- transações com `source = 'open_finance'` são **arquivadas** (`archived_at`, com o log de auditoria, P3). Os poucos lançamentos (~5) são relançados à mão se o Davi quiser;
+- contas `open_finance` viram manuais: `connection_id` e `external_id` nulos antes de as colunas saírem;
+- o Davi confere o **saldo inicial** de cada conta (e a data) e lança novembro à mão.
+
+### 20.3 O que sai do banco (PR 4)
+
+| Tipo | Itens |
+|---|---|
+| Tabelas | `provider_credentials`, `open_finance_connections`, `sync_runs`, `match_dismissals`, `rules`, `refund_dismissals` |
+| Funções | `upsert_open_finance_transactions`, `upsert_card_bills`, `classify_imported_transaction`, `find_match_suggestions`, `accept_match`, `get_unclassified_totals`, `find_refund_suggestions`, `move_opening_balance`, `private.check_account_connection_owner` e o trigger dela |
+| Colunas de `accounts` | `source`, `connection_id`, `external_id` |
+| Colunas de `transactions` | `source`, `external_id`, `bank_status`, `review_status`, `counterparty`, `provider_category`, `provider_category_id`, `operation_type`. `original_description` só sai se nada mais a usar (decidido no PR) |
+| Índices e checks | os ligados às colunas acima (ex.: único `(source, external_id)`, índice de `review_status`) |
+| Enums | `transaction_source`, `bank_status`, `review_status`, `sync_status`, `connection_status`, `account_source` |
+
+- Valores órfãos de `notification_type` (`review_pending`) ficam sem uso: o Postgres não remove valor de enum sem recriar o tipo, e não vale o risco.
+- Os avisos `review_pending` ainda abertos são marcados como resolvidos.
+- `occurrence_dismissals` fica se a lista de candidatas da ocorrência ainda usar "ignorar"; senão, sai junto (decidido no PR).
+
+**Redefinidas sem os filtros de importação** (`bank_status <> 'canceled'`, `review_status`, `source`): `list_transactions`, `get_month_totals`, `get_account_balances`, `get_allowance_spending`, `check_transaction_integrity` (itens voltam a ser obrigatórios em toda despesa/receita), `create_transaction_with_items`, `update_transaction_with_items`, `create_transfer`, `find_occurrence_suggestions` e o trigger `transactions_reopen_occurrences`.
+
+**Testes pgTAP**: saem `106`, `107` e `118` (os da importação, das regras e do recuo); `108` sai ou vira teste de outra coisa; `109`, `110` e `115` passam a usar linhas manuais; `002_audit` sem as tabelas removidas. Depois, `npm run db:types`.
+
+### 20.4 Cartões manuais (PR 5)
+
+- `accounts.closing_day` e `accounts.due_day` (`smallint`, 1–31). Check: preenchidos **se e só se** `type = 'credit_card'`. As contas de cartão existentes recebem os dias numa migration de dados (o Davi informa os de cada cartão no PR).
+- **Competência** de uma compra no cartão = mês da fatura em que ela cai: com fechamento no dia F, a compra de data D cai na fatura que fecha no primeiro dia F (limitado ao fim do mês) **≥ D**. O back-end calcula ao lançar; a pessoa pode trocar (G7).
+- **Sem tabela de faturas.** `card_bills` sai junto com `transactions.card_bill_id`.
+- **Compra parcelada**: continua com `installment_number`, `installment_count` e `purchase_date` em `transactions`. A compra é identificada por um `installment_group_id uuid` novo (as N parcelas criadas juntas têm o mesmo), em vez de reconhecida pelo valor e pela data. Check: os quatro campos juntos ou nenhum; `1 ≤ installment_number ≤ installment_count ≤ 48`.
+- `create_installment_purchase(p_transaction, p_items, p_count, p_audit)`: cria as N parcelas numa transação do banco, com os itens e as partes proporcionais e o resto dos centavos na primeira.
+
+| Função | Faz |
+|---|---|
+| `get_card_bills(p_account_id, p_from_month, p_to_month)` | Por mês: data de fechamento e de vencimento, total das compras, estornos, pagamentos (transferências `card_bill_payment` para o cartão depois do fechamento e até o seguinte) e saldo. A fatura atual (ainda não fechada) entra como aberta |
+| `get_card_installments(p_account_id)` | Compras parceladas com parcelas futuras: descrição, valor da parcela, parcelas pagas e restantes; o total comprometido |
+
+- O aviso `card_bill_due_soon` (UC-38) passa a usar `get_card_bills`; a `reference_key` é o cartão + o mês da fatura.
+- O patrimônio (G35) subtrai o saldo das faturas abertas e fechadas não pagas.
+- **Testes pgTAP**: `121_card_bills` (fechamento no fim do mês curto, compra no dia do fechamento, pagamento parcial, fatura paga) e `122_installments` (N parcelas, centavos na primeira, itens e partes proporcionais).

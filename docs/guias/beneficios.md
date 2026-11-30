@@ -1,6 +1,6 @@
 # Benefícios: Caju
 
-O Caju da Josy é uma conta do tipo **Benefício**, lançada à mão (não vem pelo Open Finance).
+O Caju da Josy é uma conta do tipo **Benefício**, lançada à mão, como todas as contas.
 
 ## Configurar
 

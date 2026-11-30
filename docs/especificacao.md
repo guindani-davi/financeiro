@@ -1,6 +1,6 @@
 # Especificação — Controle Financeiro do Casal
 
-> Versão 0.6 — 2026-11-29 · Status: **revisada; pendências técnicas em aberto**
+> Versão 0.7 — 2026-11-30 · Status: **revisada; tudo lançado à mão**
 >
 > - 0.2: rateio de um gasto entre várias pessoas (seção 5.12).
 > - 0.3: decisões da revisão: privacidade da mesada só pelo total mensal, e-mail como canal externo, ambientes local + produção, backups, domínio da Vercel, código e banco em inglês, autenticação no modelo do `base-saas` (2FA adiado), bcrypt + pepper, sem ESLint.
@@ -8,6 +8,7 @@
 > - 0.4 (2026-11-26, início da fase 3): orçamento só por categoria, com valor em emergência por linha; sobra da mesada não desconta estouro; os dois alteram as mesadas; vínculo de pagamento com compromisso por sugestão; destinar sobra da mesada passa para a fase 5.
 > - 0.5 (2026-11-27, início da fase 4): Caju manual com lançamento rápido; rateio de compra parcelada vale para todas as parcelas; excedente de reembolso escolhido na hora (crédito da pessoa ou receita); estorno sem pessoa abate o gasto no mês dele.
 > - 0.6 (2026-11-29, início da fase 5): uma conta de investimento por caixinha (a Turbo é o dinheiro da fatura; a comum, a reserva de emergência); caixinhas novas aparecem para vincular; a conexão da Josy no Pluggy (Reserva Itaú) fica por último; financiamento da Caixa ativo, lançado à mão; sobra da mesada destinada a uma reserva ligada a um aporte real.
+> - 0.7 (2026-11-30, a virada para o manual): **a integração com o Pluggy/Open Finance foi abandonada** (seção 6). Tudo é lançado à mão. Os poucos lançamentos importados são arquivados e as contas viram manuais. Saem a caixa "A revisar", as regras automáticas (sem substituto) e as sugestões que dependiam dos dados do banco. Cartões ganham dia de fechamento e de vencimento, com a fatura calculada pelo app e a compra parcelada no lançamento. A sugestão "isto paga a conta da casa?" passa para o formulário. Investimentos só com retrato de saldo e movimentos manuais.
 >
 > Decisões ainda em aberto aparecem como **⚠️ Pendência** ao longo do texto e estão reunidas na [seção 13](#13-pendências-e-decisões).
 
@@ -15,20 +16,21 @@
 
 ## 1. Visão geral
 
-Aplicação web para o casal (Davi e a noiva) controlar entradas, despesas, cartões, benefícios, investimentos, reservas e o financiamento do apartamento. Os dados dos bancos são importados automaticamente via Open Finance e revisados no app.
+Aplicação web para o casal (Davi e a noiva) controlar entradas, despesas, cartões, benefícios, investimentos, reservas e o financiamento do apartamento. Tudo é lançado à mão, com um lançamento rápido no celular para o dia a dia.
 
 ### 1.1 Objetivos
-- Registrar **todas** as entradas e saídas do casal, com o mínimo de digitação, usando importação automática.
+- Registrar **todas** as entradas e saídas do casal, com o mínimo de digitação (lançamento rápido, subcategorias mais usadas primeiro).
 - Mostrar, para cada mês, o **previsto x realizado** por categoria e o orçamento.
 - Controlar **contas da casa** com vencimento, quem pagou e comprovante.
 - Controlar **reembolsos de terceiros** (ex.: gastos do pai do Davi).
-- Acompanhar **investimentos e reservas** com valores exatos, batendo centavo por centavo com o banco.
+- Acompanhar **investimentos e reservas** com valores exatos, conferidos com o app do banco.
 - Acompanhar o **financiamento** do apartamento (SAC, Caixa) e as amortizações.
 
 ### 1.2 Fora de escopo (por enquanto)
 - Uso por outras pessoas ou casais (o app é exclusivo dos dois).
 - Execução de pagamentos ou transferências pelo app (o app só registra).
 - Declaração de imposto de renda.
+- Importação automática dos bancos (Open Finance): abandonada em 2026-11-30 (seção 6).
 
 ---
 
@@ -41,8 +43,8 @@ Aplicação web para o casal (Davi e a noiva) controlar entradas, despesas, cart
 | P3 | **Histórico é sagrado** | Nada que tenha histórico é apagado: é **arquivado**. Valores que mudam com o tempo têm **vigência**. |
 | P4 | **Flexibilidade** | Contas, categorias, mesadas, orçamentos, reservas e compromissos podem ser criados, alterados e arquivados pelo app, sem mexer em código. |
 | P5 | **Auditoria total** | Toda tabela registra quem criou e quem alterou, e quando. Toda alteração fica num log. |
-| P6 | **Exatidão** | Valores monetários são armazenados como **inteiros em centavos**. Saldos de investimento vêm da fonte (banco), não de estimativa. |
-| P7 | **Segurança máxima** | O app está exposto na internet: autenticação forte, nenhum acesso direto ao banco de dados pelo navegador, segredos criptografados. 2FA entra numa fase posterior. |
+| P6 | **Exatidão** | Valores monetários são armazenados como **inteiros em centavos**. Saldos de investimento são o **retrato informado** (lido no app do banco), não estimativa. |
+| P7 | **Segurança máxima** | O app está exposto na internet: autenticação forte, nenhum acesso direto ao banco de dados pelo navegador, segredos só em variáveis de ambiente. 2FA entra numa fase posterior. |
 
 ---
 
@@ -53,7 +55,7 @@ Aplicação web para o casal (Davi e a noiva) controlar entradas, despesas, cart
 | **Usuário** | Davi ou a noiva. Cada um tem login próprio. |
 | **Instituição** | Banco ou emissor: Nubank, Itaú, Santander, Mercado Pago, Caju, Caixa. |
 | **Conta** | Onde o dinheiro está ou por onde passa. Tem um **dono** (usuário) e um **tipo** (corrente, cartão de crédito, investimento, benefício ou financiamento). |
-| **Transação** | Um movimento numa conta (vem do banco ou é lançado à mão). |
+| **Transação** | Um movimento numa conta, lançado à mão. |
 | **Item da transação** | A parte classificada de uma transação. Uma transação pode ser dividida em vários itens (ex.: mercado = parte Alimentação, parte Mesada). |
 | **Categoria / Subcategoria** | Classificação em dois níveis. Há uma árvore para despesas e outra para receitas. |
 | **Competência** | O mês ao qual um valor pertence nos relatórios e no orçamento. |
@@ -87,25 +89,28 @@ Modelo de autenticação igual ao do `base-saas`, com as correções listadas em
 
 ### 5.1 Instituições e contas
 
-- Cadastro de **instituições** e **contas**. Cada conta tem: dono, instituição, tipo, apelido, moeda (BRL), saldo inicial com data, origem (Open Finance ou manual) e `archived_at`.
+- Cadastro de **instituições** e **contas**. Cada conta tem: dono, instituição, tipo, apelido, moeda (BRL), saldo inicial com data e `archived_at`. Contas `credit_card` têm também o **dia de fechamento** e o **dia de vencimento** da fatura (5.5).
 - Tipos de conta: `checking`, `credit_card`, `investment`, `benefit`, `financing`.
 - Contas arquivadas somem dos formulários, mas continuam em relatórios e históricos.
 
 **Carga inicial:**
 
-| Dono | Instituição | Conta | Tipo | Origem prevista |
-|---|---|---|---|---|
-| Davi | Nubank | Conta Nubank | corrente | Open Finance |
-| Davi | Nubank | Cartão Nubank | cartao_credito | Open Finance |
-| Davi | Nubank | Caixinha Turbo (reserva) | investimento | ⚠️ Open Finance ou manual |
-| Davi | Itaú | Conta Itaú | corrente | Open Finance |
-| Davi | Itaú | Cartão Itaú (em descontinuação) | cartao_credito | Open Finance |
-| Noiva | Itaú | Conta Itaú | corrente | Open Finance |
-| Noiva | Itaú | Reserva Itaú | investimento | ⚠️ Open Finance ou manual |
-| Noiva | Santander | Cartão Santander | cartao_credito | Open Finance |
-| Noiva | Mercado Pago | Cartão Mercado Pago | cartao_credito | Open Finance |
-| Noiva | Caju | Caju (VA/VR) | beneficio | ⚠️ provavelmente manual |
-| Casal | Caixa | Financiamento do apartamento | financiamento | manual |
+| Dono | Instituição | Conta | Tipo |
+|---|---|---|---|
+| Davi | Nubank | Conta Nubank | corrente |
+| Davi | Nubank | Cartão Nubank | cartao_credito |
+| Davi | Nubank | Caixinha Turbo (dinheiro da fatura) | investimento |
+| Davi | Nubank | Caixinha comum (reserva de emergência) | investimento |
+| Davi | Itaú | Conta Itaú | corrente |
+| Davi | Itaú | Cartão Itaú (em descontinuação) | cartao_credito |
+| Noiva | Itaú | Conta Itaú | corrente |
+| Noiva | Itaú | Reserva Itaú | investimento |
+| Noiva | Santander | Cartão Santander | cartao_credito |
+| Noiva | Mercado Pago | Cartão Mercado Pago | cartao_credito |
+| Noiva | Caju | Caju (VA/VR) | beneficio |
+| Casal | Caixa | Financiamento do apartamento | financiamento |
+
+Todas as contas são manuais. As que vieram do Open Finance antes da virada passam a ser manuais, e o saldo inicial de cada uma é conferido à mão.
 
 > A noiva pretende unificar tudo no Itaú em 2027: basta arquivar as contas antigas e criar as novas.
 
@@ -151,8 +156,7 @@ Modelo de autenticação igual ao do `base-saas`, com as correções listadas em
 
 Cada transação tem:
 - conta, data da transação, **data de competência**, valor em centavos (com sinal: positivo = entrada na conta, negativo = saída);
-- descrição original (do banco, imutável) e descrição editável;
-- **origem**: `open_finance` ou `manual`, com o ID externo do provedor quando houver;
+- descrição;
 - **tipo**:
 
 | Tipo | Exemplo | Entra em receita/despesa? |
@@ -168,28 +172,22 @@ Cada transação tem:
 - **Itens**: uma transação de despesa ou receita é dividida em **1..N itens**, cada um com subcategoria, valor e notas. A parte de um item que será paga por terceiros é definida pelo **rateio** (5.12), sem precisar dividir o item. A soma dos itens deve ser igual ao valor da transação.
 - **Pagador**: é o dono da conta. Para contas da casa, "quem pagou" = dono da conta de onde saiu o dinheiro.
 - **Anexos**: comprovantes (PDF ou imagem) ligados à transação, guardados no Supabase Storage (bucket privado).
-- **Status de revisão**: `pending` (chegou do banco e ninguém confirmou) ou `reviewed`.
-- **Transferências** ligam as duas pontas (saída numa conta, entrada na outra) por um `transfer_id`. Quando as duas pontas vêm do Open Finance, o sistema tenta parear automaticamente (mesmo valor absoluto, datas próximas, contas do casal).
-- **Lançamento manual** de qualquer tipo (dinheiro vivo, Caju se não houver integração, correções). Quando o registro do banco chegar depois, o sistema sugere **casar** com o manual em vez de duplicar.
+- **Transferências** ligam as duas pontas (saída numa conta, entrada na outra) por um `transfer_id`. São lançadas de uma vez, no fluxo de transferência, que cria as duas pontas. O pagamento da fatura e o aporte/resgate numa caixinha também são lançados por esse fluxo.
+- **Lançamento manual** de qualquer tipo. É a única forma de entrada de dados. Há o formulário completo e o **lançamento rápido** (valor, subcategoria e conta, com as subcategorias mais usadas primeiro), com atalho no menu.
 
-### 5.4 Caixa de entrada e regras automáticas
+### 5.4 Caixa de entrada e regras automáticas (removidas)
 
-- Tela principal de trabalho: lista as transações **pendentes de revisão**, as mais recentes primeiro.
-- Para cada uma, o usuário confirma ou ajusta o tipo, a subcategoria, a divisão em itens, os vínculos (transferência, reembolso, compromisso, pessoa) e os anexos.
-- **Regras automáticas** (editáveis), aplicadas na importação:
-  - condições: conta, texto da descrição (contém / regex), contraparte do Pix (nome/documento), faixa de valor, crédito/débito;
-  - ações: definir tipo, subcategoria, rateio com pessoas, vínculo com compromisso, marcar como revisada automaticamente (opcional).
-  - Exemplos: "Pix recebido de [pai] com valor = valor do VA → Receita › Vendas › Venda de VA"; "IFOOD → Alimentação › Delivery".
-- Ao revisar manualmente, o app oferece **"criar regra a partir desta transação"**.
-- Suporte a **revisar em lote** (selecionar várias e aplicar a mesma classificação).
+- Saíram na virada para o manual (2026-11-30). Sem importação, não há o que revisar: o lançamento já nasce classificado por quem o fez.
+- As **regras automáticas** saem **sem substituto**. O lançamento rápido já ordena as subcategorias mais usadas.
 
 ### 5.5 Cartões de crédito, faturas e parcelamentos
 
-- Cada conta `credit_card` tem **faturas** (competência, data de fechamento, vencimento, valor total, status).
-- As compras no cartão são despesas **na conta do cartão**, ligadas à fatura.
-- **Parcelamento**: uma compra parcelada gera um registro de **compra parcelada** (valor total, nº de parcelas) e uma transação por parcela, cada uma na sua fatura. A tela mostra "parcela 3/10" e o **saldo futuro comprometido** por cartão.
-- **Competência**: cada parcela conta no mês da **fatura em que cai**.
-- O **pagamento da fatura** (débito na conta corrente) é do tipo `card_bill_payment` e é ligado à fatura; não conta como despesa.
+- Cada conta `credit_card` tem **dia de fechamento** e **dia de vencimento**. Guia de uso: [cartões](guias/cartoes.md).
+- As compras no cartão são despesas **na conta do cartão**.
+- **Fatura calculada pelo app**: não há cadastro de fatura. Para cada mês, o app soma as compras que caem naquela fatura (pela data da compra e o dia de fechamento), os pagamentos feitos ao cartão e mostra o saldo, com o vencimento no dia de vencimento.
+- **Competência**: uma compra conta no mês da **fatura em que cai**. Ex.: fechamento no dia 5; uma compra em 10/nov cai na fatura que fecha em 05/dez e conta em dez/2026.
+- **Compra parcelada**: no formulário (e, opcionalmente, no lançamento rápido) há a opção **"em N vezes"**. Ela cria N lançamentos, um por fatura, com "parcela 3/10" e a data da compra. Os itens e o rateio valem para todas as parcelas. A tela do cartão mostra as **parcelas futuras** e o **limite comprometido**.
+- O **pagamento da fatura** é lançado como transferência da conta corrente para o cartão (tipo `card_bill_payment`); não conta como despesa.
 - Estornos no cartão são `refund` e se ligam à compra original.
 
 ### 5.6 Compromissos recorrentes (contas da casa e entradas previstas)
@@ -207,14 +205,13 @@ Um **compromisso** descreve algo esperado e recorrente:
 Exemplos de despesa: parcela do apartamento (informado no mês), luz e água (estimado), internet e condomínio (fixo), streaming (fixo).
 Exemplos de receita: salários (estimado), venda de VA (fixo), aulas (fixo, mas pode mudar).
 
-**Ocorrências**: o sistema gera a ocorrência de cada mês com o valor previsto e o status (`expected`, `settled`, `overdue`, `skipped`). Quando a transação chega, o sistema sugere ligá-la à ocorrência (pela regra, pela subcategoria ou pelo valor/data). Uma ocorrência paga mostra quem pagou, de qual conta e o comprovante.
+**Ocorrências**: o sistema gera a ocorrência de cada mês com o valor previsto e o status (`expected`, `settled`, `overdue`, `skipped`). Ao salvar uma despesa cuja subcategoria é a de uma conta da casa ainda prevista no mês, o formulário pergunta **"Isto paga [conta] de [mês]?"** e, se o usuário confirmar, liga o lançamento à ocorrência. A ligação também pode ser feita pela tela da ocorrência. Uma ocorrência paga mostra quem pagou, de qual conta e o comprovante.
 
 ### 5.7 Lembretes e avisos
 
 - Lembrete **X dias antes** do vencimento de cada ocorrência de despesa ainda não paga.
 - Aviso de **ocorrência atrasada** (passou do vencimento sem transação ligada).
-- Aviso de **fatura de cartão** perto do vencimento.
-- Aviso de **transações pendentes de revisão** há mais de N dias.
+- Aviso de **fatura de cartão** perto do vencimento (sobre a fatura calculada, 5.5).
 - Canais: **central de notificações no app** (sempre) e **e-mail** (Resend), com preferência por tipo de aviso em cada usuário.
 - Disparo por **job agendado** diário (ver 7.4).
 
@@ -230,7 +227,7 @@ Exemplos de receita: salários (estimado), venda de VA (fixo), aulas (fixo, mas 
 - Cada usuário tem **mesada básica** e **mesada extra**, ambas com valor e **vigência**.
 - A mesada sai da conta do próprio usuário. Os gastos são lançados nas subcategorias `Mesada › Mesada básica` e `Mesada › Mesada extra` (ambas **privadas**).
 - **Privacidade (P2)**: o outro usuário vê **somente o total gasto de mesada no mês** e o comparativo com o valor da mesada (ex.: "Mesada da noiva — nov/2026: R$ 420 de R$ 500"). Nenhum lançamento individual, data, descrição, estabelecimento, subcategoria, nota, anexo ou contraparte é exibido.
-  - Na lista de transações e na caixa de entrada do outro usuário, transações cujos itens são **todos** privados **não aparecem**.
+  - Na lista de transações do outro usuário, transações cujos itens são **todos** privados **não aparecem**.
   - Numa transação mista (ex.: mercado com uma parte de mesada), o outro usuário vê só a parte não privada. O valor da transação aparece reduzido, sem indicar que existe uma parte privada.
   - Saldos de conta, totais e relatórios continuam corretos. A mesada entra neles somada como uma linha única por usuário e mês ("Mesada — Davi").
   - A regra vale também para buscas, exportações, notificações e o log de auditoria.
@@ -247,13 +244,14 @@ Exemplos de receita: salários (estimado), venda de VA (fixo), aulas (fixo, mas 
 - Os gastos no Caju são despesas comuns (ex.: Alimentação › Mercado) na conta Caju.
 - Relatórios de categoria mostram a **composição por tipo de conta**: "Alimentação: R$ 2.300 = Caju R$ 2.000 + bolso R$ 300".
 - O orçamento pode ser analisado sobre o **total** ou sobre o **valor do bolso**.
-- Por enquanto **manual**, com lançamento rápido no celular (decidido em 2026-11-27). Se o Caju aparecer no Meu Pluggy, a conta pode ser ligada depois.
+- **Manual**, com lançamento rápido no celular (decidido em 2026-11-27), como todas as contas.
 
 ### 5.11 Reembolsos, estornos e cashback
 
 - **Estorno/reembolso**: é do tipo `refund`. Quando vem de uma pessoa (pai, mãe, amigos), é ligado às **partes do rateio** daquela pessoa (5.12). Quando não há pessoa (ex.: estorno de marketplace), é ligado **diretamente a um ou mais itens de despesa**. Em ambos os casos, informa-se o valor atribuído a cada vínculo.
 - Relatórios mostram a despesa **líquida** (despesa − reembolsos ligados). Um reembolso nunca infla a renda.
 - Um reembolso pode cobrir **vários** gastos e um gasto pode receber **vários** reembolsos parciais.
+- O vínculo é feito à mão, na tela do reembolso, que lista as partes em aberto da pessoa ou as compras candidatas (sem estorno pela pessoa). Não há sugestão automática.
 - **Cashback** é **receita** (Outras receitas › Cashback).
 
 ### 5.12 Terceiros, rateio e valores a receber
@@ -266,7 +264,7 @@ Exemplos de receita: salários (estimado), venda de VA (fixo), aulas (fixo, mas 
   - por **percentual** ou por **valor** em cada parte.
 - **Arredondamento**: a divisão é feita em centavos e o centavo que sobra fica na parte do casal. Ex.: R$ 100,00 ÷ 3 = casal R$ 33,34 + pai R$ 33,33 + mãe R$ 33,33.
 - **Exemplo — emergência do gato**: R$ 900,00 no cartão do Davi, item "Pet Shop › Remédios", rateio igual entre casal, pai e mãe. O casal fica com R$ 300,00 no relatório e no orçamento; o pai deve R$ 300,00 e a mãe deve R$ 300,00 em "A receber". Quando o Pix de cada um chegar, ele é ligado à parte daquela pessoa.
-- **Compras parceladas**: o rateio definido na compra é aplicado a **cada parcela**, com o mesmo critério e a mesma regra de arredondamento. A pessoa pode reembolsar parcela a parcela ou tudo de uma vez: um reembolso pode ser ligado a várias partes ao mesmo tempo.
+- **Compras parceladas**: o rateio definido na compra parcelada (5.5) é aplicado a **cada parcela** criada junto com ela, com o mesmo critério e a mesma regra de arredondamento. A pessoa pode reembolsar parcela a parcela ou tudo de uma vez: um reembolso pode ser ligado a várias partes ao mesmo tempo.
 - Apenas a **parte do casal** entra nos relatórios e no orçamento. As partes das pessoas aparecem na área **"A receber"**.
 - Quando o reembolso chega (ex.: Pix do pai no fim do mês), ele é ligado a uma ou várias partes **daquela pessoa** (5.11).
 - Se o valor recebido for **menor** que o esperado, o usuário escolhe entre:
@@ -274,15 +272,14 @@ Exemplos de receita: salários (estimado), venda de VA (fixo), aulas (fixo, mas 
   - **dar baixa**: a diferença passa a ser despesa do casal, na subcategoria escolhida (auditado).
 - Se for **maior**, o excedente fica como crédito da pessoa ou vira receita (escolha do usuário).
 - Painel por pessoa: total a receber, itens em aberto, histórico.
-- Regra automática sugerida: "Pix recebido de [pai] → sugerir vínculo com itens em aberto do pai".
 
 ### 5.13 Investimentos
 
-- Contas `investment`: **uma por caixinha** (decisão de 2026-11-29). Hoje, no Nubank do Davi, a **Turbo** (dinheiro da fatura do mês) e a **comum** (reserva de emergência); depois, a Reserva Itaú da Josy. As caixinhas do Nubank vêm do Open Finance como CDBs (um por aporte), agrupados por caixinha.
-- Movimentos: **aporte**, **resgate** (com valor bruto, **IR**, **IOF** e líquido, informados conforme o banco) e **ajuste**.
-- **Saldo vem da fonte**: via Open Finance quando disponível; senão, o usuário registra um **snapshot de saldo** (data + valor do app do banco).
-- **Rendimento do período** = saldo final − saldo inicial − aportes + resgates brutos. Bate exatamente com o banco, porque usa somente valores reais.
-- **Estimativa de referência** (opcional): cálculo teórico (ex.: 120% do CDI até R$ 10 mil, conforme regra da Caixinha Turbo) para comparar com o real. É exibida como estimativa e nunca substitui o valor da fonte.
+- Contas `investment`: **uma por caixinha** (decisão de 2026-11-29). Hoje, no Nubank do Davi, a **Turbo** (dinheiro da fatura do mês) e a **comum** (reserva de emergência); depois, a Reserva Itaú da Josy, quando ela quiser. Tudo manual.
+- Movimentos manuais: **aporte**, **resgate** (com valor bruto, **IR**, **IOF** e líquido, copiados do app do banco) e **ajuste**. Aporte e resgate são lançados como transferência entre a conta corrente e a caixinha.
+- **Retrato de saldo**: o usuário registra a data e o valor que o app do banco mostra. O saldo da conta é o último retrato.
+- **Rendimento do período** = saldo final − saldo inicial − aportes + resgates brutos. Bate com o banco, porque usa só valores informados a partir dele.
+- **Estimativa de referência** (opcional): cálculo teórico (ex.: 120% do CDI até R$ 10 mil, conforme regra da Caixinha Turbo) para comparar com o real. É exibida como estimativa e nunca substitui o retrato.
 - Telas: saldo atual, evolução, aportes x resgates, rendimento por mês, IR/IOF pagos.
 
 > Observação (pesquisa de nov/2026): a Caixinha Turbo do Nubank Croma rende 120% do CDI com liquidez imediata **até R$ 10 mil**; não há taxa; o IR segue a tabela regressiva e é descontado no resgate. Confirmar as condições vigentes no app do Nubank.
@@ -302,50 +299,32 @@ Exemplos de receita: salários (estimado), venda de VA (fixo), aulas (fixo, mas 
 - **Amortizações extras**: data, valor, modalidade (reduzir prazo ou parcela) e saldo devedor após.
 - Painel: saldo devedor atual, total amortizado, juros pagos, parcelas restantes e projeção.
 - A parcela entra no orçamento como **Moradia › Parcela do apartamento** (compromisso com valor `monthly_input`).
-- ⚠️ Pendência: verificar se os dados de financiamento da Caixa estão disponíveis via Open Finance/Pluggy. Caso contrário, entrada manual pela tela do contrato.
+- Tudo é lançado à mão pela tela do contrato (decidido em 2026-11-29): contrato, parcelas do boleto e amortizações extras.
 
 ### 5.16 Painel e relatórios
 
-- **Painel do mês**: renda (dinheiro) e benefícios separados, despesas, saldo do mês, orçamento por categoria, compromissos a vencer, pendências de revisão, valores a receber, reservas.
+- **Painel do mês**: renda (dinheiro) e benefícios separados, despesas, saldo do mês, orçamento por categoria, compromissos a vencer, faturas de cartão em aberto, valores a receber, reservas.
 - **Relatórios**: despesas por categoria/subcategoria (com filtros de pessoa, conta e período), evolução mensal, previsto x realizado, receitas por fonte, quem pagou cada conta da casa, cartões (faturas e parcelas futuras), investimentos, reservas, financiamento.
 - **Exportação** CSV dos relatórios (respeitando a privacidade P2).
 - Todos os relatórios usam **competência** e **despesa líquida** (após reembolsos).
 
 ---
 
-## 6. Integração Open Finance (Meu Pluggy)
+## 6. Integração Open Finance (abandonada em 2026-11-30)
 
-### 6.1 Escolha
-- **Meu Pluggy**: gratuito para uso pessoal e não comercial, sem prazo de expiração; até **5 conexões ativas do mesmo titular**; dados de saldos, extratos, cartões e investimentos; atualização automática a cada **24 horas**.
-- Como o limite é "mesmo titular", **cada usuário cria a sua conta Meu Pluggy** e conecta apenas as próprias contas: Davi com 2 conexões (Nubank, Itaú) e a noiva com 3 (Itaú, Santander, Mercado Pago).
-- As credenciais da API de cada usuário (client id/secret) ficam **criptografadas** no banco, e só o back-end as lê.
+> Nota histórica. A fase 2 conectou as contas pelo **Meu Pluggy** (uso pessoal gratuito), com sincronização diária, caixa "A revisar", regras automáticas, casamentos e faturas importadas. Em 2026-11-30 o casal decidiu **abandonar a integração e lançar tudo à mão**.
 
-### 6.2 Fluxo de sincronização
-1. Um job diário (ou webhook da Pluggy, se disponível no plano) dispara a sincronização.
-2. Para cada usuário e cada conexão: busca contas, saldos, transações (janela móvel, ex.: últimos 30 dias), cartões/faturas e investimentos.
-3. **Upsert idempotente** por `(provedor, id_externo)`: transações já importadas não são duplicadas.
-4. **Transações pendentes** do banco (ainda não lançadas) são marcadas como tal e substituídas quando confirmadas. Se sumirem, são marcadas como canceladas, não apagadas.
-5. Novas transações passam pelas **regras automáticas** e entram na **caixa de entrada**.
-6. Casamento automático: transferências internas, pagamentos de fatura, ocorrências de compromissos, lançamentos manuais equivalentes e reembolsos de terceiros (sempre como **sugestão**, exceto se a regra marcar como automática).
-7. Cada execução é registrada (**log de sincronização**: início, fim, contagens, erros) e visível no app.
+**Por quê:**
 
-### 6.3 Campos (confirmados na inspeção de 2026-11-23)
+- Os dados importados exigiam revisão de qualquer jeito: cada lançamento passava pela caixa "A revisar" para ganhar subcategoria, itens e rateio. A importação economizava pouca digitação.
+- O uso pessoal tinha limites que pesavam: itens cadastrados à mão (a API não lista os itens), consentimento a renovar todo ano, conexão por titular (a Josy precisaria da própria conta), caixinhas vindas como um CDB por aporte.
+- A integração trazia muita complexidade para dois usuários: credenciais cifradas, cron de sincronização, idempotência, lançamentos pendentes e cancelados, sinal invertido no cartão, casamento de manuais com importados.
 
-> Resultado completo e mapeamento em [casos de uso, fase 2](arquitetura/diagramas/casos-de-uso.md#fase-2--especificação-dos-casos-de-uso) e [04, 16.6](arquitetura/04-banco-de-dados.md#166-mapeamento-pluggy--app-da-inspeção). Destaques: transações pela `GET /v2/transactions` (a antiga responde 410); **no cartão, o sinal vem invertido**; pendentes, parcelas, faturas, categoria do provedor e contraparte do Pix vêm preenchidos.
+**O que foi feito com o que existia:**
 
-- Data, valor, tipo (crédito/débito), descrição bruta, categoria sugerida pelo provedor, saldo;
-- Pix: dados da contraparte (nome/documento), quando disponíveis;
-- Cartão: dados da parcela (ex.: 3/10) e da fatura;
-- Status (pendente/lançado).
-
-> A descrição e a categoria do provedor são guardadas como **dados originais imutáveis**. O app nunca as sobrescreve; os ajustes ficam em campos próprios.
-
-### 6.4 Riscos
-- Caixinhas do Nubank e investimentos podem não vir pela API. **Plano B**: snapshots de saldo manuais + aportes/resgates lidos do extrato da conta corrente.
-- Caju e financiamento da Caixa podem não estar disponíveis. **Plano B**: entrada manual.
-- Conexões expiram e precisam de reautorização periódica no banco: o app avisa quando uma conexão estiver com erro.
-- **Primeira tarefa técnica da fase 2**: conectar as contas reais e inspecionar os dados recebidos antes de finalizar o mapeamento. Feita com `npm run pluggy:inspect` ([guia](guias/pluggy-inspecao.md)), que gera só um relatório anonimizado.
-- **Itens do uso pessoal**: a API não lista os itens (`GET /items` bloqueado) e o conector aparece como "MeuPluggy", sem o banco. Cada pessoa cadastra os `itemId`s e escolhe a instituição. Ao renovar o consentimento (1 ano), o `itemId` pode mudar.
+- Os poucos lançamentos importados foram **arquivados**; as contas ligadas viraram **manuais**, e o saldo inicial de cada uma é conferido à mão.
+- Saíram as credenciais, as conexões, o log de sincronização, as regras, os casamentos, a caixa "A revisar" e as sugestões que dependiam dos dados do banco. Detalhes do banco em [arquitetura 04, seção 20](arquitetura/04-banco-de-dados.md#20-virada-para-o-manual).
+- O histórico da fase 2 fica nos PRs e no git. Os guias de conexão e inspeção do Pluggy foram apagados.
 
 ---
 
@@ -390,13 +369,12 @@ financeiro/
 ### 7.3 Implantação
 - **Mesmo domínio para front e API**: o projeto Angular na Vercel faz *rewrite* de `/api/*` para o projeto NestJS. Isso evita CORS e permite, no futuro, usar cookies *first-party*.
 - NestJS roda como **função serverless** na Vercel. Tem *cold start* (1–2 s na primeira requisição após inatividade), aceitável para dois usuários.
-- Segredos (chave secreta do Supabase, pepper de senha, segredo do JWT, chave de criptografia, credenciais Pluggy, chave do Resend) somente em **variáveis de ambiente** da Vercel/GitHub, nunca no repositório.
+- Segredos (chave secreta do Supabase, pepper de senha, segredo do JWT, segredo do cron, chave do Resend) somente em **variáveis de ambiente** da Vercel/GitHub, nunca no repositório.
 
 ### 7.4 Jobs agendados
 - **Vercel Cron** chama endpoints protegidos do Nest (com segredo):
-  - sincronização Open Finance (diária);
-  - geração de ocorrências de compromissos do mês;
-  - lembretes e avisos (diário).
+  - um único job diário (`daily-planning`): geração das ocorrências de compromissos do mês, lembretes e avisos.
+- Não há job de sincronização com bancos (seção 6).
 - Os jobs são idempotentes e registram execução em log.
 
 ### 7.5 CI/CD (GitHub Actions)
@@ -454,23 +432,16 @@ Convenções:
 | `refresh_tokens` | user_id, hashed_token, expires_at, revoked_at |
 | `password_reset_tokens` | user_id, hashed_token, expires_at, used_at |
 | `institutions` | name, provider_code, archived_at |
-| `accounts` | owner_id → users, institution_id, type, nickname, opening_balance_cents, opening_balance_date, source, connection_id, external_id, archived_at |
-| `open_finance_connections` | user_id, provider ('pluggy'), external_item_id, status, last_synced_at, error |
-| `provider_credentials` | user_id, provider, client_id, encrypted_client_secret |
-| `sync_runs` | started_at, finished_at, status, counts (jsonb), error |
+| `accounts` | owner_id → users, institution_id, type, nickname, opening_balance_cents, opening_balance_date, closing_day e due_day (só cartão), archived_at |
 | `categories` | kind ('expense'/'income'), name, sort_order, archived_at · `UNIQUE(kind, lower(name))` |
 | `subcategories` | category_id, name, is_private, is_essential, sort_order, archived_at · `UNIQUE(category_id, lower(name))` entre ativas |
-| `transactions` | account_id, transaction_date, reference_month, amount_cents, type, original_description, description, counterparty (jsonb), source, external_id, bank_status ('pending'/'posted'/'canceled'), review_status, transfer_id, card_bill_id, installment_purchase_id, installment_number, archived_at · `UNIQUE(source, external_id)` |
+| `transactions` | account_id, transaction_date, reference_month, amount_cents, type, description, transfer_id, installment_group_id, installment_number, installment_count, purchase_date, archived_at |
 | `transaction_items` | transaction_id, subcategory_id, amount_cents, notes |
 | `split_shares` | transaction_item_id, person_id, expected_amount_cents · `UNIQUE(transaction_item_id, person_id)` |
 | `refund_links` | refund_transaction_id, kind (share/item/credit/income), split_share_id, transaction_item_id, person_id (crédito), income_subcategory_id (excedente como receita), amount_cents |
-| `refund_dismissals` | user_id, refund_transaction_id, target_key (sugestões de vínculo ignoradas) |
 | `refund_write_offs` | split_share_id, amount_cents, subcategory_id, reference_month, reason, archived_at |
 | `attachments` | transaction_id (ou outra entidade), storage_path, file_name, mime_type, size_bytes |
-| `card_bills` | account_id, reference_month, closing_date, due_date, total_cents, status |
-| `installment_purchases` | account_id, description, total_cents, installment_count, purchase_date |
-| `people` | name, pix_key/document (opcional, para regras), archived_at |
-| `rules` | name, priority, conditions (jsonb), actions (jsonb), is_active, archived_at |
+| `people` | name, archived_at |
 | `commitments` | name, kind, subcategory_id, recurrence, due_day, amount_type, payer_id, default_account_id, payment_method, is_essential, reminder_days_before, archived_at |
 | `commitment_amounts` | commitment_id, amount_cents, valid_from |
 | `commitment_occurrences` | commitment_id, reference_month, due_date, expected_amount_cents, status, transaction_id |
@@ -480,7 +451,7 @@ Convenções:
 | `budget_month_overrides` | reference_month, category_id, amount_cents, emergency_amount_cents |
 | `allowances` | user_id, kind ('basic'/'extra'), amount_cents, valid_from |
 | `allowance_allocations` | user_id, reference_month, amount_cents, reserve_id, transaction_id |
-| `balance_snapshots` | account_id, snapshot_date, balance_cents, source |
+| `balance_snapshots` | account_id, snapshot_date, balance_cents (sempre informado à mão) |
 | `investment_movements` | account_id, transaction_id, type ('deposit'/'withdrawal'/'adjustment'), movement_date, gross_amount_cents, income_tax_cents, iof_cents, net_amount_cents |
 | `reserves` | name, description, target_amount_cents, target_date, priority, archived_at |
 | `reserve_accounts` | reserve_id, account_id, mode ('full'/'percentage'/'fixed_amount'), parameter, valid_from, valid_until |
@@ -492,8 +463,10 @@ Convenções:
 | `audit_logs` | table_name, record_id, operation, user_id, occurred_at, old_data (jsonb), new_data (jsonb) |
 | `login_attempts` | email, ip, succeeded, user_id, attempted_at (limite de tentativas e histórico de acessos; sem colunas de auditoria) |
 
+> As faturas de cartão não têm tabela: são calculadas a partir das compras, dos pagamentos e dos dias de fechamento e vencimento do cartão. As tabelas da integração (`open_finance_connections`, `provider_credentials`, `sync_runs`, `rules`, `match_dismissals`, `card_bills`) saem na virada para o manual ([arquitetura 04, seção 20](arquitetura/04-banco-de-dados.md#20-virada-para-o-manual)).
+
 ### 8.2 Auditoria detalhada
-- *Trigger* genérico em todas as tabelas de negócio grava em `audit_logs` o estado anterior e posterior a cada INSERT/UPDATE/DELETE. Colunas sensíveis (`hashed_password`, `encrypted_client_secret`) ficam fora do log, e as tabelas de tokens não são registradas ([arquitetura 04, seção 6](arquitetura/04-banco-de-dados.md#6-auditoria)).
+- *Trigger* genérico em todas as tabelas de negócio grava em `audit_logs` o estado anterior e posterior a cada INSERT/UPDATE/DELETE. Colunas sensíveis (`hashed_password`) ficam fora do log, e as tabelas de tokens não são registradas ([arquitetura 04, seção 6](arquitetura/04-banco-de-dados.md#6-auditoria)).
 - O `user_id` do log vem de `updated_by`/`created_by` do próprio registro (preenchido pelo back-end).
 - Ao exibir o log, o back-end aplica a regra de privacidade P2.
 - O log de auditoria é **somente inserção** (sem UPDATE/DELETE).
@@ -505,7 +478,7 @@ Convenções:
 - Senhas com bcrypt + pepper, tokens guardados só como hash, rotação de refresh token, limitação de tentativas e sessões revogáveis (seção 4).
 - **Nenhuma chave do Supabase no front-end.** O navegador fala apenas com a API Nest.
 - RLS ativado sem políticas em todas as tabelas; bucket de Storage privado.
-- Segredos sensíveis de terceiros (credenciais Pluggy) **criptografados na aplicação** (AES-256-GCM) com chave em variável de ambiente.
+- Nenhuma credencial de terceiros é guardada no banco. Os segredos do app (Supabase, JWT, pepper, cron, Resend) ficam só em variáveis de ambiente.
 - HTTPS obrigatório, HSTS, CSP restritiva, cabeçalhos de segurança (Helmet). Proteção CSRF nas rotas que usam o cookie do refresh token (`SameSite=Strict` + cabeçalho próprio).
 - Validação de entrada em todos os endpoints (DTOs com class-validator).
 - Upload de anexos: limite de tamanho e tipos permitidos (PDF, JPG, PNG, HEIC); URLs de download assinadas e de curta duração.
@@ -520,8 +493,8 @@ Convenções:
 - **Mobile-first**: todas as telas utilizáveis em celular, com lançamento rápido em poucos toques.
 - Idioma: português (Brasil); moeda BRL; formatos de data e número brasileiros.
 - Desempenho: telas principais em < 2 s (desconsiderando o *cold start*).
-- Testes: unitários para regras de negócio (reembolsos, orçamento, competência, rendimento, privacidade) e testes de integração para os repositórios.
-- Observabilidade: logs estruturados da API e das execuções de sync e jobs.
+- Testes: unitários para regras de negócio (reembolsos, orçamento, competência, fatura do cartão, parcelas, rendimento, privacidade) e testes de integração para os repositórios.
+- Observabilidade: logs estruturados da API e das execuções dos jobs.
 
 ---
 
@@ -529,10 +502,10 @@ Convenções:
 
 1. Login e redefinição de senha
 2. Painel do mês
-3. Caixa de entrada (revisão)
-4. Transações (lista com filtros, detalhe, lançamento manual, divisão em itens, anexos)
-5. Contas (lista, detalhe, saldos, conexões Open Finance)
-6. Cartões (faturas, parcelas futuras)
+3. Lançamento rápido (atalho no menu)
+4. Transações (lista com filtros, detalhe, lançamento manual, compra parcelada, divisão em itens, anexos)
+5. Contas (lista, detalhe, saldos)
+6. Cartões (faturas calculadas, parcelas futuras, limite comprometido)
 7. Contas da casa / compromissos (calendário do mês, status, quem pagou)
 8. Orçamento (mês, modo Normal/Emergência)
 9. Mesada (saldo do mês, acumulado, destinação)
@@ -541,7 +514,7 @@ Convenções:
 12. Reservas
 13. Financiamento
 14. Relatórios
-15. Configurações: categorias, regras, pessoas, mesadas, usuários, sessões, notificações, logs de sync e auditoria
+15. Configurações: categorias, pessoas, mesadas, usuários, sessões, notificações e auditoria
 
 ---
 
@@ -551,10 +524,11 @@ Convenções:
 |---|---|
 | **0 — Fundação** | Monorepo, Angular + Nest, Supabase CLI, primeiras migrations (usuários, tokens, auditoria), CI/CD, deploy na Vercel, autenticação (login, refresh, redefinição de senha por e-mail), backup automatizado |
 | **1 — Núcleo** | Contas, categorias, transações manuais com itens, transferências, anexos, privacidade da mesada, painel simples |
-| **2 — Open Finance** | Meu Pluggy (inspeção dos dados reais primeiro), sync diário, caixa de entrada, regras automáticas, cartões/faturas/parcelas |
+| **2 — Open Finance** | **Abandonada em 2026-11-30** (seção 6). Foi entregue e depois removida. Os cartões (fatura calculada, compra parcelada) foram refeitos para o lançamento manual na virada |
+| **Virada para o manual** | Remoção da integração, das regras, da caixa "A revisar" e das sugestões automáticas; limpeza do banco; cartões com dia de fechamento e vencimento ([04, seção 20](arquitetura/04-banco-de-dados.md#20-virada-para-o-manual)) |
 | **3 — Planejamento** | Compromissos e ocorrências, lembretes, orçamento com vigência, modo Emergência, mesada básica/extra, previsto x realizado ([casos de uso](arquitetura/diagramas/casos-de-uso.md#fase-3--especificação-dos-casos-de-uso), [modelo](arquitetura/04-banco-de-dados.md#17-fase-3-planejamento)) |
 | **4 — Terceiros e benefícios** | Pessoas, reembolsos/baixas, área "A receber", Caju ([casos de uso](arquitetura/diagramas/casos-de-uso.md#fase-4--especificação-dos-casos-de-uso), [modelo](arquitetura/04-banco-de-dados.md#18-fase-4-terceiros-e-benefícios)) |
-| **5 — Patrimônio** | Investimentos (snapshots, movimentos, rendimento), reservas (com a destinação da sobra da mesada), financiamento |
+| **5 — Patrimônio** | Investimentos (retratos de saldo e movimentos manuais, rendimento), reservas (com a destinação da sobra da mesada), financiamento |
 | **6 — Relatórios e refinamentos** | Relatórios completos, exportação, avisos por e-mail completos, PWA |
 | **7 — Segurança reforçada** | 2FA (TOTP) com códigos de recuperação |
 
@@ -562,16 +536,28 @@ Convenções:
 
 ## 13. Pendências e decisões
 
-### 13.1 Em aberto (dependem de testes técnicos)
+### 13.1 Em aberto
 
-| # | Pendência | Proposta atual |
+Nenhuma pendência técnica. As que dependiam do Open Finance foram encerradas na virada para o manual (2026-11-30):
+
+| # | Pendência | Desfecho |
 |---|---|---|
-| 1 | Caixinhas Nubank / reserva Itaú vêm pela API do Meu Pluggy? | **Resolvido (2026-11-23):** as caixinhas do Nubank vêm em `/investments` como CDB; aplicações e resgates aparecem no extrato. A separar as caixinhas pelo nome do CDB: conferir no PR 2 da fase 5. Reserva Itaú: quando a Josy conectar (fica por último, 2026-11-29) |
-| 2 | Caju está disponível via Open Finance? | Provavelmente não; lançamento manual ou importação de extrato |
-| 3 | Financiamento da Caixa via Open Finance? | **Decidido (2026-11-29):** entrada manual pelo contrato, parcelas do boleto e amortizações extras (fase 5) |
-| 4 | Webhooks Pluggy no plano gratuito | Os docs dizem que os itens do Meu Pluggy recebem webhooks; o cron diário fica como garantia e o webhook entra se funcionar no teste |
+| 1 | Caixinhas Nubank / Reserva Itaú pela API | **Encerrada:** uma conta de investimento manual por caixinha, com retrato de saldo e movimentos (5.13). A Reserva Itaú entra quando a Josy quiser |
+| 2 | Caju via Open Finance | **Encerrada:** manual, com lançamento rápido (5.10) |
+| 3 | Financiamento da Caixa via Open Finance | **Encerrada:** manual pelo contrato (5.15) |
+| 4 | Webhooks do Pluggy | **Encerrada:** a integração saiu (seção 6) |
 
-### 13.2 Decididas (2026-11-16)
+### 13.2 Decididas (2026-11-30, virada para o manual)
+
+| Tema | Decisão |
+|---|---|
+| Lançamentos importados | Arquivados; as contas viram manuais e o saldo inicial é conferido à mão |
+| Regras automáticas | Removidas, sem substituto |
+| Cartões | Dia de fechamento e de vencimento no cartão; fatura calculada pelo app; compra parcelada "em N vezes" no lançamento |
+| Caixa "A revisar" e sugestões | Removidas; a sugestão "isto paga a conta da casa?" passa para o formulário; reembolso e transferência seguem nas telas próprias |
+| Investimentos | Só retrato de saldo e movimentos manuais |
+
+### 13.3 Decididas (2026-11-16)
 
 | Tema | Decisão |
 |---|---|
@@ -596,7 +582,6 @@ Convenções:
 
 ## 14. Referências
 
-- Meu Pluggy — https://www.pluggy.ai/meu-pluggy
 - Caixinhas do Nubank — https://nubank.com.br/nu/caixinhas
 - Lançamento do Nubank Croma (Alta Renda Blog, jul/2026) — https://altarendablog.com.br/2026/07/28/nubank-lanca-croma-novo-segmento-tem-cartao-platinum-cashback-pontos-caixinha-a-120-do-cdi-e-beneficios-exclusivos/
 - Supabase CLI — migrations e geração de tipos — https://supabase.com/docs/guides/cli

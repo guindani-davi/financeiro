@@ -16,6 +16,6 @@ Um diagrama por funcionalidade (caso de uso com fluxo não trivial). Os IDs vêm
 | [Anexar e baixar comprovante](tx-anexo.md) | UC-15 | 1 |
 | [Consultar transações com privacidade](tx-listar-com-privacidade.md) | UC-16, UC-17 | 1 |
 | [Painel do mês (simples)](painel-do-mes.md) | UC-60 | 1 |
-| [Conectar conta via Open Finance](of-conectar.md) | UC-20 | 2 |
-| [Sincronizar transações e aplicar regras](of-sincronizar.md) | UC-21, UC-22 | 2 |
 | [Job diário do planejamento](plan-job-diario.md) | UC-31, UC-38 | 3 |
+
+Os diagramas da fase 2 (conectar e sincronizar com o Open Finance) foram apagados na virada para o manual (2026-11-30); ficam no git.

@@ -1,6 +1,7 @@
 # Diagrama de casos de uso
 
 > Rascunho · 2026-11-16 · Fonte: [especificação](../../especificacao.md), seção 5.
+> Revisado em 2026-11-30 (**virada para o manual**): a integração com o Pluggy saiu; tudo é lançado à mão. Ver [Virada para o manual](#virada-para-o-manual--especificação-2026-11-30).
 > Notação (flowchart Mermaid): **retângulo** = ator · **elipse** = caso de uso · **caixa** = fronteira do sistema · linha tracejada = `«include»`/`«extend»`.
 
 ## Atores
@@ -9,7 +10,6 @@
 |---|---|
 | **Usuário** | Davi ou a noiva. Os dois têm as mesmas permissões; o que muda é a visibilidade da mesada do outro. |
 | **Agendador** | Vercel Cron, que dispara os jobs diários. |
-| **Pluggy** | Provedor de Open Finance (sistema externo). |
 | **Resend** | Serviço de e-mail (sistema externo). |
 
 ## Visão geral por módulo
@@ -18,13 +18,11 @@
 flowchart LR
     U[Usuário]
     A[Agendador]
-    P[Pluggy]
     R[Resend]
 
     subgraph SYS[Controle Financeiro]
         M1([Autenticação])
-        M2([Contas e transações])
-        M3([Open Finance])
+        M2([Contas, transações e cartões])
         M4([Planejamento])
         M5([Terceiros e benefícios])
         M6([Patrimônio])
@@ -33,14 +31,11 @@ flowchart LR
 
     U --- M1
     U --- M2
-    U --- M3
     U --- M4
     U --- M5
     U --- M6
     U --- M7
-    A --- M3
     A --- M4
-    M3 --- P
     M1 --- R
     M4 --- R
 ```
@@ -85,6 +80,7 @@ flowchart LR
         UC15([UC-15 Anexar comprovante])
         UC16([UC-16 Consultar transações])
         UC17([UC-17 Aplicar privacidade da mesada])
+        UC18([UC-18 Gerenciar cartões, faturas e parcelamentos])
     end
 
     U --- UC10
@@ -93,42 +89,14 @@ flowchart LR
     U --- UC14
     U --- UC15
     U --- UC16
+    U --- UC18
     UC12 -. include .-> UC13
     UC16 -. include .-> UC17
 ```
 
-## UC-OF — Open Finance e revisão
+## UC-OF — Open Finance e revisão (abandonado)
 
-```mermaid
-flowchart LR
-    U[Usuário]
-    A[Agendador]
-    P[Pluggy]
-
-    subgraph SYS[Controle Financeiro]
-        UC20([UC-20 Conectar conta via Open Finance])
-        UC21([UC-21 Sincronizar transações])
-        UC22([UC-22 Aplicar regras automáticas])
-        UC23([UC-23 Revisar caixa de entrada])
-        UC24([UC-24 Gerenciar regras])
-        UC25([UC-25 Casar transferências e faturas])
-        UC26([UC-26 Ver log de sincronização])
-        UC18([UC-18 Gerenciar faturas e parcelamentos])
-    end
-
-    U --- UC20
-    U --- UC23
-    U --- UC24
-    U --- UC26
-    U --- UC18
-    A --- UC21
-    U --- UC21
-    UC20 --- P
-    UC21 --- P
-    UC21 -. include .-> UC22
-    UC21 -. include .-> UC25
-    UC23 -. extend .-> UC24
-```
+Os casos UC-20 a UC-26 (conectar, sincronizar, regras, revisar, gerenciar regras, casamentos e log) saíram em 2026-11-30, com a integração. O UC-18 (cartões) foi refeito para o lançamento manual e passou para o módulo de contas e transações.
 
 ## UC-PLAN — Planejamento
 
@@ -247,7 +215,7 @@ flowchart LR
 | # | Regra |
 |---|---|
 | G1 | **Quem pode alterar**: numa conta **com dono**, só o dono lança, edita ou exclui transações. Numa conta **do casal** (sem dono), os dois. **Exceção: transferências**, que qualquer um dos dois registra, edita ou exclui (não têm itens nem parte privada, e um Pix entre os dois sempre toca a conta do outro). Ver é sempre permitido aos dois, com a privacidade da mesada (UC-17). |
-| G2 | **Tipos de transação nesta fase**: `expense`, `income`, `transfer` e `adjustment`. Os demais (`card_bill_payment`, `investment_*`, `refund`) chegam nas fases que os usam (2, 5 e 4). |
+| G2 | **Tipos de transação nesta fase**: `expense`, `income`, `transfer` e `adjustment`. `refund` chega na fase 4. O pagamento de fatura (`card_bill_payment`) e o aporte/resgate (`investment_*`) são lançados à mão pelo fluxo de transferência (UC-14), com as duas pontas de uma vez (revisto em 2026-11-30). |
 | G3 | **Sinal do valor**: despesa sempre negativa, receita sempre positiva, transferência negativa na origem e positiva no destino, ajuste com qualquer sinal (nunca zero). O usuário digita o valor sem sinal; o tipo define o sinal (no ajuste, a tela pergunta se aumenta ou diminui o saldo). |
 | G4 | **Excluir** uma transação é arquivá-la (`archived_at`): some de listas, saldos e painel, mas fica no banco e no log de auditoria. Não há `DELETE`. |
 | G5 | **Concorrência**: toda edição envia o `updatedAt` lido; se o outro usuário alterou antes, a API responde 409 e a tela pede para recarregar. |
@@ -262,7 +230,7 @@ flowchart LR
   - **Dono e tipo não mudam depois do primeiro lançamento** (mudariam a privacidade e o sentido do saldo de lançamentos antigos). Para trocar, arquiva-se a conta e cria-se outra.
   - Saldo inicial e data podem ser corrigidos enquanto nenhum lançamento for anterior à nova data.
   - **Saldo atual** = saldo inicial + soma das transações ativas da conta. Cartão de crédito com saldo negativo = valor devido.
-  - Origem `manual` em todas as contas desta fase; a ligação com o Open Finance chega na fase 2.
+  - Todas as contas são manuais (a ligação com o Open Finance saiu em 2026-11-30). O cartão de crédito tem também o dia de fechamento e o dia de vencimento (UC-18).
 - **Telas**: lista de contas agrupada por dono (ativas primeiro, com saldo atual), formulário de cadastro e edição, ação de arquivar.
 
 ### UC-11 Gerenciar categorias e subcategorias
@@ -283,7 +251,7 @@ flowchart LR
   - itens em subcategoria **privada** só em conta com dono: a mesada é sempre de alguém.
 - **Arquivar (excluir)** é uma atualização simples de `archived_at` com o `updatedAt` lido; não precisa de função SQL.
 - **Edição**: troca os itens inteiros numa operação atômica (o log de auditoria guarda o antes e o depois). Itens que já usavam uma subcategoria hoje arquivada podem continuar com ela.
-- `original_description` guarda a descrição do momento do lançamento e não muda (na fase 2 ela será a descrição do banco).
+- `original_description` guarda a descrição do momento do lançamento e não muda (se a coluna continua é decidido na limpeza do banco, [04, seção 20](../04-banco-de-dados.md#20-virada-para-o-manual)).
 - **Erros de negócio**: soma dos itens diferente do valor; subcategoria de outro tipo ou arquivada; item privado em conta do casal; conta arquivada; data anterior ao saldo inicial; sem permissão (G1).
 
 ### UC-14 Registrar transferência entre contas
@@ -291,7 +259,7 @@ flowchart LR
 - **Campos**: conta de origem, conta de destino (diferentes e ativas), data, competência, valor e descrição.
 - Grava **duas transações** do tipo `transfer` ligadas pelo mesmo `transfer_id`: saída na origem e entrada no destino, mesma data e competência, numa operação atômica.
 - Editar ou excluir uma ponta age sempre sobre **as duas**.
-- Não entra em receita nem despesa. Transferir para uma conta de investimento ou para um cartão é permitido nesta fase como transferência simples; as fases 2 e 5 trazem os tipos específicos (pagamento de fatura, aporte).
+- Não entra em receita nem despesa. Transferir para um cartão é o **pagamento da fatura** (UC-18); para uma caixinha, o **aporte**, e de volta, o **resgate** (UC-50). Os três são lançados por este fluxo.
 
 ### UC-15 Anexar comprovante
 
@@ -340,20 +308,18 @@ flowchart LR
 | UC-14 | Registrar transferência entre contas | 1 | [tx-transferencia](sequencia/tx-transferencia.md) |
 | UC-15 | Anexar comprovante | 1 | [tx-anexo](sequencia/tx-anexo.md) |
 | UC-16, UC-17 | Consultar transações (com privacidade da mesada) | 1 | [tx-listar-com-privacidade](sequencia/tx-listar-com-privacidade.md) |
-| UC-18 | Gerenciar faturas e parcelamentos | 2 | — (regras na fase 2, abaixo) |
+| UC-18 | Gerenciar cartões, faturas e parcelamentos | virada | — (regras na virada para o manual, abaixo) |
 | UC-60 | Ver painel do mês (versão simples) | 1 | [painel-do-mes](sequencia/painel-do-mes.md) |
-| UC-20 | Conectar conta via Open Finance | 2 | [of-conectar](sequencia/of-conectar.md) |
-| UC-21, UC-22 | Sincronizar transações e aplicar regras | 2 | [of-sincronizar](sequencia/of-sincronizar.md) |
-| UC-23 a UC-26 | Revisar, regras, casamentos e log | 2 | — (seguem o fluxo padrão; regras abaixo) |
+| UC-20 a UC-26 | Open Finance, regras, revisão, casamentos e log | 2 (abandonada) | — (removidos em 2026-11-30) |
 | UC-30, UC-31 | Compromissos e ocorrências do mês | 3 | [plan-job-diario](sequencia/plan-job-diario.md) (regras na fase 3, abaixo) |
-| UC-32 | Vincular pagamento a ocorrência | 3 | — (sugestões como os casamentos da fase 2; regras abaixo) |
+| UC-32 | Vincular pagamento a ocorrência | 3 | — (pergunta no formulário; regras abaixo) |
 | UC-33 a UC-35 | Orçamento, modo Emergência e previsto x realizado | 3 | — (regras abaixo) |
 | UC-36 | Gerenciar mesadas | 3 | — (regras abaixo) |
 | UC-37 | Destinar sobra da mesada a reserva | 5 | — (regras abaixo, com as reservas) |
 | UC-38 | Enviar lembretes e avisos | 3 | [plan-job-diario](sequencia/plan-job-diario.md) |
 | UC-40 | Gerenciar pessoas | 4 | — (CRUD; regras na fase 4, abaixo) |
 | UC-41 | Ratear item com pessoas | 4 | — (regras abaixo) |
-| UC-42, UC-46 | Registrar reembolso, estorno ou cashback | 4 | — (sugestões como os casamentos da fase 2) |
+| UC-42, UC-46 | Registrar reembolso, estorno ou cashback | 4 | — (regras abaixo) |
 | UC-43, UC-44 | Baixa e valores a receber | 4 | — (regras abaixo) |
 | UC-45 | Registrar benefício Caju | 4 | — (regras abaixo) |
 | UC-50 a UC-52 | Investimentos: aportes e resgates, saldos e rendimento | 5 | — (regras abaixo) |
@@ -361,109 +327,67 @@ flowchart LR
 | UC-55, UC-56 | Financiamento: contrato, parcelas e amortizações extras | 5 | — (regras abaixo) |
 | UC-61 a UC-64 (e UC-60 completo) | Relatórios e configurações | 6 | a fazer no início da fase 6 |
 
-## Fase 2 — especificação dos casos de uso
+## Fase 2 — Open Finance (abandonada)
 
-> Escrita no início da fase 2 (2026-11-23), depois da inspeção dos dados reais do Meu Pluggy ([guia](../../guias/pluggy-inspecao.md)). Tabelas e funções em [04, seção 16](../04-banco-de-dados.md#16-fase-2-open-finance).
+> Escrita no início da fase 2 (2026-11-23), entregue e **abandonada em 2026-11-30**: a integração com o Meu Pluggy saiu e tudo passou a ser lançado à mão ([especificação, seção 6](../../especificacao.md#6-integração-open-finance-abandonada-em-2026-11-30)). O texto original fica no git.
 
-### O que a inspeção mostrou (Nubank e Itaú do Davi, 90 dias)
+O que saiu, com o substituto quando há:
 
-| Tema | Resultado |
+| Saiu | Substituto |
 |---|---|
-| Transações | `GET /v2/transactions` com cursor (o `GET /transactions` antigo responde **410** para aplicações novas). Tudo veio numa página só (até ~300 em 90 dias) |
-| Sinal | Conta corrente: entrada `+`, saída `−` (igual ao app). **Cartão: compra `+`, pagamento e estorno `−`** (o contrário do app) |
-| Pendentes | 64 de 304 transações vieram `PENDING`; o resto, `POSTED` |
-| Parcelas | `creditCardMetadata`: número e total de parcelas, data da compra, `billId` (fatura já fechada) ou `billForecastDate` (prevista). Cada parcela é uma transação |
-| Faturas | `GET /bills` funciona: fechamento, vencimento, total, mínimo e pagamentos feitos |
-| Classificação do banco | `category`/`categoryId` em 100% das transações; `operationType` (`PIX`, `PAGAMENTO_FATURA`, `RESGATE_APLIC_FINANCEIRA`, `RENDIMENTO_APLIC_FINANCEIRA`, `ESTORNO`, `TED`, `BOLETO`...) |
-| Pix | Documento da contraparte em ~70% dos Pix; nome raramente |
-| Caixinhas | Vêm em `GET /investments` como CDB (saldo, aplicado, impostos); aplicações e resgates aparecem no extrato da conta |
-| Descrição | `description` é igual a `descriptionRaw`: o provedor não limpa o texto |
-| Conector | Sempre "MeuPluggy": a API não diz o banco. A instituição é escolhida no cadastro da conexão |
-| Consentimento | Expira em 1 ano (`consentExpiresAt`) |
+| UC-20 Conectar conta via Open Finance (credenciais, conexões, vínculo de contas) | Nenhum: as contas são manuais |
+| UC-21 Sincronizar transações (cron, upsert, pendentes e cancelados, log) | Nenhum: lançamento manual e lançamento rápido |
+| UC-22 e UC-24 Regras automáticas e o motor de regras | **Nenhum.** O lançamento rápido já ordena as subcategorias mais usadas |
+| UC-23 Caixa "A revisar" (revisar uma, em lote, "A classificar") | Nenhum: o lançamento já nasce classificado |
+| UC-25 Casamentos (transferência, pagamento de fatura, lançamento repetido) | Transferência e pagamento de fatura lançados de uma vez pelo fluxo de transferência (UC-14) |
+| UC-26 Log de sincronização | Nenhum |
+| G8 a G14 (credenciais, só contas vinculadas, janela pelo saldo inicial, idempotência por `external_id`, dado do banco imutável e `canceled`, caixa de entrada só do dono, sinal do cartão invertido) | Não se aplicam mais |
+| UC-18 com faturas vindas do banco | UC-18 refeito: fatura calculada e compra parcelada manual (abaixo) |
 
-Falta conferir os bancos da Josy (Itaú, Santander, Mercado Pago). Se algum vier diferente (ex.: sinal do cartão), o mapeamento ganha uma exceção por instituição; o modelo não muda.
+## Virada para o manual — especificação (2026-11-30)
 
-### Regras gerais da fase 2
+> Decisões do Davi nesta data: arquivar os poucos lançamentos importados e recomeçar à mão; remover as regras automáticas **sem substituto**; cartões com **dia de fechamento e de vencimento**, fatura **calculada pelo app** e **compra parcelada** no lançamento; tirar a caixa "A revisar" (a sugestão de conta da casa vai para o formulário); investimentos só com retrato e movimentos manuais. Tabelas e funções em [04, seção 20](../04-banco-de-dados.md#20-virada-para-o-manual).
 
-| # | Regra |
-|---|---|
-| G8 | **Cada um com as suas credenciais.** Davi e Josy cadastram, cada um, o Client ID e o Client Secret da própria aplicação Pluggy e os `itemId`s das próprias conexões. O secret fica cifrado (AES-256-GCM) e nunca volta para a tela. Ninguém vê nem usa as credenciais do outro |
-| G9 | **Importa só contas vinculadas.** Cada conta do Pluggy é ligada a uma conta do app (existente ou nova) do mesmo dono. Conta não vinculada é ignorada |
-| G10 | **Importa a partir do saldo inicial.** Só entram transações com data a partir do `opening_balance_date` da conta, para o saldo do app continuar sendo saldo inicial + transações. A sincronização compara o saldo do app com o do banco e avisa quando diverge |
-| G11 | **Idempotente.** A chave é `(source, external_id)`: rodar a sincronização de novo não duplica nada |
-| G12 | **O que veio do banco não se apaga.** Descrição, categoria e dados originais ficam imutáveis; os ajustes vão para campos próprios. Pendente que some do banco vira `canceled` (some das listas e do saldo, fica no histórico) |
-| G13 | **A caixa de entrada é do dono.** Uma transação importada e ainda não revisada só aparece para o dono da conta (ela ainda não tem itens, e poderia ser mesada). O saldo da conta já a inclui |
-| G14 | **Sinal do app.** No cartão, o valor do Pluggy é invertido na importação: compra vira negativa, pagamento e estorno viram positivos |
+### Regras revistas
 
-### UC-20 Conectar conta via Open Finance
+| # | Antes | Agora |
+|---|---|---|
+| G2 | Pagamento de fatura e aporte chegavam nas fases 2 e 5, importados | Lançados à mão pelo fluxo de transferência (UC-14) |
+| G20 | Havia o aviso de revisão pendente | Sem aviso de revisão; o de fatura usa a fatura calculada |
+| G28 | Retrato do Open Finance ou manual | Retrato sempre manual |
+| G35 | Faturas em aberto vindas do banco | Faturas em aberto calculadas (UC-18) |
 
-- **Credenciais** (Configurações › Open Finance): Client ID e Client Secret. O app testa na hora (`POST /auth`) e só grava se funcionarem. Trocar o secret é cadastrar de novo.
-- **Conexão**: `itemId` copiado do painel do Pluggy (a API do uso pessoal não lista os itens) + a instituição. O app lê o item e mostra status e validade do consentimento.
-- **Vincular contas**: o app lista as contas do Pluggy daquela conexão (tipo, final do número) e, para cada uma, a pessoa escolhe "vincular a uma conta existente" (só as dela, do mesmo tipo) ou "criar conta nova" (com o saldo do banco como saldo inicial, na data de hoje). Pode deixar de fora.
-- **Consentimento vencido ou erro**: a conexão fica em erro, o app avisa no Início e indica refazer a autorização no painel do Pluggy. Se o `itemId` mudar, a pessoa atualiza o cadastro; as contas vinculadas continuam.
+Ficam como estavam: G1, G3 a G7, G15 a G19, G21 a G27, G29 a G34.
 
-### UC-21 Sincronizar transações
+### UC-18 Gerenciar cartões, faturas e parcelamentos
 
-- **Quando**: cron diário da Vercel (de manhã, depois da atualização automática do Meu Pluggy), botão "Sincronizar agora" por conexão (relê o Pluggy; não força o banco a atualizar) (o webhook `item/updated` ficou para depois: ver o diagrama de sequência da sincronização).
-- **O quê**: para cada conexão ativa de cada usuário, lê o item, as contas vinculadas, as transações desde a última sincronização menos 10 dias (ou desde o saldo inicial, na primeira) e as faturas dos cartões.
-- **Gravação**: upsert por `external_id`. Transação nova entra `review_status = pending`, já com o tipo sugerido (UC-22) e sem itens. Transação já revisada nunca é reclassificada pela sincronização; só o status do banco (`pending` → `posted`) e o valor de um pendente podem mudar.
-- **Pendentes que sumiram** da janela consultada viram `canceled`.
-- **Log** (`sync_runs`): início, fim, contagens (novas, atualizadas, canceladas) e erro. Visível em Configurações › Open Finance.
+- **Cartão**: a conta `credit_card` tem **dia de fechamento** e **dia de vencimento** (1–31; num mês mais curto, vale o último dia). Os dois são obrigatórios no cartão e proibidos nos outros tipos. Trocar os dias vale para as faturas ainda não fechadas.
+- **Fatura calculada** (não há cadastro de fatura): a fatura do mês M fecha no dia de fechamento de M e vence no dia de vencimento seguinte ao fechamento. Ela tem:
+  - **compras**: as despesas (e estornos) do cartão com data depois do fechamento anterior e até o fechamento dela;
+  - **pagamentos**: as transferências para o cartão (`card_bill_payment`) com data depois do fechamento dela e até o fechamento seguinte;
+  - **saldo** = compras − estornos − pagamentos; status **aberta** (ainda não fechou), **fechada** (fechou, com saldo a pagar) ou **paga** (saldo zero ou negativo).
+- **Competência das compras** = mês da fatura em que caem. O formulário preenche a competência pela data e pelo dia de fechamento; a pessoa pode trocar.
+- **Compra parcelada** ("em N vezes", N de 2 a 48), no formulário e, opcionalmente, no lançamento rápido:
+  - cria N lançamentos no cartão, um por fatura, com `installment_number` (1..N), `installment_count` (N) e a `purchase_date`;
+  - o valor de cada parcela é o total ÷ N, e os centavos que sobram ficam na **primeira** parcela;
+  - a data de cada parcela é a da compra mais 0..N−1 meses, e a competência, a da fatura em que cai;
+  - os itens e o rateio (UC-41) valem para todas, na mesma proporção;
+  - editar ou excluir uma parcela pergunta se vale "só esta" ou "esta e as próximas" (os detalhes ficam para o PR dos cartões).
+- **Tela do cartão** (Contas › cartão): faturas por mês (compras, pagamentos, saldo, vencimento), **parcelas futuras** por compra ("parcela 3/10", o que falta) e **limite comprometido** (fatura atual + parcelas futuras).
+- **Privacidade**: faturas e o total comprometido aparecem para os dois; a lista de compras e de parcelas segue P2 (as descrições podem ser da mesada).
+- **Pagamento da fatura**: transferência da conta corrente para o cartão (UC-14), tipo `card_bill_payment` nas duas pontas. Não conta como despesa: as despesas são as compras. O formulário sugere o saldo da última fatura fechada.
+- **Aviso** `card_bill_due_soon` (UC-38): sobre a fatura calculada.
+- Guia de uso: [cartões](../../guias/cartoes.md).
 
-### UC-22 Aplicar regras automáticas
+### O que mais saiu
 
-- Na importação, cada transação nova recebe um **tipo sugerido** pelo `operationType` e pela conta:
-  - `PAGAMENTO_FATURA` na conta corrente e o crédito correspondente no cartão → pagamento de fatura;
-  - `RESGATE_APLIC_FINANCEIRA` e aplicações → movimento de investimento;
-  - `RENDIMENTO_APLIC_FINANCEIRA` → receita (Outras receitas › Rendimentos);
-  - `ESTORNO` → estorno;
-  - o resto: despesa ou receita pelo sinal.
-- Depois, as **regras do usuário** (UC-24), em ordem de prioridade: a primeira que casar (e cuja ação sirva à transação: despesa só em saída, subcategoria do tipo certo) define tipo e subcategoria e, se a regra mandar e a transação ficar completa, marca como revisada.
-- Valem só para transações **novas** na sincronização. Para as que já estão na caixa de entrada, "Aplicar regras" (Configurações › Regras ou A revisar) classifica as que ainda não têm itens.
-
-### UC-23 Revisar caixa de entrada
-
-- **A revisar** (`/transactions/inbox`): as importadas com `review_status = pending` das contas do usuário, de todos os meses, mais recentes primeiro. O Início avisa quantas esperam e Lançamentos tem o atalho.
-- **Revisar uma** (`/transactions/:id/review`, `POST /api/transactions/:id/review`): conta, data e valor são do banco e ficam travados (G12). A pessoa confirma o tipo (despesa só para saída, receita só para entrada; fatura, aplicação, resgate e estorno nos dois sentidos), divide em itens quando é despesa/receita, ajusta competência e descrição e anexa comprovante. A mesma tela reedita uma importada já revisada. Só o dono da conta revisa; para o outro, a tela é só leitura.
-- **Em lote** (`POST /api/transactions/review-batch`): várias despesas (ou receitas) recebem a mesma subcategoria, com um item do valor inteiro; ou confirma-se o tipo das que não levam itens. Tudo é validado antes de gravar a primeira.
-- Importada não é editada pela rota comum nem excluída (`IMPORTED_TRANSACTION_LOCKED`): o saldo deixaria de bater com o banco.
-- **Painel**: despesas e receitas importadas ainda sem itens entram no total do mês como "A classificar" (as do outro, "A classificar — {nome}", só com o total).
-- No topo de **A revisar** aparecem as sugestões de casamento (UC-25).
-
-### UC-24 Gerenciar regras
-
-- Regra = condições + ações + prioridade + ativa.
-- **Condições** (todas precisam casar): conta, texto na descrição (contém), categoria do Pluggy, documento da contraparte do Pix, faixa de valor, entrada ou saída.
-- **Ações**: tipo, subcategoria (vira o item único da transação) e "marcar como revisada".
-- Regras são do casal (as duas pessoas veem e editam), **exceto as que levam a uma subcategoria privada**: essas só aparecem e valem para quem as criou (decidido no PR 5: a regra revelaria o que a pessoa compra com a mesada). Quem aponta uma regra para a mesada passa a ser o dono dela.
-- Na revisão, "Criar regra a partir desta transação" abre o formulário já com descrição, conta, sentido, categoria do banco, documento da contraparte, tipo e subcategoria.
-
-### UC-25 Casar transferências e faturas
-
-- **Transferência entre contas do casal**: uma saída e uma entrada de mesmo valor, em contas conectadas diferentes, com até 2 dias de diferença → sugestão de transferência. Aceita, as duas pontas viram uma transferência (UC-14).
-- **Pagamento de fatura**: `PAGAMENTO_FATURA` na conta corrente e o crédito "Credit card payment" no cartão, de mesmo valor → sugestão de pagamento de fatura, ligado à fatura (UC-18).
-- **Lançamento manual equivalente**: transação manual sem `external_id` na mesma conta, mesmo valor, até 3 dias de diferença → sugestão de casar (a manual é substituída pela importada, herdando itens e anexos).
-- Tudo é **sugestão** (no topo de **A revisar**), com **Aceitar** e **Ignorar**; a sugestão ignorada não volta para quem ignorou (`match_dismissals`).
-- **Quem vê**: só pares de transações que a pessoa vê, com alguma ponta ainda a revisar e ao menos uma ponta numa conta dela.
-- **Quem aceita**: a transferência, qualquer um dos dois (G1); pagamento de fatura e lançamento repetido, só quem pode alterar as duas pontas.
-- **Janelas usadas** (PR 7): transferência até 2 dias, pagamento de fatura até 5 dias (com uma das pontas já sugerida como pagamento de fatura), lançamento repetido até 3 dias. O pagamento de fatura casado ainda não é ligado a uma fatura específica: a fatura já traz o que foi pago.
-
-### UC-26 Ver log de sincronização
-
-- Por conexão: status, última sincronização, validade do consentimento e as últimas execuções com as contagens e o erro (em pt-BR).
-- Saldo do app × saldo do banco por conta vinculada, com o aviso de divergência (G10).
-
-### UC-18 Gerenciar faturas e parcelamentos
-
-- **Faturas** vêm do Pluggy (`/bills`): competência = mês do vencimento, fechamento, vencimento, total, mínimo, pagamentos. Status no app: aberta, fechada, paga (pela soma dos pagamentos ligados).
-- **Competência das compras no cartão** = competência da fatura em que caem (`billId` ou `billForecastDate`), não a data da compra.
-- **Parcelamentos**: parcelas com o mesmo cartão, data da compra, total de parcelas e valor formam uma **compra parcelada** (sem a data da compra, vale a descrição sem o "PARC 03/10"). A lista de lançamentos mostra "parcela 3/10"; a tela **Faturas e parcelas** do cartão (Contas › cartão) mostra as compras com as parcelas que faltam e o **saldo futuro comprometido**.
-- **Privacidade**: faturas e o total comprometido aparecem para os dois; a lista de compras parceladas, só para o dono do cartão (as descrições podem ser da mesada).
-- **Pagamento da fatura**: tipo `card_bill_payment` nas duas pontas (sai da conta corrente, reduz a dívida do cartão), ligado à fatura. Não conta como despesa: as despesas são as compras.
+- **Motor de regras** (condições, ações, prioridade, "aplicar regras", ação "ligar ao compromisso"): removido, sem substituto.
+- **Caixa "A revisar"**: removida, com a revisão em lote, os badges de pendente, o banner no Início e a linha "A classificar" no painel e no orçamento.
+- **Sugestões automáticas** que dependiam dos dados do banco: casamentos, sugestões de reembolso pelo documento do Pix e pelo estorno importado, caixinhas novas para vincular. A pergunta de conta da casa passou para o formulário (UC-32); a lista de compras candidatas segue na tela de reembolso (UC-42).
 
 ## Fase 3 — especificação dos casos de uso
 
-> Escrita no início da fase 3 (2026-11-26). Tabelas e funções em [04, seção 17](../04-banco-de-dados.md#17-fase-3-planejamento). Decisões do Davi nesta data: orçamento **só por categoria**; na mesada, **o estouro zera no mês** (não desconta do acumulado); **os dois** alteram o valor das mesadas; o vínculo de um pagamento com a conta da casa é **sugerido** (a pessoa aceita), salvo quando uma regra manda ligar.
+> Escrita no início da fase 3 (2026-11-26). Tabelas e funções em [04, seção 17](../04-banco-de-dados.md#17-fase-3-planejamento). Decisões do Davi nesta data: orçamento **só por categoria**; na mesada, **o estouro zera no mês** (não desconta do acumulado); **os dois** alteram o valor das mesadas; o vínculo de um pagamento com a conta da casa é **sugerido** (a pessoa aceita). Na virada para o manual (2026-11-30), a sugestão passou para o formulário do lançamento e as regras saíram.
 
 ### Regras gerais da fase 3
 
@@ -474,7 +398,7 @@ Falta conferir os bancos da Josy (Itaú, Santander, Mercado Pago). Se algum vier
 | G17 | **Competência.** Orçamento, previsto x realizado e mesada usam o mês de competência (`reference_month`) dos itens, como o painel |
 | G18 | **Ocorrências são geradas, não digitadas.** Cada compromisso ativo tem uma ocorrência por mês, criada pelo job diário (mês atual e seguinte) e, por garantia, ao abrir um mês. A geração é idempotente: `(commitment_id, reference_month)` é único |
 | G19 | **Atrasada é calculada.** O status gravado é `expected`, `settled` ou `skipped`; "atrasada" é `expected` com vencimento antes de hoje (São Paulo). Não há job que mude status por data |
-| G20 | **Avisos sem conteúdo privado.** Lembretes e e-mails nunca citam lançamentos, descrições ou subcategorias privadas; o aviso de revisão pendente vai só para o dono da conta e diz só a quantidade |
+| G20 | **Avisos sem conteúdo privado.** Lembretes e e-mails nunca citam lançamentos, descrições ou subcategorias privadas. O aviso de fatura vai só para o dono do cartão e diz só o valor e o vencimento |
 
 ### UC-30 Gerenciar compromissos recorrentes
 
@@ -494,11 +418,11 @@ Falta conferir os bancos da Josy (Itaú, Santander, Mercado Pago). Se algum vier
 
 ### UC-32 Vincular pagamento a ocorrência
 
-- **Ligar**: uma ocorrência prevista recebe **uma** transação (e uma transação paga no máximo uma ocorrência). A transação precisa estar ativa (não arquivada nem cancelada), na direção certa (saída para despesa, entrada para receita) e não pode ser só de mesada. Ligada, a ocorrência fica `settled`; o valor pago é o valor da transação. Quem pagou = dono da conta da transação (ou "casal").
-- **Sugestões** (como os casamentos da fase 2, no topo de **A revisar** e na própria ocorrência), com **Aceitar** e **Ignorar** (o ignorado não volta para quem ignorou): transação da direção certa, data até 10 dias antes ou depois do vencimento, e (a) com item na subcategoria do compromisso, ou (b) importada ainda sem itens e com valor até 10% do previsto (em `monthly_input` sem valor, só pela subcategoria).
-- **Regra automática** (UC-24 ganha uma ação): "ligar ao compromisso X". Quando a regra casa numa importação, a transação é ligada à ocorrência prevista do mês de competência (se houver uma aberta) e recebe a subcategoria do compromisso, se a regra não definir outra.
+- **Ligar**: uma ocorrência prevista recebe **uma** transação (e uma transação paga no máximo uma ocorrência). A transação precisa estar ativa (não arquivada), na direção certa (saída para despesa, entrada para receita) e não pode ser só de mesada. Ligada, a ocorrência fica `settled`; o valor pago é o valor da transação. Quem pagou = dono da conta da transação (ou "casal").
+- **Pergunta no formulário** (revisto em 2026-11-30): depois de salvar uma despesa (ou receita), se um item cai na subcategoria de um compromisso com ocorrência ainda prevista no mês de competência, o formulário pergunta **"Isto paga [conta] de [mês]?"**. **Sim** liga; **Não** só fecha. Com mais de uma ocorrência possível, a pessoa escolhe qual. Vale também para o lançamento rápido.
+- **Na própria ocorrência**: a tela lista as transações candidatas (direção certa, data até 10 dias antes ou depois do vencimento, com item na subcategoria do compromisso) para ligar à mão.
 - **Pular** (`skipped`, com observação): o mês não teve a conta (ex.: isenção). **Desfazer** volta para prevista.
-- Se a transação ligada for arquivada ou cancelada pelo banco, a ocorrência volta a prevista. No casamento com um lançamento repetido (UC-25), o vínculo passa do manual para a importada, como os itens.
+- Se a transação ligada for arquivada, a ocorrência volta a prevista.
 - Os dois podem ligar, pular e desfazer (G15). Ligar não altera a transação.
 
 ### UC-33 Definir orçamento
@@ -520,7 +444,7 @@ Falta conferir os bancos da Josy (Itaú, Santander, Mercado Pago). Se algum vier
   - **realizado**: soma dos itens de despesa da categoria com competência no mês (nesta fase, sem descontar reembolsos: isso chega na fase 4). O detalhe mostra as subcategorias; na mesada, só o total por pessoa (P2);
   - **a pagar**: ocorrências de despesa da categoria ainda previstas no mês (as `monthly_input` sem valor aparecem como "a informar", sem somar);
   - **saldo** = orçado − realizado − a pagar.
-- Linhas à parte: **A classificar** (importadas sem itens, como no painel) e o total do mês.
+- Linha à parte: o total do mês.
 - **Receitas**: previstas (ocorrências de receita) x recebidas, por categoria, sem orçamento.
 - **Painel do mês** ganha o resumo do orçamento (orçado, realizado, a pagar), as contas a vencer nos próximos 7 dias e as atrasadas.
 
@@ -535,7 +459,7 @@ Falta conferir os bancos da Josy (Itaú, Santander, Mercado Pago). Se algum vier
 
 ### UC-38 Enviar lembretes e avisos
 
-- **Job diário** (`/api/jobs/daily-planning`, cron da Vercel às 7h de São Paulo, depois da sincronização): gera as ocorrências (UC-31) e os avisos do dia; manda um **e-mail-resumo** por pessoa com os avisos novos que ela quer por e-mail.
+- **Job diário** (`/api/jobs/daily-planning`, cron da Vercel às 7h de São Paulo): gera as ocorrências (UC-31) e os avisos do dia; manda um **e-mail-resumo** por pessoa com os avisos novos que ela quer por e-mail.
 - **Avisos**:
 
 | Tipo | Quando | Para quem | E-mail (padrão) |
@@ -543,16 +467,15 @@ Falta conferir os bancos da Josy (Itaú, Santander, Mercado Pago). Se algum vier
 | `commitment_due_soon` | despesa prevista a N dias do vencimento (antecedência do compromisso) | responsável habitual; se for o casal, os dois | sim |
 | `commitment_overdue` | despesa prevista com vencimento passado | idem | sim |
 | `commitment_input_needed` | `monthly_input` sem valor a N dias do vencimento | idem | sim |
-| `card_bill_due_soon` | fatura fechada, não paga, a 3 dias do vencimento | dono do cartão | sim |
-| `review_pending` | importadas a revisar há mais de 7 dias | dono da conta (só a quantidade, G20) | não |
+| `card_bill_due_soon` | fatura calculada (UC-18) fechada, com saldo a pagar, a 3 dias do vencimento | dono do cartão | sim |
 
 - Cada aviso é gerado **uma vez** por referência (ex.: ocorrência + tipo): o job pode rodar de novo sem repetir.
-- **Central de avisos** no app (sino no topo): lista, não lidos, marcar como lido, link para a tela do assunto. Avisos de algo já resolvido (ocorrência paga, fatura paga) saem da lista de não lidos sozinhos.
+- **Central de avisos** no app (sino no topo): lista, não lidos, marcar como lido, link para a tela do assunto. Avisos de algo já resolvido (ocorrência paga, fatura quitada pelos pagamentos) saem da lista de não lidos sozinhos.
 - **Preferências** (Configurações › Avisos): por tipo, receber ou não por e-mail. A central mostra sempre.
 
 ## Fase 4 — especificação dos casos de uso
 
-> Escrita no início da fase 4 (2026-11-27). Tabelas e funções em [04, seção 18](../04-banco-de-dados.md#18-fase-4-terceiros-e-benefícios). Decisões do Davi nesta data: o **Caju entra manual**, com um lançamento rápido no celular (o Pluggy fica para depois); o **rateio de uma compra parcelada vale para todas as parcelas**, inclusive as próximas que o banco mandar; quando a pessoa devolve **mais** que o esperado, o app **pergunta na hora** se o excedente vira crédito dela ou receita.
+> Escrita no início da fase 4 (2026-11-27). Tabelas e funções em [04, seção 18](../04-banco-de-dados.md#18-fase-4-terceiros-e-benefícios). Decisões do Davi nesta data: o **Caju entra manual**, com um lançamento rápido no celular; o **rateio de uma compra parcelada vale para todas as parcelas**; quando a pessoa devolve **mais** que o esperado, o app **pergunta na hora** se o excedente vira crédito dela ou receita.
 
 ### Regras gerais da fase 4
 
@@ -568,30 +491,28 @@ Falta conferir os bancos da Josy (Itaú, Santander, Mercado Pago). Se algum vier
 
 ### UC-40 Gerenciar pessoas
 
-- Nome (único entre as ativas), documento e chave Pix (opcionais; servem às regras e às sugestões de reembolso), observação. Arquivar esconde dos formulários; o histórico continua.
+- Nome (único entre as ativas), documento e chave Pix (opcionais, só para consulta), observação. Arquivar esconde dos formulários; o histórico continua.
 - Tela Pessoas (Configurações › Pessoas) e o atalho "Nova pessoa" no rateio.
 
 ### UC-41 Ratear item com pessoas
 
-- Em qualquer item de despesa não privado (lançamento manual, edição ou revisão de importada): **Dividir** abre as partes, cada uma com pessoa e valor esperado.
+- Em qualquer item de despesa não privado (lançamento manual ou edição): **Dividir** abre as partes, cada uma com pessoa e valor esperado.
 - Atalhos: **100% para uma pessoa**, **dividir igualmente** entre o casal e N pessoas (G24), por **percentual** ou por **valor**. A soma das partes não passa do item.
-- **Compra parcelada** (decisão de 2026-11-27): o rateio definido numa parcela vale para as outras parcelas da mesma compra (mesmo cartão, data da compra, número de parcelas e valor da parcela, como no UC-18), já recebidas ou não:
-  - as que já chegaram recebem os mesmos itens e partes (a proporção de cada parte é a mesma);
-  - a próxima parcela que a sincronização trouxer já entra com os itens e as partes da anterior e **revisada** (a compra já foi classificada).
-  - Dá para mudar uma parcela isolada depois; a próxima segue a última editada.
-- A lista de lançamentos e a revisão mostram "R$ 300 de R$ 900 é do casal".
+- **Compra parcelada** (decisão de 2026-11-27, revista em 2026-11-30): o rateio definido na compra "em N vezes" (UC-18) vale para todas as parcelas criadas junto com ela:
+  - cada parcela recebe os mesmos itens e partes (a proporção de cada parte é a mesma, G24 em cada uma);
+  - editar o rateio de uma parcela oferece aplicar às outras parcelas da mesma compra.
+  - Dá para mudar uma parcela isolada depois.
+- A lista de lançamentos e o detalhe mostram "R$ 300 de R$ 900 é do casal".
 
 ### UC-42 Registrar reembolso
 
-- Um reembolso é uma transação `refund` de entrada (o Pix do pai, o estorno do marketplace), lançada à mão ou importada (o tipo é sugerido pelo `ESTORNO` ou escolhido na revisão).
-- **Vincular** (na revisão ou no detalhe): distribuir o valor entre
-  - partes de **uma pessoa** em aberto (as mais antigas primeiro, sugerido), com o valor de cada uma;
-  - **itens de despesa** (estorno sem pessoa), com o valor;
+- Um reembolso é uma transação `refund` de entrada (o Pix do pai, o estorno do marketplace), lançada à mão.
+- **Vincular** (no formulário do reembolso ou no detalhe): distribuir o valor entre
+  - partes de **uma pessoa** em aberto (a tela lista as dela, as mais antigas primeiro), com o valor de cada uma;
+  - **itens de despesa** (estorno sem pessoa), com o valor. A tela lista as **compras candidatas**: despesas da mesma conta, até 90 dias antes, com o mesmo valor primeiro;
   - **excedente** (decisão de 2026-11-27, escolha na hora): **crédito da pessoa** (abate os próximos valores dela) ou **receita** (Outras receitas › Outros, ou outra subcategoria de receita).
 - Um reembolso pode cobrir várias partes, e uma parte pode receber vários reembolsos parciais.
-- **Sugestões** (no topo de A revisar, com Aceitar/Ignorar, como os casamentos):
-  - entrada de quem tem o documento da contraparte cadastrado numa pessoa → as partes em aberto dela, das mais antigas para as mais novas, até o valor;
-  - estorno no cartão → a compra do mesmo cartão com o mesmo valor (até 90 dias antes).
+- **Sem sugestões automáticas** (revisto em 2026-11-30): as sugestões pelo documento do Pix e pelo estorno importado saíram com a caixa "A revisar". O vínculo é sempre escolhido na tela.
 
 ### UC-43 Dar baixa em valor não reembolsado
 
@@ -614,48 +535,42 @@ Falta conferir os bancos da Josy (Itaú, Santander, Mercado Pago). Se algum vier
 ### UC-46 Registrar estorno ou cashback
 
 - **Estorno** é reembolso (UC-42): sem pessoa, abate o item da compra (G26).
-- **Cashback** é receita (Outras receitas › Cashback): uma regra resolve os recorrentes.
+- **Cashback** é receita (Outras receitas › Cashback), lançada à mão (o lançamento rápido serve).
 
 ## Fase 5 — especificação dos casos de uso
 
 > Escrita no início da fase 5 (2026-11-29). Tabelas e funções em [04, seção 19](../04-banco-de-dados.md#19-fase-5-patrimônio). Decisões do Davi nesta data:
 >
 > - **Uma conta de investimento por caixinha.** O Davi tem duas no Nubank: a **Turbo**, com o dinheiro da fatura do mês (giro, não é reserva), e a **comum**, que é a reserva de emergência. Pode criar outras no futuro.
-> - **A conexão da Josy no Pluggy fica por último.** A Reserva Itaú entra quando ela conectar; até lá, saldo manual se quiser.
+> - ~~A conexão da Josy no Pluggy fica por último.~~ Revisto em 2026-11-30: a Reserva Itaú entra como mais uma caixinha manual, quando ela quiser.
 > - **O financiamento da Caixa já está ativo** (parcelas sendo pagas): entra nesta fase, lançado à mão.
 > - **A sobra da mesada vai para uma reserva ligada a um aporte real.** O app liga o aporte à reserva e tira o valor do acumulado da mesada.
-
-### O que a inspeção mostrou (Nubank do Davi, 2026-11-23)
-
-- As caixinhas vêm em `/investments` como **renda fixa / CDB**: **cada aporte é um CDB**, com `balance` (saldo bruto atual), `amountOriginal` (valor aplicado), `amountWithdrawal`, `taxes` e `taxes2` (IR e IOF estimados no resgate), `status` (`ACTIVE` ou `TOTAL_WITHDRAWAL`) e `name`.
-- Os aportes e resgates aparecem também no extrato da conta corrente (já tratados como `investment_deposit` / `investment_withdrawal`, fora de receitas e despesas).
-- ⚠️ A confirmar no PR 2: se o `name` do CDB identifica a caixinha (para separar a Turbo da comum). A conferência é anonimizada: só conta os nomes distintos entre os CDBs ativos. Se não der para separar, o plano B é o saldo manual por caixinha.
+> - **Virada para o manual (2026-11-30)**: investimentos só com **retrato de saldo** e **movimentos** lançados à mão. As caixinhas não vêm mais do Open Finance.
 
 ### Regras gerais da fase 5
 
 | # | Regra |
 |---|---|
-| G28 | **Saldo de investimento vem da fonte.** O saldo de uma conta de investimento é o último **retrato de saldo** (do Open Finance ou registrado à mão), nunca uma estimativa (P6) |
-| G29 | **Rendimento do período** = saldo final − saldo inicial − aportes + resgates brutos. Bate com o banco porque só usa valores reais |
+| G28 | **Saldo de investimento é o retrato.** O saldo de uma conta de investimento é o último **retrato de saldo**, registrado à mão a partir do app do banco, nunca uma estimativa (P6) |
+| G29 | **Rendimento do período** = saldo final − saldo inicial − aportes + resgates brutos. Bate com o banco porque só usa valores informados a partir dele |
 | G30 | **Aporte e resgate não são receita nem despesa.** IR e IOF do resgate aparecem nos investimentos (pagos no período), não no orçamento |
 | G31 | **Reserva = soma das partes das contas vinculadas**, cada uma integral, por valor ou por percentual, com **vigência**. Mudar um vínculo encerra o atual e abre outro; o histórico não muda |
 | G32 | **Sobra da mesada destinada** (UC-37) é um aporte real ligado a uma reserva; o valor sai do acumulado da mesada de quem destinou |
 | G33 | **Saldo devedor do financiamento** = saldo inicial − amortizações das parcelas pagas − amortizações extras |
 | G34 | **A parcela do financiamento é despesa** (Moradia › Parcela do apartamento, como hoje). A **amortização extra** é transferência para a conta do financiamento, não despesa |
-| G35 | **Patrimônio** = saldos das contas correntes, de benefício e de investimento − faturas em aberto dos cartões − saldo devedor do financiamento |
+| G35 | **Patrimônio** = saldos das contas correntes, de benefício e de investimento − faturas em aberto dos cartões (calculadas, UC-18, incluindo a fatura atual ainda não fechada) − saldo devedor do financiamento |
 
 ### UC-50 Registrar aporte ou resgate
 
-- **Do Open Finance** (as caixinhas): a sincronização lê os CDBs de cada conexão e os agrupa por caixinha. Cada caixinha é vinculada a uma conta de investimento do app em **Configurações › Open Finance**, como as contas; uma caixinha nova aparece como "não vinculada".
-  - Um CDB novo é um **aporte** (data e valor aplicado). Um CDB que passou a `TOTAL_WITHDRAWAL` (ou cujo `amountWithdrawal` cresceu) é um **resgate**: valor bruto, IR, IOF e líquido.
-  - O aporte do extrato da conta corrente (`investment_deposit`) é sugerido como a outra ponta do aporte da caixinha (mesmo valor, até 2 dias), como os casamentos (UC-25). Ligar as duas pontas não muda totais; serve para conferência e para o UC-37.
-- **À mão** (contas sem Open Finance): aporte, resgate (bruto, IR, IOF, líquido) ou ajuste, com data e valor.
-- Corrigir ou excluir um movimento manual é auditado; o do Open Finance só sai se o banco tirar.
+- **Só à mão** (revisto em 2026-11-30): aporte, resgate (bruto, IR, IOF, líquido, copiados do app do banco) ou ajuste, com data e valor.
+- **Aporte e resgate são transferências** (G30): o formulário lança a saída da conta corrente e a entrada na caixinha (ou o contrário, no resgate, pelo líquido) e registra o movimento ligado a elas. IR e IOF ficam no movimento.
+- **Ajuste**: corrige o saldo sem passar pela conta corrente (raro; o normal é registrar um retrato, UC-51).
+- Corrigir ou excluir um movimento é auditado; excluir arquiva também a transferência ligada.
 
 ### UC-51 Registrar saldo de investimento
 
-- **Automático**: a cada sincronização, o saldo da caixinha (soma do `balance` dos CDBs ativos dela) vira o retrato do dia. Um por conta e dia; a sincronização seguinte do mesmo dia substitui.
-- **Manual**: data e valor do app do banco, para contas sem Open Finance (a Reserva Itaú, até a Josy conectar).
+- **Retrato manual**: data e valor que o app do banco mostra. Um por conta e dia; registrar de novo no mesmo dia substitui.
+- Sugestão de uso: um retrato no fim de cada mês, para o rendimento do mês (UC-52) ficar certo.
 - O saldo da conta de investimento em Contas e no Início é o do último retrato (G28), com a data dele.
 
 ### UC-52 Consultar rendimento
