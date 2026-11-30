@@ -26,6 +26,12 @@ export abstract class ITransactionsService {
     context: RequestContext,
   ): Promise<PaginatedResponse<Transaction>>;
 
+  /**
+   * CSV de todos os lançamentos que a lista mostraria com esses filtros (UC-62, G37), sem
+   * paginação.
+   */
+  public abstract exportCsv(query: ListTransactionsQuery, context: RequestContext): Promise<string>;
+
   /** 404 se não existe, está arquivada ou não é visível para quem pede. */
   public abstract getVisible(id: Transaction['id'], context: RequestContext): Promise<Transaction>;
 

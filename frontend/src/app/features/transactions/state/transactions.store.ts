@@ -11,6 +11,7 @@ import {
   type CategoryKind,
   type CreateTransactionBody,
   type CreateTransferBody,
+  type ListTransactionsQuery,
   type OccurrenceSuggestion,
   type PaginatedResponse,
   ReferenceMonth,
@@ -246,21 +247,28 @@ export class TransactionsStore {
       );
   }
 
+  /** CSV dos lançamentos com os filtros atuais (UC-62). */
+  public exportCsv(): Promise<Blob> {
+    return firstValueFrom(this.api.exportCsv(this.filterQuery()));
+  }
+
+  private filterQuery(): ListTransactionsQuery {
+    const filters = this.filterState();
+    return {
+      referenceMonth: filters.referenceMonth.toIsoDate(),
+      ...(filters.accountId && { accountId: filters.accountId }),
+      ...(filters.type && { type: filters.type }),
+      ...(filters.search.trim() && { search: filters.search.trim() }),
+    };
+  }
+
   private async fetch(page: number, append: boolean): Promise<void> {
     const request = ++this.request;
-    const filters = this.filterState();
     this.loading.set(true);
     this.failure.set(null);
     try {
       const result = await firstValueFrom(
-        this.api.list({
-          referenceMonth: filters.referenceMonth.toIsoDate(),
-          ...(filters.accountId && { accountId: filters.accountId }),
-          ...(filters.type && { type: filters.type }),
-          ...(filters.search.trim() && { search: filters.search.trim() }),
-          page,
-          limit: PAGE_SIZE,
-        }),
+        this.api.list({ ...this.filterQuery(), page, limit: PAGE_SIZE }),
       );
       if (request !== this.request) return; // resposta de um filtro antigo
       this.loaded.set(append ? [...this.loaded(), ...result.items] : result.items);

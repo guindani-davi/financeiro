@@ -657,7 +657,8 @@ Ficam como estavam: G1, G3 a G7, G15 a G19, G21 a G27, G29 a G34.
 - Na lista de lançamentos, **Exportar CSV** com os filtros atuais (mês, conta, tipo, busca). Uma linha por item (o lançamento sem itens, como transferência ou ajuste, vira uma linha).
 - Colunas: data, competência, conta, tipo, descrição, categoria, subcategoria, valor do item, valor do lançamento, parcela (n/N), dividido com (pessoas e valores).
 - Formato para o Excel em português: separador `;`, vírgula decimal, UTF-8 com BOM, datas `dd/mm/aaaa`.
-- Privacidade (G37): só o que a pessoa vê na lista.
+- Privacidade (G37): só o que a pessoa vê na lista. Guia de uso: [relatórios](../../guias/relatorios.md#exportar-os-lançamentos-csv).
+- Rota `GET /api/transactions/export` (mesmos filtros da lista), que responde o arquivo direto (`lancamentos-AAAA-MM.csv`).
 
 ### UC-63 Consultar auditoria (histórico no registro)
 

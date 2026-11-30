@@ -34,6 +34,11 @@ export class ApiClient {
       .pipe(map((response) => response.data));
   }
 
+  /** Arquivo (ex.: CSV): o corpo como `Blob`, sem o envelope `{ data }`. */
+  public getBlob(path: string): Observable<Blob> {
+    return this.http.get(this.url(path), { responseType: 'blob' });
+  }
+
   /** DELETE de rotas que respondem 204 (sem corpo). */
   public delete(path: string): Observable<void> {
     return this.http.delete<void>(this.url(path));

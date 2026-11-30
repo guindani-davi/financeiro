@@ -33,15 +33,13 @@ export class TransactionsHttpApi extends ITransactionsApi {
   private readonly api = inject(ApiClient);
 
   public list(query: ListTransactionsQuery): Observable<PaginatedResponse<Transaction>> {
-    let params = new HttpParams();
-    for (const [key, value] of Object.entries(query)) {
-      if (value !== undefined && value !== null && value !== '') {
-        params = params.set(key, String(value));
-      }
-    }
     return this.api
-      .get<PaginatedResponse<Transaction>>(`/transactions?${params.toString()}`)
+      .get<PaginatedResponse<Transaction>>(`/transactions?${toParams(query).toString()}`)
       .pipe(map(TransactionsMapper.toPage));
+  }
+
+  public exportCsv(query: ListTransactionsQuery): Observable<Blob> {
+    return this.api.getBlob(`/transactions/export?${toParams(query).toString()}`);
   }
 
   public get(id: Transaction['id']): Observable<Transaction> {
@@ -174,4 +172,15 @@ export class TransactionsHttpApi extends ITransactionsApi {
 
 function toRefundDetail(detail: RefundDetail): RefundDetail {
   return { ...detail, transaction: TransactionsMapper.toTransaction(detail.transaction) };
+}
+
+/** Filtros da lista como query string (sem os vazios). */
+function toParams(query: ListTransactionsQuery): HttpParams {
+  let params = new HttpParams();
+  for (const [key, value] of Object.entries(query)) {
+    if (value !== undefined && value !== null && value !== '') {
+      params = params.set(key, String(value));
+    }
+  }
+  return params;
 }

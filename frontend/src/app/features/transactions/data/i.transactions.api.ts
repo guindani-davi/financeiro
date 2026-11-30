@@ -27,6 +27,9 @@ import type { Observable } from 'rxjs';
 export abstract class ITransactionsApi {
   public abstract list(query: ListTransactionsQuery): Observable<PaginatedResponse<Transaction>>;
 
+  /** CSV de todos os lançamentos com esses filtros (UC-62), sem paginação. */
+  public abstract exportCsv(query: ListTransactionsQuery): Observable<Blob>;
+
   public abstract get(id: Transaction['id']): Observable<Transaction>;
 
   public abstract create(body: CreateTransactionBody): Observable<Transaction>;

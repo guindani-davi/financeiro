@@ -146,6 +146,14 @@ export class FakeTransactionsApi extends ITransactionsApi {
     return of({ items, total: items.length, page: 1, limit: 50, totalPages: 1 });
   }
 
+  /** Filtros pedidos no CSV. */
+  public exported: ListTransactionsQuery[] = [];
+
+  public exportCsv(query: ListTransactionsQuery): Observable<Blob> {
+    this.exported.push(query);
+    return of(new Blob(['Data;Competência'], { type: 'text/csv' }));
+  }
+
   public get(id: string): Observable<Transaction> {
     return of(this.stored.get(id)!);
   }
