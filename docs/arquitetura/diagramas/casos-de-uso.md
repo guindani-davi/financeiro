@@ -551,8 +551,8 @@ Ficam como estavam: G1, G3 a G7, G15 a G19, G21 a G27, G29 a G34.
 
 | # | Regra |
 |---|---|
-| G28 | **Saldo de investimento é o retrato.** O saldo de uma conta de investimento é o último **retrato de saldo**, registrado à mão a partir do app do banco, nunca uma estimativa (P6) |
-| G29 | **Rendimento do período** = saldo final − saldo inicial − aportes + resgates brutos. Bate com o banco porque só usa valores informados a partir dele |
+| G28 | **Saldo de investimento é o retrato.** O saldo de uma conta de investimento é o último **retrato de saldo**, registrado à mão a partir do app do banco, mais os movimentos lançados depois dele (aporte soma o bruto, resgate tira o bruto, ajuste soma com o sinal); sem retrato, o saldo inicial mais os movimentos. Nunca uma estimativa (P6) |
+| G29 | **Rendimento do período** = saldo final − saldo inicial − aportes + resgates brutos (ajustes são correções, não rendimento). Bate com o banco porque só usa valores informados a partir dele |
 | G30 | **Aporte e resgate não são receita nem despesa.** IR e IOF do resgate aparecem nos investimentos (pagos no período), não no orçamento |
 | G31 | **Reserva = soma das partes das contas vinculadas**, cada uma integral, por valor ou por percentual, com **vigência**. Mudar um vínculo encerra o atual e abre outro; o histórico não muda |
 | G32 | **Sobra da mesada destinada** (UC-37) é um aporte real ligado a uma reserva; o valor sai do acumulado da mesada de quem destinou |
@@ -562,21 +562,23 @@ Ficam como estavam: G1, G3 a G7, G15 a G19, G21 a G27, G29 a G34.
 
 ### UC-50 Registrar aporte ou resgate
 
-- **Só à mão** (revisto em 2026-11-30): aporte, resgate (bruto, IR, IOF, líquido, copiados do app do banco) ou ajuste, com data e valor.
-- **Aporte e resgate são transferências** (G30): o formulário lança a saída da conta corrente e a entrada na caixinha (ou o contrário, no resgate, pelo líquido) e registra o movimento ligado a elas. IR e IOF ficam no movimento.
-- **Ajuste**: corrige o saldo sem passar pela conta corrente (raro; o normal é registrar um retrato, UC-51).
-- Corrigir ou excluir um movimento é auditado; excluir arquiva também a transferência ligada.
+- **Só à mão** (revisto em 2026-11-30), na tela da caixinha (Patrimônio › Investimentos › caixinha › **Aporte ou resgate**): aporte, resgate (bruto, IR, IOF, copiados do app do banco; o líquido é calculado) ou ajuste, com data e valor.
+- **Aporte e resgate são transferências com uma conta corrente** (G30): o app lança a saída da conta corrente e a entrada na caixinha (ou o contrário, no resgate, pelo **líquido**) e o movimento ligado a elas. IR e IOF ficam no movimento. As pontas aparecem em Lançamentos como "Aplicação" e "Resgate", só para leitura.
+- A caixinha **não** aceita transferência comum nem despesa/receita: aporte e resgate passam sempre por esta tela (assim o saldo e o rendimento ficam certos).
+- **Ajuste**: aumenta ou diminui o saldo sem passar pela conta corrente (raro; o normal é registrar um retrato, UC-51).
+- **Corrigir = excluir e lançar de novo.** Excluir arquiva o movimento e as pontas (auditado).
 
 ### UC-51 Registrar saldo de investimento
 
-- **Retrato manual**: data e valor que o app do banco mostra. Um por conta e dia; registrar de novo no mesmo dia substitui.
+- **Retrato manual** (**Registrar saldo**): data e valor que o app do banco mostra, no fim do dia. Um por conta e dia; registrar de novo no mesmo dia substitui. Não pode ser de um dia futuro nem anterior ao saldo inicial da conta.
 - Sugestão de uso: um retrato no fim de cada mês, para o rendimento do mês (UC-52) ficar certo.
-- O saldo da conta de investimento em Contas e no Início é o do último retrato (G28), com a data dele.
+- O saldo da conta de investimento em Contas, em Investimentos e no Início segue G28: o último retrato (com a data dele) mais os movimentos depois dele.
 
 ### UC-52 Consultar rendimento
 
-- Tela **Investimentos** (menu Patrimônio): por conta e no total, saldo atual (com a data), evolução mês a mês, aportes × resgates, **rendimento por mês** (G29) e IR/IOF pagos.
-- O mês sem retrato no fim usa o último retrato dentro do mês; sem nenhum, o rendimento do mês fica "sem dados" em vez de inventado.
+- Tela **Investimentos** (menu **Patrimônio**): o total investido e cada caixinha (saldo e data do último retrato); o **mês a mês** dos últimos 12 meses somando as caixinhas (saldo no fim, aportes, resgates, IR + IOF e **rendimento**, G29).
+- Tela da **caixinha**: o mesmo mês a mês só dela, os movimentos e os retratos.
+- O rendimento de um mês só aparece quando há retrato **dentro** dele; sem retrato, "sem dados", e o que rendeu entra no próximo mês que tiver retrato. No total, soma só as caixinhas com retrato no mês.
 
 ### UC-53 Gerenciar reservas
 

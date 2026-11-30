@@ -6,6 +6,11 @@
       >Faturas e parcelas</a
     >
   }
+  @if (account()?.type === 'investment') {
+    <a class="btn-secondary" [routerLink]="['/wealth/investments', account()!.id]"
+      >Saldo e movimentos</a
+    >
+  }
 </div>
 
 @if (isEdit() && !account()) {

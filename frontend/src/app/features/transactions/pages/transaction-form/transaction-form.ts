@@ -122,6 +122,12 @@ export class TransactionForm {
     if (original.type === TransactionType.TRANSFER) {
       return 'Esta é uma ponta de transferência: edite pela tela da transferência.';
     }
+    if (
+      original.type === TransactionType.INVESTMENT_DEPOSIT ||
+      original.type === TransactionType.INVESTMENT_WITHDRAWAL
+    ) {
+      return 'Este é um aporte ou resgate: corrija ou exclua em Patrimônio › Investimentos.';
+    }
     const owner = this.store.account(original.accountId)?.ownerId;
     if (owner && owner !== this.session.currentUser()?.id) {
       return 'Só o dono da conta pode editar ou excluir este lançamento.';
@@ -138,7 +144,9 @@ export class TransactionForm {
       .filter(
         (account) =>
           account.id === currentId ||
-          (account.isActive() && (account.ownerId === null || account.ownerId === me)),
+          (account.isActive() &&
+            account.type !== AccountType.INVESTMENT &&
+            (account.ownerId === null || account.ownerId === me)),
       );
   });
 
