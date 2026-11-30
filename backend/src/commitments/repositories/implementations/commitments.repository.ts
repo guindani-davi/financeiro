@@ -266,7 +266,6 @@ export class CommitmentsRepository extends ICommitmentsRepository {
       .from('transactions')
       .select('id, transaction_date, commitment_occurrences(id)')
       .is('archived_at', null)
-      .neq('bank_status', 'canceled')
       .eq('type', direction === 'out' ? 'expense' : 'income')
       .gte('transaction_date', fromDate)
       .lte('transaction_date', toDate)

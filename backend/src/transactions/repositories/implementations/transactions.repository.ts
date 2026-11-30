@@ -123,7 +123,6 @@ export class TransactionsRepository extends ITransactionsRepository {
       .eq('installment_count', self.installment_count)
       .eq('amount_cents', self.amount_cents)
       .neq('id', id)
-      .neq('bank_status', 'canceled')
       .is('archived_at', null);
     if (error) throw toDomainException(error, LABELS);
     return data.map((row) => row.id);

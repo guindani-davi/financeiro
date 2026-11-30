@@ -6,17 +6,14 @@ export type Database = {
       accounts: {
         Row: {
           archived_at: string | null;
-          connection_id: string | null;
           created_at: string;
           created_by: string;
-          external_id: string | null;
           id: string;
           institution_id: string;
           nickname: string;
           opening_balance_cents: number;
           opening_balance_date: string;
           owner_id: string | null;
-          source: Database['public']['Enums']['account_source'];
           type: Database['public']['Enums']['account_type'];
           updated_at: string;
           updated_by: string;
@@ -24,46 +21,33 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           archived_at?: string | null;
-          connection_id?: string | null;
           created_at: string;
           created_by: string;
-          external_id?: string | null;
           id: string;
           institution_id: string;
           nickname: string;
           opening_balance_cents?: number;
           opening_balance_date: string;
           owner_id?: string | null;
-          source?: Database['public']['Enums']['account_source'];
           type: Database['public']['Enums']['account_type'];
           updated_at: string;
           updated_by: string;
         };
         Update: {
           archived_at?: string | null;
-          connection_id?: string | null;
           created_at?: string;
           created_by?: string;
-          external_id?: string | null;
           id?: string;
           institution_id?: string;
           nickname?: string;
           opening_balance_cents?: number;
           opening_balance_date?: string;
           owner_id?: string | null;
-          source?: Database['public']['Enums']['account_source'];
           type?: Database['public']['Enums']['account_type'];
           updated_at?: string;
           updated_by?: string;
         };
         Relationships: [
-          {
-            foreignKeyName: 'accounts_connection_id_fkey';
-            columns: ['connection_id'];
-            isOneToOne: false;
-            referencedRelation: 'open_finance_connections';
-            referencedColumns: ['id'];
-          },
           {
             foreignKeyName: 'accounts_created_by_fkey';
             columns: ['created_by'];
@@ -863,56 +847,6 @@ export type Database = {
           },
         ];
       };
-      match_dismissals: {
-        Row: {
-          created_at: string;
-          first_id: string;
-          id: string;
-          kind: string;
-          second_id: string;
-          user_id: string;
-        };
-        ComputedFields: never;
-        Insert: {
-          created_at: string;
-          first_id: string;
-          id: string;
-          kind: string;
-          second_id: string;
-          user_id: string;
-        };
-        Update: {
-          created_at?: string;
-          first_id?: string;
-          id?: string;
-          kind?: string;
-          second_id?: string;
-          user_id?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: 'match_dismissals_first_id_fkey';
-            columns: ['first_id'];
-            isOneToOne: false;
-            referencedRelation: 'transactions';
-            referencedColumns: ['id'];
-          },
-          {
-            foreignKeyName: 'match_dismissals_second_id_fkey';
-            columns: ['second_id'];
-            isOneToOne: false;
-            referencedRelation: 'transactions';
-            referencedColumns: ['id'];
-          },
-          {
-            foreignKeyName: 'match_dismissals_user_id_fkey';
-            columns: ['user_id'];
-            isOneToOne: false;
-            referencedRelation: 'users';
-            referencedColumns: ['id'];
-          },
-        ];
-      };
       notification_preferences: {
         Row: {
           created_at: string;
@@ -1093,90 +1027,6 @@ export type Database = {
           },
         ];
       };
-      open_finance_connections: {
-        Row: {
-          archived_at: string | null;
-          consent_expires_at: string | null;
-          created_at: string;
-          created_by: string;
-          external_item_id: string;
-          id: string;
-          institution_id: string;
-          last_error: string | null;
-          last_synced_at: string | null;
-          provider: string;
-          status: Database['public']['Enums']['connection_status'];
-          updated_at: string;
-          updated_by: string;
-          user_id: string;
-          webhook_token: string;
-        };
-        ComputedFields: never;
-        Insert: {
-          archived_at?: string | null;
-          consent_expires_at?: string | null;
-          created_at: string;
-          created_by: string;
-          external_item_id: string;
-          id: string;
-          institution_id: string;
-          last_error?: string | null;
-          last_synced_at?: string | null;
-          provider: string;
-          status?: Database['public']['Enums']['connection_status'];
-          updated_at: string;
-          updated_by: string;
-          user_id: string;
-          webhook_token: string;
-        };
-        Update: {
-          archived_at?: string | null;
-          consent_expires_at?: string | null;
-          created_at?: string;
-          created_by?: string;
-          external_item_id?: string;
-          id?: string;
-          institution_id?: string;
-          last_error?: string | null;
-          last_synced_at?: string | null;
-          provider?: string;
-          status?: Database['public']['Enums']['connection_status'];
-          updated_at?: string;
-          updated_by?: string;
-          user_id?: string;
-          webhook_token?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: 'open_finance_connections_created_by_fkey';
-            columns: ['created_by'];
-            isOneToOne: false;
-            referencedRelation: 'users';
-            referencedColumns: ['id'];
-          },
-          {
-            foreignKeyName: 'open_finance_connections_institution_id_fkey';
-            columns: ['institution_id'];
-            isOneToOne: false;
-            referencedRelation: 'institutions';
-            referencedColumns: ['id'];
-          },
-          {
-            foreignKeyName: 'open_finance_connections_updated_by_fkey';
-            columns: ['updated_by'];
-            isOneToOne: false;
-            referencedRelation: 'users';
-            referencedColumns: ['id'];
-          },
-          {
-            foreignKeyName: 'open_finance_connections_user_id_fkey';
-            columns: ['user_id'];
-            isOneToOne: false;
-            referencedRelation: 'users';
-            referencedColumns: ['id'];
-          },
-        ];
-      };
       password_reset_tokens: {
         Row: {
           created_at: string;
@@ -1291,68 +1141,6 @@ export type Database = {
           },
         ];
       };
-      provider_credentials: {
-        Row: {
-          archived_at: string | null;
-          client_id: string;
-          created_at: string;
-          created_by: string;
-          encrypted_client_secret: string;
-          id: string;
-          provider: string;
-          updated_at: string;
-          updated_by: string;
-          user_id: string;
-        };
-        ComputedFields: never;
-        Insert: {
-          archived_at?: string | null;
-          client_id: string;
-          created_at: string;
-          created_by: string;
-          encrypted_client_secret: string;
-          id: string;
-          provider: string;
-          updated_at: string;
-          updated_by: string;
-          user_id: string;
-        };
-        Update: {
-          archived_at?: string | null;
-          client_id?: string;
-          created_at?: string;
-          created_by?: string;
-          encrypted_client_secret?: string;
-          id?: string;
-          provider?: string;
-          updated_at?: string;
-          updated_by?: string;
-          user_id?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: 'provider_credentials_created_by_fkey';
-            columns: ['created_by'];
-            isOneToOne: false;
-            referencedRelation: 'users';
-            referencedColumns: ['id'];
-          },
-          {
-            foreignKeyName: 'provider_credentials_updated_by_fkey';
-            columns: ['updated_by'];
-            isOneToOne: false;
-            referencedRelation: 'users';
-            referencedColumns: ['id'];
-          },
-          {
-            foreignKeyName: 'provider_credentials_user_id_fkey';
-            columns: ['user_id'];
-            isOneToOne: false;
-            referencedRelation: 'users';
-            referencedColumns: ['id'];
-          },
-        ];
-      };
       refresh_tokens: {
         Row: {
           created_at: string;
@@ -1405,72 +1193,6 @@ export type Database = {
           },
           {
             foreignKeyName: 'refresh_tokens_user_id_fkey';
-            columns: ['user_id'];
-            isOneToOne: false;
-            referencedRelation: 'users';
-            referencedColumns: ['id'];
-          },
-        ];
-      };
-      refund_dismissals: {
-        Row: {
-          created_at: string;
-          created_by: string;
-          dismissed_at: string;
-          id: string;
-          refund_transaction_id: string;
-          target_key: string;
-          updated_at: string;
-          updated_by: string;
-          user_id: string;
-        };
-        ComputedFields: never;
-        Insert: {
-          created_at: string;
-          created_by: string;
-          dismissed_at: string;
-          id: string;
-          refund_transaction_id: string;
-          target_key: string;
-          updated_at: string;
-          updated_by: string;
-          user_id: string;
-        };
-        Update: {
-          created_at?: string;
-          created_by?: string;
-          dismissed_at?: string;
-          id?: string;
-          refund_transaction_id?: string;
-          target_key?: string;
-          updated_at?: string;
-          updated_by?: string;
-          user_id?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: 'refund_dismissals_created_by_fkey';
-            columns: ['created_by'];
-            isOneToOne: false;
-            referencedRelation: 'users';
-            referencedColumns: ['id'];
-          },
-          {
-            foreignKeyName: 'refund_dismissals_refund_transaction_id_fkey';
-            columns: ['refund_transaction_id'];
-            isOneToOne: false;
-            referencedRelation: 'transactions';
-            referencedColumns: ['id'];
-          },
-          {
-            foreignKeyName: 'refund_dismissals_updated_by_fkey';
-            columns: ['updated_by'];
-            isOneToOne: false;
-            referencedRelation: 'users';
-            referencedColumns: ['id'];
-          },
-          {
-            foreignKeyName: 'refund_dismissals_user_id_fkey';
             columns: ['user_id'];
             isOneToOne: false;
             referencedRelation: 'users';
@@ -1646,122 +1368,6 @@ export type Database = {
           },
         ];
       };
-      rules: {
-        Row: {
-          account_id: string | null;
-          action_commitment_id: string | null;
-          action_subcategory_id: string | null;
-          action_type: Database['public']['Enums']['transaction_type'] | null;
-          archived_at: string | null;
-          counterparty_document: string | null;
-          created_at: string;
-          created_by: string;
-          description_contains: string | null;
-          direction: Database['public']['Enums']['rule_direction'] | null;
-          id: string;
-          is_active: boolean;
-          mark_reviewed: boolean;
-          max_amount_cents: number | null;
-          min_amount_cents: number | null;
-          name: string;
-          owner_id: string;
-          priority: number;
-          provider_category: string | null;
-          updated_at: string;
-          updated_by: string;
-        };
-        ComputedFields: never;
-        Insert: {
-          account_id?: string | null;
-          action_commitment_id?: string | null;
-          action_subcategory_id?: string | null;
-          action_type?: Database['public']['Enums']['transaction_type'] | null;
-          archived_at?: string | null;
-          counterparty_document?: string | null;
-          created_at: string;
-          created_by: string;
-          description_contains?: string | null;
-          direction?: Database['public']['Enums']['rule_direction'] | null;
-          id: string;
-          is_active?: boolean;
-          mark_reviewed?: boolean;
-          max_amount_cents?: number | null;
-          min_amount_cents?: number | null;
-          name: string;
-          owner_id: string;
-          priority?: number;
-          provider_category?: string | null;
-          updated_at: string;
-          updated_by: string;
-        };
-        Update: {
-          account_id?: string | null;
-          action_commitment_id?: string | null;
-          action_subcategory_id?: string | null;
-          action_type?: Database['public']['Enums']['transaction_type'] | null;
-          archived_at?: string | null;
-          counterparty_document?: string | null;
-          created_at?: string;
-          created_by?: string;
-          description_contains?: string | null;
-          direction?: Database['public']['Enums']['rule_direction'] | null;
-          id?: string;
-          is_active?: boolean;
-          mark_reviewed?: boolean;
-          max_amount_cents?: number | null;
-          min_amount_cents?: number | null;
-          name?: string;
-          owner_id?: string;
-          priority?: number;
-          provider_category?: string | null;
-          updated_at?: string;
-          updated_by?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: 'rules_account_id_fkey';
-            columns: ['account_id'];
-            isOneToOne: false;
-            referencedRelation: 'accounts';
-            referencedColumns: ['id'];
-          },
-          {
-            foreignKeyName: 'rules_action_commitment_id_fkey';
-            columns: ['action_commitment_id'];
-            isOneToOne: false;
-            referencedRelation: 'commitments';
-            referencedColumns: ['id'];
-          },
-          {
-            foreignKeyName: 'rules_action_subcategory_id_fkey';
-            columns: ['action_subcategory_id'];
-            isOneToOne: false;
-            referencedRelation: 'subcategories';
-            referencedColumns: ['id'];
-          },
-          {
-            foreignKeyName: 'rules_created_by_fkey';
-            columns: ['created_by'];
-            isOneToOne: false;
-            referencedRelation: 'users';
-            referencedColumns: ['id'];
-          },
-          {
-            foreignKeyName: 'rules_owner_id_fkey';
-            columns: ['owner_id'];
-            isOneToOne: false;
-            referencedRelation: 'users';
-            referencedColumns: ['id'];
-          },
-          {
-            foreignKeyName: 'rules_updated_by_fkey';
-            columns: ['updated_by'];
-            isOneToOne: false;
-            referencedRelation: 'users';
-            referencedColumns: ['id'];
-          },
-        ];
-      };
       split_shares: {
         Row: {
           created_at: string;
@@ -1890,45 +1496,6 @@ export type Database = {
           },
         ];
       };
-      sync_runs: {
-        Row: {
-          connection_id: string;
-          counts: NonNullable<Json>;
-          error: string | null;
-          finished_at: string | null;
-          id: string;
-          started_at: string;
-          status: Database['public']['Enums']['sync_status'];
-        };
-        ComputedFields: never;
-        Insert: {
-          connection_id: string;
-          counts?: NonNullable<Json>;
-          error?: string | null;
-          finished_at?: string | null;
-          id: string;
-          started_at: string;
-          status?: Database['public']['Enums']['sync_status'];
-        };
-        Update: {
-          connection_id?: string;
-          counts?: NonNullable<Json>;
-          error?: string | null;
-          finished_at?: string | null;
-          id?: string;
-          started_at?: string;
-          status?: Database['public']['Enums']['sync_status'];
-        };
-        Relationships: [
-          {
-            foreignKeyName: 'sync_runs_connection_id_fkey';
-            columns: ['connection_id'];
-            isOneToOne: false;
-            referencedRelation: 'open_finance_connections';
-            referencedColumns: ['id'];
-          },
-        ];
-      };
       transaction_items: {
         Row: {
           amount_cents: number;
@@ -2000,24 +1567,16 @@ export type Database = {
           account_id: string;
           amount_cents: number;
           archived_at: string | null;
-          bank_status: Database['public']['Enums']['bank_status'];
           card_bill_id: string | null;
-          counterparty: Json | null;
           created_at: string;
           created_by: string;
           description: string;
-          external_id: string | null;
           id: string;
           installment_count: number | null;
           installment_number: number | null;
-          operation_type: string | null;
           original_description: string;
-          provider_category: string | null;
-          provider_category_id: string | null;
           purchase_date: string | null;
           reference_month: string;
-          review_status: Database['public']['Enums']['review_status'];
-          source: Database['public']['Enums']['transaction_source'];
           transaction_date: string;
           transfer_id: string | null;
           type: Database['public']['Enums']['transaction_type'];
@@ -2029,24 +1588,16 @@ export type Database = {
           account_id: string;
           amount_cents: number;
           archived_at?: string | null;
-          bank_status?: Database['public']['Enums']['bank_status'];
           card_bill_id?: string | null;
-          counterparty?: Json | null;
           created_at: string;
           created_by: string;
           description: string;
-          external_id?: string | null;
           id: string;
           installment_count?: number | null;
           installment_number?: number | null;
-          operation_type?: string | null;
           original_description: string;
-          provider_category?: string | null;
-          provider_category_id?: string | null;
           purchase_date?: string | null;
           reference_month: string;
-          review_status?: Database['public']['Enums']['review_status'];
-          source?: Database['public']['Enums']['transaction_source'];
           transaction_date: string;
           transfer_id?: string | null;
           type: Database['public']['Enums']['transaction_type'];
@@ -2057,24 +1608,16 @@ export type Database = {
           account_id?: string;
           amount_cents?: number;
           archived_at?: string | null;
-          bank_status?: Database['public']['Enums']['bank_status'];
           card_bill_id?: string | null;
-          counterparty?: Json | null;
           created_at?: string;
           created_by?: string;
           description?: string;
-          external_id?: string | null;
           id?: string;
           installment_count?: number | null;
           installment_number?: number | null;
-          operation_type?: string | null;
           original_description?: string;
-          provider_category?: string | null;
-          provider_category_id?: string | null;
           purchase_date?: string | null;
           reference_month?: string;
-          review_status?: Database['public']['Enums']['review_status'];
-          source?: Database['public']['Enums']['transaction_source'];
           transaction_date?: string;
           transfer_id?: string | null;
           type?: Database['public']['Enums']['transaction_type'];
@@ -2169,29 +1712,6 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
-      accept_match: {
-        Args: {
-          p_audit: Json;
-          p_first_id: string;
-          p_first_updated_at: string;
-          p_kind: string;
-          p_link_id: string;
-          p_second_id: string;
-          p_second_updated_at: string;
-        };
-        Returns: boolean;
-      };
-      classify_imported_transaction: {
-        Args: {
-          p_audit: Json;
-          p_expected_updated_at: string;
-          p_id: string;
-          p_items: Json;
-          p_review_status: Database['public']['Enums']['review_status'];
-          p_type: Database['public']['Enums']['transaction_type'];
-        };
-        Returns: boolean;
-      };
       complete_password_reset: {
         Args: { p_hashed_password: string; p_now: string; p_token_id: string; p_user_id: string };
         Returns: undefined;
@@ -2204,14 +1724,6 @@ export type Database = {
       ensure_commitment_occurrences: {
         Args: { p_audit: Json; p_from_month: string; p_to_month: string };
         Returns: number;
-      };
-      find_match_suggestions: {
-        Args: { p_viewer_id: string };
-        Returns: {
-          first_id: string;
-          kind: string;
-          second_id: string;
-        }[];
       };
       find_occurrence_suggestions: {
         Args: { p_viewer_id: string };
@@ -2231,16 +1743,6 @@ export type Database = {
           transaction_date: string;
           transaction_id: string;
           transaction_item_id: string;
-        }[];
-      };
-      find_refund_suggestions: {
-        Args: { p_viewer_id: string };
-        Returns: {
-          kind: string;
-          person_id: string;
-          purchase_id: string;
-          refund_id: string;
-          target_key: string;
         }[];
       };
       get_account_balances: {
@@ -2302,22 +1804,9 @@ export type Database = {
           written_off_amount_cents: number;
         }[];
       };
-      get_unclassified_totals: {
-        Args: { p_reference_month: string };
-        Returns: {
-          kind: Database['public']['Enums']['category_kind'];
-          owner_id: string;
-          total_cents: number;
-          transaction_count: number;
-        }[];
-      };
       list_transactions: {
         Args: { p_filters: Json; p_limit: number; p_page: number; p_viewer_id: string };
         Returns: Json;
-      };
-      move_opening_balance: {
-        Args: { p_account_id: string; p_audit: Json; p_new_date: string; p_old_date: string };
-        Returns: number;
       };
       reclassify_subcategory_items: {
         Args: {
@@ -2341,25 +1830,14 @@ export type Database = {
         Args: { p_expected_updated_at: string; p_incoming: Json; p_outgoing: Json };
         Returns: boolean;
       };
-      upsert_card_bills: {
-        Args: { p_account_id: string; p_audit: Json; p_rows: Json };
-        Returns: number;
-      };
-      upsert_open_finance_transactions: {
-        Args: { p_account_id: string; p_audit: Json; p_rows: Json; p_window_start: string };
-        Returns: Json;
-      };
     };
     Enums: {
-      account_source: 'manual' | 'open_finance';
       account_type: 'checking' | 'credit_card' | 'investment' | 'benefit' | 'financing';
       allowance_kind: 'basic' | 'extra';
-      bank_status: 'posted' | 'pending' | 'canceled';
       budget_mode: 'normal' | 'emergency';
       category_kind: 'expense' | 'income';
       commitment_amount_type: 'fixed' | 'estimated' | 'monthly_input';
       commitment_recurrence: 'monthly';
-      connection_status: 'active' | 'error' | 'expired';
       notification_type:
         | 'commitment_due_soon'
         | 'commitment_overdue'
@@ -2369,10 +1847,7 @@ export type Database = {
       occurrence_status: 'expected' | 'settled' | 'skipped';
       payment_method: 'boleto' | 'pix' | 'card' | 'auto_debit' | 'other';
       refund_link_kind: 'share' | 'item' | 'credit' | 'income';
-      review_status: 'reviewed' | 'pending';
       rule_direction: 'in' | 'out';
-      sync_status: 'running' | 'success' | 'error';
-      transaction_source: 'manual' | 'open_finance';
       transaction_type:
         | 'expense'
         | 'income'
@@ -2493,15 +1968,12 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      account_source: ['manual', 'open_finance'],
       account_type: ['checking', 'credit_card', 'investment', 'benefit', 'financing'],
       allowance_kind: ['basic', 'extra'],
-      bank_status: ['posted', 'pending', 'canceled'],
       budget_mode: ['normal', 'emergency'],
       category_kind: ['expense', 'income'],
       commitment_amount_type: ['fixed', 'estimated', 'monthly_input'],
       commitment_recurrence: ['monthly'],
-      connection_status: ['active', 'error', 'expired'],
       notification_type: [
         'commitment_due_soon',
         'commitment_overdue',
@@ -2512,10 +1984,7 @@ export const Constants = {
       occurrence_status: ['expected', 'settled', 'skipped'],
       payment_method: ['boleto', 'pix', 'card', 'auto_debit', 'other'],
       refund_link_kind: ['share', 'item', 'credit', 'income'],
-      review_status: ['reviewed', 'pending'],
       rule_direction: ['in', 'out'],
-      sync_status: ['running', 'success', 'error'],
-      transaction_source: ['manual', 'open_finance'],
       transaction_type: [
         'expense',
         'income',

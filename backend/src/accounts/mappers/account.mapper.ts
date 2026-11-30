@@ -1,4 +1,4 @@
-import { Account, AccountSource, AccountType } from '@financeiro/shared';
+import { Account, AccountType } from '@financeiro/shared';
 import { Injectable } from '@nestjs/common';
 import type { AuditStamp } from '../../common/models/audit-stamp.js';
 import type { Tables, TablesInsert, TablesUpdate } from '../../database/types.js';
@@ -38,8 +38,6 @@ export class AccountMapper {
       balanceCents,
       row.archived_at,
       row.updated_at,
-      row.source as AccountSource,
-      row.connection_id,
     );
   }
 

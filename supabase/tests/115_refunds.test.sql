@@ -1,7 +1,7 @@
--- Reembolsos: vínculos a partes, itens, crédito e receita; despesa líquida; sugestões.
+-- Reembolsos: vínculos a partes, itens, crédito e receita; despesa líquida.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(13);
+select plan(11);
 
 insert into public.users (id, name, email, hashed_password, created_at, updated_at) values
   ('019a0000-0000-7000-8000-000000115a01', 'Ana', 'ana-115@example.com', 'x', now(), now());
@@ -47,17 +47,15 @@ begin
 end;
 $f$;
 
--- Entrada sem itens (reembolso ou receita a revisar), importada, com a contraparte dada.
-create function pg_temp.inflow(p_id uuid, p_account uuid, p_date date, p_type text, p_amount bigint,
-                               p_document text)
+-- Entrada sem itens (reembolso ou ajuste), lançada à mão.
+create function pg_temp.inflow(p_id uuid, p_account uuid, p_date date, p_type text, p_amount bigint)
 returns void language plpgsql as $f$
 begin
   insert into public.transactions
     (id, account_id, transaction_date, reference_month, amount_cents, type, original_description,
-     description, source, external_id, review_status, counterparty, created_at, created_by, updated_at, updated_by)
+     description, created_at, created_by, updated_at, updated_by)
   values (p_id, p_account, p_date, date_trunc('month', p_date)::date, p_amount,
-          p_type::public.transaction_type, 'Entrada', 'Entrada', 'open_finance', p_id::text, 'pending',
-          case when p_document is not null then jsonb_build_object('document', p_document) end,
+          p_type::public.transaction_type, 'Entrada', 'Entrada',
           now(), '019a0000-0000-7000-8000-000000115a01', now(), '019a0000-0000-7000-8000-000000115a01');
 end;
 $f$;
@@ -82,7 +80,7 @@ end;
 $f$;
 
 grant execute on function pg_temp.expense(uuid, uuid, uuid, date, text, bigint, jsonb) to service_role;
-grant execute on function pg_temp.inflow(uuid, uuid, date, text, bigint, text) to service_role;
+grant execute on function pg_temp.inflow(uuid, uuid, date, text, bigint) to service_role;
 grant execute on function pg_temp.link(uuid, jsonb) to service_role;
 
 set local role service_role;
@@ -94,20 +92,12 @@ select pg_temp.expense('019a0000-0000-7000-8000-000000115e01', '019a0000-0000-70
 select pg_temp.expense('019a0000-0000-7000-8000-000000115e02', '019a0000-0000-7000-8000-000000115f02',
   '019a0000-0000-7000-8000-000000115d02', '2031-03-12', 'Mercado', 20000, '[]');
 
--- Pix do pai de 500 (abr/2031), estorno do cartão de 200 (abr/2031).
+-- Pix do pai de 500 (abr/2031, lançado primeiro como ajuste), estorno do cartão de 200 (abr/2031).
 select pg_temp.inflow('019a0000-0000-7000-8000-000000115e03', '019a0000-0000-7000-8000-000000115d01',
-  '2031-04-02', 'income', 50000, '111.222.333-44');
+  '2031-04-02', 'adjustment', 50000);
 select pg_temp.inflow('019a0000-0000-7000-8000-000000115e04', '019a0000-0000-7000-8000-000000115d02',
-  '2031-04-05', 'refund', 20000, null);
+  '2031-04-05', 'refund', 20000);
 
-select results_eq(
-  $$ select kind, target_key from public.find_refund_suggestions('019a0000-0000-7000-8000-000000115a01')
-      where refund_id in ('019a0000-0000-7000-8000-000000115e03', '019a0000-0000-7000-8000-000000115e04')
-      order by kind $$,
-  $$ values ('person', 'person:019a0000-0000-7000-8000-000000115b01'),
-            ('purchase', 'purchase:019a0000-0000-7000-8000-000000115e02') $$,
-  'sugestões: o Pix de quem tem o documento e o estorno da compra do mesmo cartão'
-);
 
 select throws_ok(
   $$ select pg_temp.link('019a0000-0000-7000-8000-000000115e03',
@@ -166,11 +156,6 @@ select is(
   'a parte quitada sai das partes em aberto'
 );
 
-select ok(
-  not exists (select 1 from public.find_refund_suggestions('019a0000-0000-7000-8000-000000115a01')
-               where refund_id = '019a0000-0000-7000-8000-000000115e03'),
-  'reembolso todo distribuído não é mais sugerido'
-);
 
 select throws_ok(
   $$ select pg_temp.link('019a0000-0000-7000-8000-000000115e04',

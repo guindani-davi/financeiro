@@ -96,23 +96,20 @@ export class ReceivablesRepository extends IReceivablesRepository {
   }
 
   public async refunds(personId: string): Promise<PersonRefundEntry[]> {
-    const refund =
-      'transactions!inner(id, description, transaction_date, archived_at, bank_status)';
+    const refund = 'transactions!inner(id, description, transaction_date, archived_at)';
     const [shares, credits] = await Promise.all([
       this.database.client
         .from('refund_links')
         .select(`amount_cents, ${refund}, split_shares!inner(person_id, ${ITEM})`)
         .eq('kind', 'share')
         .eq('split_shares.person_id', personId)
-        .is('transactions.archived_at', null)
-        .neq('transactions.bank_status', 'canceled'),
+        .is('transactions.archived_at', null),
       this.database.client
         .from('refund_links')
         .select(`amount_cents, ${refund}`)
         .eq('kind', 'credit')
         .eq('person_id', personId)
-        .is('transactions.archived_at', null)
-        .neq('transactions.bank_status', 'canceled'),
+        .is('transactions.archived_at', null),
     ]);
     if (shares.error) throw toDomainException(shares.error, LABELS);
     if (credits.error) throw toDomainException(credits.error, LABELS);

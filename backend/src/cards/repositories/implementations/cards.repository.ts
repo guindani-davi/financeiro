@@ -45,7 +45,6 @@ export class CardsRepository extends ICardsRepository {
       )
       .eq('account_id', accountId)
       .not('installment_count', 'is', null)
-      .neq('bank_status', 'canceled')
       .is('archived_at', null);
     if (error) throw toDomainException(error, LABELS);
     return data.map((row) => ({

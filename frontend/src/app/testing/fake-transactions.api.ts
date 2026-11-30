@@ -11,7 +11,6 @@ import {
   type SettleOccurrenceBody,
   AccountType,
   Attachment,
-  BankStatus,
   type AttachmentDownload,
   Category,
   CategoryKind,
@@ -19,12 +18,10 @@ import {
   type CreateTransferBody,
   type ListTransactionsQuery,
   type PaginatedResponse,
-  ReviewStatus,
   SafeUser,
   Subcategory,
   Transaction,
   TransactionItem,
-  TransactionSource,
   TransactionType,
   Transfer,
   type UpdateTransactionBody,
@@ -98,8 +95,12 @@ export const SALARY = new Category('cat-salary', CategoryKind.INCOME, 'Salário'
   sub('sub-salary', 'cat-salary', 'Salário Davi'),
 ]);
 
-/** Transação importada do banco, ainda não revisada, na conta de ME. */
-export function imported(id: string, type: TransactionType, amountCents: number): Transaction {
+/** Transação já lançada, sem itens, na conta de ME. */
+export function sampleTransaction(
+  id: string,
+  type: TransactionType,
+  amountCents: number,
+): Transaction {
   return new Transaction(
     id,
     MY_ACCOUNT.id,
@@ -112,9 +113,6 @@ export function imported(id: string, type: TransactionType, amountCents: number)
     null,
     [],
     `v-${id}`,
-    TransactionSource.OPEN_FINANCE,
-    BankStatus.POSTED,
-    ReviewStatus.PENDING,
   );
 }
 
