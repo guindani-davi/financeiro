@@ -54,12 +54,6 @@ export {
 } from './transactions/enums/transaction-type.enum.js';
 export type { ManualTransactionType } from './transactions/enums/transaction-type.enum.js';
 export { Transaction, TransactionItem } from './transactions/models/transaction.model.js';
-export type { Counterparty } from './transactions/models/transaction.model.js';
-export {
-  BankStatus,
-  ReviewStatus,
-  TransactionSource,
-} from './transactions/enums/transaction-status.enum.js';
 export {
   TRANSACTION_DESCRIPTION_MAX_LENGTH,
   TRANSACTION_ITEM_NOTES_MAX_LENGTH,
@@ -94,8 +88,6 @@ export type {
   MonthDashboard,
   SubcategoryTotal,
 } from './dashboard/models/month-dashboard.model.js';
-
-export { AccountSource } from './accounts/enums/account-source.enum.js';
 
 export { CardBillStatus } from './cards/models/card-summary.model.js';
 export type { CardBill, CardSummary, InstallmentPlan } from './cards/models/card-summary.model.js';

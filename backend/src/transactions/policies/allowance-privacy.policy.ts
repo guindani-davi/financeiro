@@ -1,4 +1,4 @@
-import { BankStatus, type CategoryTotal, ReviewStatus, Transaction } from '@financeiro/shared';
+import { type CategoryTotal, Transaction } from '@financeiro/shared';
 import { Injectable } from '@nestjs/common';
 import type { TransactionRecord } from '../models/transaction-record.js';
 
@@ -51,16 +51,9 @@ export function mergeBenefitRows<T extends MonthTotalRow>(
  */
 @Injectable()
 export class AllowancePrivacyPolicy {
-  /**
-   * Visível = conta do casal, conta de quem vê, sem itens ou com algum item não privado. A
-   * cancelada pelo banco some para todos; a importada não revisada, para quem não é o dono (G13).
-   */
+  /** Visível = conta do casal, conta de quem vê, sem itens ou com algum item não privado. */
   public isVisible(record: TransactionRecord, viewerId: string): boolean {
-    const { items, bankStatus, reviewStatus } = record.transaction;
-    if (bankStatus === BankStatus.CANCELED) return false;
-    if (reviewStatus === ReviewStatus.PENDING && !this.isOwnerOrShared(record, viewerId)) {
-      return false;
-    }
+    const { items } = record.transaction;
     return (
       this.isOwnerOrShared(record, viewerId) ||
       items.length === 0 ||
@@ -94,11 +87,6 @@ export class AllowancePrivacyPolicy {
       transaction.transferId,
       visibleItems,
       transaction.updatedAt,
-      transaction.source,
-      transaction.bankStatus,
-      transaction.reviewStatus,
-      transaction.providerCategory,
-      transaction.counterparty,
       transaction.installmentNumber,
       transaction.installmentCount,
     );

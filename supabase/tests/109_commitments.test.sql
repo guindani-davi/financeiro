@@ -6,19 +6,11 @@ select plan(11);
 insert into public.users (id, name, email, hashed_password, created_at, updated_at) values
   ('019a0000-0000-7000-8000-000000109a01', 'Ana', 'ana-109@example.com', 'x', now(), now());
 
-insert into public.open_finance_connections
-  (id, user_id, provider, external_item_id, institution_id, webhook_token,
-   created_at, created_by, updated_at, updated_by)
-values ('019a0000-0000-7000-8000-000000109c01', '019a0000-0000-7000-8000-000000109a01', 'pluggy',
-        'item-109', '019ab000-0000-7000-8000-000000000001', repeat('t', 43),
-        now(), '019a0000-0000-7000-8000-000000109a01', now(), '019a0000-0000-7000-8000-000000109a01');
-
 insert into public.accounts
   (id, owner_id, institution_id, type, nickname, opening_balance_date,
-   source, connection_id, external_id, created_at, created_by, updated_at, updated_by)
+   created_at, created_by, updated_at, updated_by)
 values ('019a0000-0000-7000-8000-000000109d01', '019a0000-0000-7000-8000-000000109a01',
         '019ab000-0000-7000-8000-000000000001', 'checking', 'Conta Ana 109', '2026-01-01',
-        'open_finance', '019a0000-0000-7000-8000-000000109c01', 'acc-109',
         now(), '019a0000-0000-7000-8000-000000109a01', now(), '019a0000-0000-7000-8000-000000109a01');
 
 create function pg_temp.sub(p_name text) returns uuid language sql as $f$
@@ -39,6 +31,30 @@ end;
 $f$;
 grant execute on function pg_temp.sub(text) to service_role;
 grant execute on function pg_temp.link(uuid, uuid) to service_role;
+
+-- Lançamento manual de um item.
+create function pg_temp.tx(p_id uuid, p_type text, p_sub text, p_amount bigint) returns void
+language plpgsql as $f$
+begin
+  perform public.create_transaction_with_items(
+    jsonb_build_object(
+      'id', p_id, 'account_id', '019a0000-0000-7000-8000-000000109d01',
+      'transaction_date', '2027-01-30', 'reference_month', '2027-01-01',
+      'amount_cents', case when p_type = 'expense' then -p_amount else p_amount end, 'type', p_type,
+      'original_description', 'Teste', 'description', 'Teste',
+      'created_at', now(), 'created_by', '019a0000-0000-7000-8000-000000109a01',
+      'updated_at', now(), 'updated_by', '019a0000-0000-7000-8000-000000109a01'),
+    jsonb_build_array(jsonb_build_object(
+      'id', gen_random_uuid(), 'transaction_id', p_id,
+      'subcategory_id', (select s.id from public.subcategories s where s.name = p_sub limit 1),
+      'amount_cents', p_amount,
+      'created_at', now(), 'created_by', '019a0000-0000-7000-8000-000000109a01',
+      'updated_at', now(), 'updated_by', '019a0000-0000-7000-8000-000000109a01')));
+  set constraints all immediate;
+  set constraints all deferred;
+end;
+$f$;
+grant execute on function pg_temp.tx(uuid, text, text, bigint) to service_role;
 
 set local role service_role;
 
@@ -123,17 +139,8 @@ select throws_ok(
   'nem subcategoria de outro tipo'
 );
 
-select public.upsert_open_finance_transactions(
-  '019a0000-0000-7000-8000-000000109d01',
-  jsonb_build_array(
-    jsonb_build_object('id', '019a0000-0000-7000-8000-000000109e01', 'external_id', 'ext-109-1',
-      'transaction_date', '2027-01-30', 'reference_month', '2027-01-01', 'amount_cents', -20000,
-      'type', 'expense', 'description', 'ENEL', 'bank_status', 'pending'),
-    jsonb_build_object('id', '019a0000-0000-7000-8000-000000109e02', 'external_id', 'ext-109-2',
-      'transaction_date', '2027-01-30', 'reference_month', '2027-01-01', 'amount_cents', 20000,
-      'type', 'income', 'description', 'Pix recebido', 'bank_status', 'posted')),
-  '2027-01-01',
-  jsonb_build_object('at', now(), 'by', '019a0000-0000-7000-8000-000000109a01'));
+select pg_temp.tx('019a0000-0000-7000-8000-000000109e01', 'expense', 'Luz', 20000);
+select pg_temp.tx('019a0000-0000-7000-8000-000000109e02', 'income', 'Salário Davi', 20000);
 
 select throws_ok(
   $$ select pg_temp.link(
@@ -149,7 +156,7 @@ select lives_ok(
        (select id from public.commitment_occurrences
          where commitment_id = '019a0000-0000-7000-8000-000000109b01' and reference_month = '2027-01-01'),
        '019a0000-0000-7000-8000-000000109e01') $$,
-  'liga a saída (mesmo importada e sem itens)'
+  'liga a saída'
 );
 
 select throws_ok(
@@ -159,21 +166,15 @@ select throws_ok(
   'paga precisa de transação'
 );
 
--- O banco tirou a pendente: a ocorrência volta a prevista.
-select public.upsert_open_finance_transactions(
-  '019a0000-0000-7000-8000-000000109d01',
-  jsonb_build_array(
-    jsonb_build_object('id', '019a0000-0000-7000-8000-000000109e03', 'external_id', 'ext-109-2',
-      'transaction_date', '2027-01-30', 'reference_month', '2027-01-01', 'amount_cents', 20000,
-      'type', 'income', 'description', 'Pix recebido', 'bank_status', 'posted')),
-  '2027-01-01',
-  jsonb_build_object('at', now(), 'by', '019a0000-0000-7000-8000-000000109a01'));
+-- Excluir (arquivar) o lançamento: a ocorrência volta a prevista.
+update public.transactions set archived_at = now()
+ where id = '019a0000-0000-7000-8000-000000109e01';
 
 select results_eq(
   $$ select status::text, transaction_id from public.commitment_occurrences
       where commitment_id = '019a0000-0000-7000-8000-000000109b01' and reference_month = '2027-01-01' $$,
   $$ values ('expected', null::uuid) $$,
-  'transação cancelada pelo banco reabre a ocorrência'
+  'lançamento excluído reabre a ocorrência'
 );
 
 select * from finish();

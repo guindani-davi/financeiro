@@ -12,7 +12,7 @@ import { Session } from '../../../../core/session/session';
 import { SessionStore } from '../../../../core/session/session.store';
 import {
   FakeTransactionsApi,
-  imported,
+  sampleTransaction,
   ME,
   MY_ACCOUNT,
   PARTNER_ACCOUNT,
@@ -181,7 +181,7 @@ describe('TransactionForm', () => {
           transaction: null,
           updatedAt: 'v-o',
         },
-        transaction: imported('tx-1', TransactionType.EXPENSE, -15_000),
+        transaction: sampleTransaction('tx-1', TransactionType.EXPENSE, -15_000),
       },
     ];
     const navigate = TestBed.inject(Router).navigateByUrl as unknown as ReturnType<typeof vi.fn>;

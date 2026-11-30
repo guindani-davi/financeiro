@@ -152,11 +152,10 @@ export class RefundsRepository extends IRefundsRepository {
   public async creditRefunds(personId: string): Promise<CreditRefund[]> {
     const { data, error } = await this.database.client
       .from('refund_links')
-      .select('amount_cents, transactions!inner(id, transaction_date, archived_at, bank_status)')
+      .select('amount_cents, transactions!inner(id, transaction_date, archived_at)')
       .eq('kind', RefundLinkKind.CREDIT)
       .eq('person_id', personId)
-      .is('transactions.archived_at', null)
-      .neq('transactions.bank_status', 'canceled');
+      .is('transactions.archived_at', null);
     if (error) throw toDomainException(error, LABELS);
     return data
       .map((row) => ({

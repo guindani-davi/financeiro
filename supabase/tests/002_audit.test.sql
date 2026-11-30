@@ -6,7 +6,7 @@ select plan(10);
 -- Tabelas sem trigger de log (04, seção 6.1).
 create temporary table audit_exempt (table_name text) on commit drop;
 insert into audit_exempt values
-  ('audit_logs'), ('refresh_tokens'), ('password_reset_tokens'), ('sync_runs'), ('notifications');
+  ('audit_logs'), ('refresh_tokens'), ('password_reset_tokens'), ('notifications');
 
 select is(
   (

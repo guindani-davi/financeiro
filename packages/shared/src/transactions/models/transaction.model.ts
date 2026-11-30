@@ -1,4 +1,3 @@
-import { BankStatus, ReviewStatus, TransactionSource } from '../enums/transaction-status.enum.js';
 import { TransactionType } from '../enums/transaction-type.enum.js';
 
 /** Parte de uma pessoa num item de despesa (UC-41). */
@@ -30,13 +29,6 @@ export class TransactionItem {
   }
 }
 
-/** Outra ponta de um Pix/TED, como o banco manda (o documento pode vir mascarado). */
-export interface Counterparty {
-  name: string | null;
-  documentType: string | null;
-  document: string | null;
-}
-
 /**
  * Transação como o usuário que pediu pode vê-la. Para quem não é o dono da conta, os itens
  * privados já vêm removidos e o valor é a soma dos itens visíveis (UC-17).
@@ -59,13 +51,6 @@ export class Transaction {
     public readonly items: readonly TransactionItem[],
     /** ISO 8601. Enviado de volta nas edições (optimistic locking). */
     public readonly updatedAt: string,
-    public readonly source: TransactionSource = TransactionSource.MANUAL,
-    public readonly bankStatus: BankStatus = BankStatus.POSTED,
-    /** `pending` = importada e ainda não revisada (só o dono vê). */
-    public readonly reviewStatus: ReviewStatus = ReviewStatus.REVIEWED,
-    /** Categoria que o banco/Pluggy deu (só nas importadas). */
-    public readonly providerCategory: string | null = null,
-    public readonly counterparty: Counterparty | null = null,
     /** Compra parcelada no cartão: parcela atual e total (`null` = à vista). */
     public readonly installmentNumber: number | null = null,
     public readonly installmentCount: number | null = null,

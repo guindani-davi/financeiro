@@ -6,7 +6,7 @@ import { SessionStore } from '../../../../core/session/session.store';
 import {
   FakeTransactionsApi,
   FATHER,
-  imported,
+  sampleTransaction,
   ME,
 } from '../../../../testing/fake-transactions.api';
 import { ITransactionsApi } from '../../data/i.transactions.api';
@@ -49,8 +49,8 @@ describe('RefundLinks', () => {
 
   beforeEach(() => {
     api = new FakeTransactionsApi();
-    api.stored.set('pix', imported('pix', TransactionType.REFUND, 50_000));
-    api.stored.set('salario', imported('salario', TransactionType.INCOME, 50_000));
+    api.stored.set('pix', sampleTransaction('pix', TransactionType.REFUND, 50_000));
+    api.stored.set('salario', sampleTransaction('salario', TransactionType.INCOME, 50_000));
     api.openShares = [
       share('nova', '2026-11-10', 20_000),
       share('velha', '2026-10-01', 30_000, 10_000),

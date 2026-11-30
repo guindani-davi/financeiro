@@ -27,7 +27,7 @@ import {
   type UpdateOccurrenceBody,
 } from '@financeiro/shared';
 import { type Observable, of } from 'rxjs';
-import { FOOD, ME, MY_ACCOUNT, imported } from '../../../../testing/fake-transactions.api';
+import { FOOD, ME, MY_ACCOUNT, sampleTransaction } from '../../../../testing/fake-transactions.api';
 import { IPlanningApi } from '../../data/i.planning.api';
 import { CommitmentsStore } from '../../state/commitments.store';
 import { CommitmentsMonth } from './commitments-month';
@@ -106,14 +106,14 @@ class FakePlanningApi extends IPlanningApi {
   }
 
   public candidates(_id: string): Observable<Transaction[]> {
-    return of([imported('t-paid', 'expense' as Transaction['type'], -81_500)]);
+    return of([sampleTransaction('t-paid', 'expense' as Transaction['type'], -81_500)]);
   }
 
   public listSuggestions(): Observable<OccurrenceSuggestion[]> {
     return of([
       {
         occurrence: occurrence({}),
-        transaction: imported('t-suggested', 'expense' as Transaction['type'], -79_900),
+        transaction: sampleTransaction('t-suggested', 'expense' as Transaction['type'], -79_900),
       },
     ]);
   }
