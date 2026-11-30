@@ -1,7 +1,7 @@
 -- Investimentos manuais: retrato por dia, saldo pelo retrato e movimentos, meses e pontas.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(9);
+select plan(11);
 
 insert into public.users (id, name, email, hashed_password, created_at, updated_at) values
   ('019a0000-0000-7000-8000-000000119a01', 'Ana', 'ana-119@example.com', 'x', now(), now());
@@ -84,6 +84,28 @@ select is(
      and account_id = '019a0000-0000-7000-8000-000000119d01'),
   28800::bigint,
   'líquido = bruto − IR − IOF'
+);
+
+-- Aporte importado do Open Finance (arquivado na virada) não tem transfer_id; um ativo precisa.
+select lives_ok(
+  $$ insert into public.transactions
+       (id, account_id, transaction_date, reference_month, amount_cents, type,
+        original_description, description, archived_at, created_at, created_by, updated_at, updated_by)
+     values (gen_random_uuid(), '019a0000-0000-7000-8000-000000119d02', '2031-01-05', '2031-01-01',
+             -1000, 'investment_deposit', 'x', 'x', now(), now(),
+             '019a0000-0000-7000-8000-000000119a01', now(), '019a0000-0000-7000-8000-000000119a01') $$,
+  'aporte arquivado sem vínculo (importado) continua válido'
+);
+
+select throws_ok(
+  $$ insert into public.transactions
+       (id, account_id, transaction_date, reference_month, amount_cents, type,
+        original_description, description, created_at, created_by, updated_at, updated_by)
+     values (gen_random_uuid(), '019a0000-0000-7000-8000-000000119d02', '2031-01-05', '2031-01-01',
+             -1000, 'investment_deposit', 'x', 'x', now(),
+             '019a0000-0000-7000-8000-000000119a01', now(), '019a0000-0000-7000-8000-000000119a01') $$,
+  '23514', null,
+  'aporte ativo precisa do vínculo'
 );
 
 set local role service_role;
