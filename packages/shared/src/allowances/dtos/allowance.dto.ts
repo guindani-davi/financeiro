@@ -8,3 +8,11 @@ export interface SaveAllowanceBody {
   validFrom: string;
   amountCents: number;
 }
+
+/** Destinar parte da sobra a uma reserva por um aporte (UC-37). */
+export interface CreateAllowanceAllocationBody {
+  reserveId: string;
+  investmentMovementId: string;
+  /** Maior que zero; no máximo o acumulado e o que resta do aporte. */
+  amountCents: number;
+}

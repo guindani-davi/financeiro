@@ -2,6 +2,7 @@ import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { AllowanceKind, type AllowanceSummary, type SaveAllowanceBody } from '@financeiro/shared';
 import { type Observable, of } from 'rxjs';
+import { ReservesApi } from '../../../reserves/data/reserves.api';
 import { IPlanningApi } from '../../data/i.planning.api';
 import { AllowanceStore } from '../../state/allowance.store';
 import { AllowanceMonthPage } from './allowance-month';
@@ -21,12 +22,23 @@ const SUMMARY: AllowanceSummary = {
       remainingCents: -10_000,
       accumulatedCents: 15_000,
       bySubcategory: [{ subcategoryId: 's-basic', name: 'Mesada básica', spentCents: 80_000 }],
+      allocations: [
+        {
+          id: 'al1',
+          reserveId: 'r1',
+          reserveName: 'Reserva de emergência',
+          investmentMovementId: 'm1',
+          amountCents: 5_000,
+          allocatedOn: '2026-11-10',
+        },
+      ],
       history: [
         {
           referenceMonth: '2026-11-01',
           allowanceCents: 70_000,
           spentCents: 80_000,
           surplusCents: 0,
+          allocatedCents: 5_000,
           accumulatedCents: 15_000,
         },
       ],
@@ -42,6 +54,7 @@ const SUMMARY: AllowanceSummary = {
       remainingCents: 28_000,
       accumulatedCents: 0,
       bySubcategory: [],
+      allocations: [],
       history: [],
     },
   ],
@@ -77,6 +90,7 @@ describe('AllowanceMonthPage', () => {
         provideRouter([]),
         AllowanceStore,
         { provide: IPlanningApi, useValue: fakeApi(saved) },
+        { provide: ReservesApi, useValue: { allocationCandidates: () => of([]) } },
       ],
     });
     fixture = TestBed.createComponent(AllowanceMonthPage);
@@ -90,6 +104,15 @@ describe('AllowanceMonthPage', () => {
     expect(text).toContain('Mesada básica');
     expect(text).toContain('Josy');
     expect(text).toMatch(/Falta gastar\s*R\$\s*280,00/);
+  });
+
+  it('mostra as suas destinações a reservas e o botão de destinar (UC-37)', () => {
+    const text = (fixture.nativeElement as HTMLElement).textContent?.replace(/\s+/g, ' ') ?? '';
+    expect(text).toContain('Destinado');
+    expect(text).toMatch(/10\/11\/2026 · Reserva de emergência\s*R\$\s*50,00/);
+    expect(text).toContain('Destinar a uma reserva');
+    // A da outra pessoa não mostra destinação.
+    expect(text.match(/Destinar a uma reserva/g)).toHaveLength(1);
   });
 
   it('altera os valores de qualquer um; grava só o que mudou', async () => {

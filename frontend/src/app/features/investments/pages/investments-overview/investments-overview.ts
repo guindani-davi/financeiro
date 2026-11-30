@@ -9,6 +9,7 @@ import {
 } from '@financeiro/shared';
 import { firstValueFrom } from 'rxjs';
 import { MoneyPipe } from '../../../../core/formatting/money.pipe';
+import { WealthNav } from '../../../../layout/wealth-nav/wealth-nav';
 import { errorMessageOf } from '../../../../core/http/api-error';
 import { InvestmentsApi } from '../../data/investments.api';
 import { monthTotals } from '../../investment-labels';
@@ -19,7 +20,7 @@ import { monthTotals } from '../../investment-labels';
  */
 @Component({
   selector: 'app-investments-overview',
-  imports: [RouterLink, MoneyPipe, DatePipe],
+  imports: [WealthNav, RouterLink, MoneyPipe, DatePipe],
   templateUrl: './investments-overview.html',
 })
 export class InvestmentsOverviewPage implements OnInit {

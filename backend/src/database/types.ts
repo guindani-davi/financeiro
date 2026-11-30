@@ -84,6 +84,85 @@ export type Database = {
           },
         ];
       };
+      allowance_allocations: {
+        Row: {
+          allocated_on: string;
+          amount_cents: number;
+          archived_at: string | null;
+          created_at: string;
+          created_by: string;
+          id: string;
+          investment_movement_id: string;
+          reserve_id: string;
+          updated_at: string;
+          updated_by: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          allocated_on: string;
+          amount_cents: number;
+          archived_at?: string | null;
+          created_at: string;
+          created_by: string;
+          id: string;
+          investment_movement_id: string;
+          reserve_id: string;
+          updated_at: string;
+          updated_by: string;
+          user_id: string;
+        };
+        Update: {
+          allocated_on?: string;
+          amount_cents?: number;
+          archived_at?: string | null;
+          created_at?: string;
+          created_by?: string;
+          id?: string;
+          investment_movement_id?: string;
+          reserve_id?: string;
+          updated_at?: string;
+          updated_by?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'allowance_allocations_created_by_fkey';
+            columns: ['created_by'];
+            isOneToOne: false;
+            referencedRelation: 'users';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'allowance_allocations_investment_movement_id_fkey';
+            columns: ['investment_movement_id'];
+            isOneToOne: false;
+            referencedRelation: 'investment_movements';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'allowance_allocations_reserve_id_fkey';
+            columns: ['reserve_id'];
+            isOneToOne: false;
+            referencedRelation: 'reserves';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'allowance_allocations_updated_by_fkey';
+            columns: ['updated_by'];
+            isOneToOne: false;
+            referencedRelation: 'users';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'allowance_allocations_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'users';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       allowances: {
         Row: {
           amount_cents: number;
@@ -1436,6 +1515,136 @@ export type Database = {
           },
         ];
       };
+      reserve_accounts: {
+        Row: {
+          account_id: string;
+          created_at: string;
+          created_by: string;
+          id: string;
+          reserve_id: string;
+          share_kind: Database['public']['Enums']['reserve_share_kind'];
+          share_value: number | null;
+          updated_at: string;
+          updated_by: string;
+          valid_from: string;
+          valid_to: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          account_id: string;
+          created_at: string;
+          created_by: string;
+          id: string;
+          reserve_id: string;
+          share_kind: Database['public']['Enums']['reserve_share_kind'];
+          share_value?: number | null;
+          updated_at: string;
+          updated_by: string;
+          valid_from: string;
+          valid_to?: string | null;
+        };
+        Update: {
+          account_id?: string;
+          created_at?: string;
+          created_by?: string;
+          id?: string;
+          reserve_id?: string;
+          share_kind?: Database['public']['Enums']['reserve_share_kind'];
+          share_value?: number | null;
+          updated_at?: string;
+          updated_by?: string;
+          valid_from?: string;
+          valid_to?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'reserve_accounts_account_id_fkey';
+            columns: ['account_id'];
+            isOneToOne: false;
+            referencedRelation: 'accounts';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'reserve_accounts_created_by_fkey';
+            columns: ['created_by'];
+            isOneToOne: false;
+            referencedRelation: 'users';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'reserve_accounts_reserve_id_fkey';
+            columns: ['reserve_id'];
+            isOneToOne: false;
+            referencedRelation: 'reserves';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'reserve_accounts_updated_by_fkey';
+            columns: ['updated_by'];
+            isOneToOne: false;
+            referencedRelation: 'users';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      reserves: {
+        Row: {
+          archived_at: string | null;
+          created_at: string;
+          created_by: string;
+          description: string | null;
+          id: string;
+          name: string;
+          priority: number;
+          target_cents: number | null;
+          target_date: string | null;
+          updated_at: string;
+          updated_by: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          archived_at?: string | null;
+          created_at: string;
+          created_by: string;
+          description?: string | null;
+          id: string;
+          name: string;
+          priority?: number;
+          target_cents?: number | null;
+          target_date?: string | null;
+          updated_at: string;
+          updated_by: string;
+        };
+        Update: {
+          archived_at?: string | null;
+          created_at?: string;
+          created_by?: string;
+          description?: string | null;
+          id?: string;
+          name?: string;
+          priority?: number;
+          target_cents?: number | null;
+          target_date?: string | null;
+          updated_at?: string;
+          updated_by?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'reserves_created_by_fkey';
+            columns: ['created_by'];
+            isOneToOne: false;
+            referencedRelation: 'users';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'reserves_updated_by_fkey';
+            columns: ['updated_by'];
+            isOneToOne: false;
+            referencedRelation: 'users';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       split_shares: {
         Row: {
           created_at: string;
@@ -1893,6 +2102,14 @@ export type Database = {
           written_off_amount_cents: number;
         }[];
       };
+      get_reserve_months: {
+        Args: { p_from: string; p_to: string };
+        Returns: {
+          balance_cents: number;
+          reference_month: string;
+          reserve_id: string;
+        }[];
+      };
       investment_balance_at: { Args: { p_account_id: string; p_date: string }; Returns: number };
       list_transactions: {
         Args: { p_filters: Json; p_limit: number; p_page: number; p_viewer_id: string };
@@ -1907,6 +2124,13 @@ export type Database = {
           p_updated_by: string;
         };
         Returns: number;
+      };
+      reserve_balances_at: {
+        Args: { p_date: string };
+        Returns: {
+          balance_cents: number;
+          reserve_id: string;
+        }[];
       };
       save_refund_links: {
         Args: { p_audit: Json; p_expected_updated_at: string; p_links: Json; p_refund_id: string };
@@ -1938,6 +2162,7 @@ export type Database = {
       occurrence_status: 'expected' | 'settled' | 'skipped';
       payment_method: 'boleto' | 'pix' | 'card' | 'auto_debit' | 'other';
       refund_link_kind: 'share' | 'item' | 'credit' | 'income';
+      reserve_share_kind: 'full' | 'amount' | 'percent';
       rule_direction: 'in' | 'out';
       transaction_type:
         | 'expense'
@@ -2076,6 +2301,7 @@ export const Constants = {
       occurrence_status: ['expected', 'settled', 'skipped'],
       payment_method: ['boleto', 'pix', 'card', 'auto_debit', 'other'],
       refund_link_kind: ['share', 'item', 'credit', 'income'],
+      reserve_share_kind: ['full', 'amount', 'percent'],
       rule_direction: ['in', 'out'],
       transaction_type: [
         'expense',

@@ -22,6 +22,9 @@ export interface AllowanceMonth {
   spentCents: number;
   /** Mesada − gasto, ou zero se estourou (o estouro não desconta do acumulado). */
   surplusCents: number;
+  /** Destinado a reservas no mês (UC-37). */
+  allocatedCents: number;
+  /** Soma das sobras − destinações até o mês (G32). */
   accumulatedCents: number;
 }
 
@@ -48,6 +51,8 @@ export interface PersonAllowance {
   accumulatedCents: number;
   /** Vazio para quem não é a pessoa. */
   bySubcategory: AllowanceSpending[];
+  /** Destinações ativas da sobra (UC-37), da mais recente à mais antiga; vazio para o outro. */
+  allocations: AllowanceAllocation[];
   /** Do mês mais recente para o mais antigo, desde o primeiro com mesada. */
   history: AllowanceMonth[];
 }
@@ -58,4 +63,29 @@ export interface AllowanceSummary {
   isEmergency: boolean;
   /** Quem vê primeiro. */
   people: PersonAllowance[];
+}
+
+/** Parte da sobra da mesada destinada a uma reserva, ligada a um aporte real (UC-37, G32). */
+export interface AllowanceAllocation {
+  id: string;
+  reserveId: string;
+  reserveName: string;
+  investmentMovementId: string;
+  amountCents: number;
+  /** `AAAA-MM-DD`. */
+  allocatedOn: string;
+}
+
+/** Aporte que pode receber destinação: dos últimos 60 dias, numa conta vinculada a reservas. */
+export interface AllocationCandidate {
+  investmentMovementId: string;
+  accountId: string;
+  accountName: string;
+  /** `AAAA-MM-DD`. */
+  movementDate: string;
+  grossCents: number;
+  /** O aporte menos o que já foi destinado dele. */
+  availableCents: number;
+  /** Reservas vinculadas à conta na data do aporte. */
+  reserves: { id: string; name: string }[];
 }

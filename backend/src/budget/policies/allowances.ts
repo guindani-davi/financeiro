@@ -1,4 +1,5 @@
 import {
+  type AllowanceAllocation,
   type AllowanceMonth,
   AllowanceKind,
   type AllowanceSummary,
@@ -29,6 +30,8 @@ export interface AllowanceSummaryInput {
   readonly spending: readonly AllowanceSpendingRow[];
   /** Meses (`AAAA-MM-01`) em modo Emergência. */
   readonly emergencyMonths: ReadonlySet<string>;
+  /** Destinações ativas da sobra (UC-37), de todos. */
+  readonly allocations: readonly (AllowanceAllocation & { readonly userId: string })[];
 }
 
 /** Valor vigente no mês (G16); sem versão, zero. */
@@ -99,6 +102,8 @@ function personAllowance(person: AllowancePerson, input: AllowanceSummaryInput):
       .filter((row) => row.ownerId === person.id && row.referenceMonth === month)
       .reduce((sum, row) => sum + row.totalCents, 0);
 
+  const own = input.allocations.filter((allocation) => allocation.userId === person.id);
+  const monthOf = (date: string) => `${date.slice(0, 7)}-01`;
   const history: AllowanceMonth[] = [];
   const first = firstAllowanceMonth(input.versions, person.id);
   let accumulated = 0;
@@ -112,12 +117,20 @@ function personAllowance(person: AllowancePerson, input: AllowanceSummaryInput):
       );
       const spentCents = spentIn(month);
       const surplusCents = Math.max(0, allowanceCents - spentCents);
-      accumulated += surplusCents;
+      // Destinações do mês (G32); as de antes do primeiro mês contam nele.
+      const allocatedCents = own
+        .filter((allocation) => {
+          const allocatedMonth = monthOf(allocation.allocatedOn);
+          return allocatedMonth === month || (month === first && allocatedMonth < first);
+        })
+        .reduce((sum, allocation) => sum + allocation.amountCents, 0);
+      accumulated += surplusCents - allocatedCents;
       history.push({
         referenceMonth: month,
         allowanceCents,
         spentCents,
         surplusCents,
+        allocatedCents,
         accumulatedCents: accumulated,
       });
     }
@@ -151,6 +164,13 @@ function personAllowance(person: AllowancePerson, input: AllowanceSummaryInput):
             spentCents: row.totalCents,
           }))
           .sort((a, b) => b.spentCents - a.spentCents)
+      : [],
+    // A destinação é da própria mesada (P2): o outro não vê.
+    allocations: isViewer
+      ? own
+          .filter((allocation) => monthOf(allocation.allocatedOn) <= input.referenceMonth)
+          .map(({ userId: _userId, ...allocation }) => allocation)
+          .sort((a, b) => b.allocatedOn.localeCompare(a.allocatedOn))
       : [],
     history: [...history].reverse(),
   };

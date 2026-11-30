@@ -97,6 +97,36 @@
     }
   </section>
 
+  <section class="mt-4 grid gap-3 sm:grid-cols-2" aria-label="Patrimônio">
+    <a class="card block p-4" routerLink="/wealth/investments">
+      <p class="text-sm font-semibold text-slate-500">Patrimônio</p>
+      <p class="mt-1 text-xl font-semibold tabular-nums">{{ data.netWorthCents | money }}</p>
+      <p class="text-xs text-slate-500">
+        contas, benefício e caixinhas, menos o que se deve nos cartões (inclusive parcelas)
+      </p>
+    </a>
+    <a class="card block p-4" routerLink="/wealth/reserves">
+      <p class="text-sm font-semibold text-slate-500">Reservas</p>
+      @if (data.reserves.length === 0) {
+        <p class="mt-1 text-sm text-slate-500">Nenhuma reserva ainda.</p>
+      } @else {
+        <ul class="mt-1 grid gap-1 text-sm">
+          @for (reserve of data.reserves; track reserve.reserveId) {
+            <li class="flex justify-between gap-2">
+              <span>{{ reserve.name }}</span>
+              <span class="tabular-nums">
+                {{ reserve.balanceCents | money }}
+                @if (reserve.percentOfTarget !== null) {
+                  <span class="text-xs text-slate-500">({{ reserve.percentOfTarget }}%)</span>
+                }
+              </span>
+            </li>
+          }
+        </ul>
+      }
+    </a>
+  </section>
+
   @if (!store.hasMovement()) {
     <div
       class="mt-4 rounded-xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500 dark:border-slate-700"

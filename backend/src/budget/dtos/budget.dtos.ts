@@ -2,6 +2,7 @@ import {
   AllowanceKind,
   BudgetMode,
   BudgetScope,
+  type CreateAllowanceAllocationBody,
   type SaveAllowanceBody,
   type SaveBudgetLineBody,
   type SaveBudgetOverrideBody,
@@ -101,4 +102,17 @@ export class SaveAllowanceBodyDTO implements SaveAllowanceBody {
 export class SetBudgetModeBodyDTO implements SetBudgetModeBody {
   @IsEnum(BudgetMode)
   public mode!: BudgetMode;
+}
+
+export class CreateAllowanceAllocationBodyDTO implements CreateAllowanceAllocationBody {
+  @IsUUID('all')
+  public reserveId!: CreateAllowanceAllocationBody['reserveId'];
+
+  @IsUUID('all')
+  public investmentMovementId!: CreateAllowanceAllocationBody['investmentMovementId'];
+
+  @IsInt()
+  @Min(1)
+  @Max(MAX_CENTS)
+  public amountCents!: CreateAllowanceAllocationBody['amountCents'];
 }

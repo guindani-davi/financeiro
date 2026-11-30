@@ -73,7 +73,8 @@ Em **Planejamento › Mesada**, mês a mês:
 - **A sua mesada**: o valor do mês (básica + extra), quanto você gastou (por subcategoria), quanto falta ou quanto estourou, e o **acumulado**.
 - **A do outro**: só o total gasto contra o valor e o acumulado (a privacidade da mesada).
 - **Gasto da mesada** = lançamentos nas subcategorias privadas (Mesada básica, Mesada extra), nas contas da própria pessoa, pela competência.
-- **Sobra do mês** = mesada − gasto; se estourou, a sobra é zero. O **acumulado** soma as sobras desde o primeiro mês com mesada (o estouro não desconta).
+- **Sobra do mês** = mesada − gasto; se estourou, a sobra é zero. O **acumulado** soma as sobras desde o primeiro mês com mesada (o estouro não desconta), menos o que você destinou a reservas.
+- **Destinar a uma reserva**: na sua mesada, escolha um aporte dos últimos 60 dias numa caixinha vinculada a uma reserva e o valor (até o acumulado). O valor sai do acumulado; **Desfazer** devolve. Veja [reservas](reservas.md).
 - **Alterar valores**: qualquer um dos dois altera a mesada básica e a extra de qualquer um, a partir de um mês (fica no log). Os meses anteriores não mudam.
 - No **modo Emergência**, vale só a básica.
 - No **Orçamento**, a categoria Mesada orça a soma das mesadas dos dois.

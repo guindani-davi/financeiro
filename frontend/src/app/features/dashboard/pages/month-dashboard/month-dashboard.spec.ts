@@ -17,6 +17,16 @@ const DATA: MonthDashboard = {
   },
   receivableOpenCents: 0,
   benefitIncomeCents: 0,
+  netWorthCents: 1_234_500,
+  reserves: [
+    {
+      reserveId: 'r1',
+      name: 'Reserva de emergência',
+      balanceCents: 900_000,
+      targetCents: 3_000_000,
+      percentOfTarget: 30,
+    },
+  ],
   upcomingBills: [
     {
       occurrenceId: 'o1',
@@ -119,6 +129,12 @@ describe('MonthDashboardPage', () => {
     expect(text).toContain('Mesada — Josy');
     expect(text).toContain('Parcela do apartamento');
     expect(text).toContain('Casal');
+  });
+
+  it('mostra o patrimônio e as reservas com o % do alvo', async () => {
+    const text = (await render()).textContent?.replace(/\s+/g, ' ') ?? '';
+    expect(text).toMatch(/Patrimônio\s*R\$\s*12\.345,00/);
+    expect(text).toMatch(/Reserva de emergência\s*R\$\s*9\.000,00\s*\(30%\)/);
   });
 
   it('pede o mês atual e troca de mês pelas setas', async () => {

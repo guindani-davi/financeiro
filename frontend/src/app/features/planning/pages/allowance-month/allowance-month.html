@@ -107,6 +107,10 @@
           </button>
         }
 
+        @if (person.isViewer) {
+          <app-allowance-allocation [person]="person" (changed)="store.reload()" />
+        }
+
         @if (person.history.length > 0) {
           <details class="mt-3 text-sm">
             <summary class="cursor-pointer text-slate-500">Meses anteriores</summary>
@@ -117,6 +121,7 @@
                   <th class="py-1 text-right font-medium">Mesada</th>
                   <th class="py-1 text-right font-medium">Gasto</th>
                   <th class="py-1 text-right font-medium">Sobra</th>
+                  <th class="py-1 text-right font-medium">Destinado</th>
                   <th class="py-1 text-right font-medium">Acumulado</th>
                 </tr>
               </thead>
@@ -129,6 +134,7 @@
                     <td class="py-1 text-right">{{ month.allowanceCents | money }}</td>
                     <td class="py-1 text-right">{{ month.spentCents | money }}</td>
                     <td class="py-1 text-right">{{ month.surplusCents | money }}</td>
+                    <td class="py-1 text-right">{{ month.allocatedCents | money }}</td>
                     <td class="py-1 text-right">{{ month.accumulatedCents | money }}</td>
                   </tr>
                 }
