@@ -7,6 +7,7 @@ import {
   cardBillMonth,
   CategoryKind,
   DomainExceptionCode,
+  HistoryKind,
   type ManualTransactionType,
   Money,
   type OccurrenceSuggestion,
@@ -31,6 +32,7 @@ import {
 import { TRANSACTION_TYPE_LABELS } from '../../transaction-labels';
 import { TransactionsStore } from '../../state/transactions.store';
 import { TransactionAttachments } from './transaction-attachments';
+import { RecordHistory } from '../../../history/record-history';
 
 function todayInSaoPaulo(): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
@@ -40,6 +42,7 @@ function todayInSaoPaulo(): string {
 @Component({
   selector: 'app-transaction-form',
   imports: [
+    RecordHistory,
     FormField,
     FormRoot,
     RouterLink,
@@ -51,6 +54,7 @@ function todayInSaoPaulo(): string {
   templateUrl: './transaction-form.html',
 })
 export class TransactionForm {
+  protected readonly HistoryKind = HistoryKind;
   private readonly router = inject(Router);
   private readonly session = inject(SessionStore);
   protected readonly store = inject(TransactionsStore);

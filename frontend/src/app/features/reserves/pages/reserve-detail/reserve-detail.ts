@@ -4,10 +4,11 @@ import { RouterLink } from '@angular/router';
 import {
   type Account,
   AccountType,
+  HistoryKind,
+  ReferenceMonth,
   type ReserveLink,
   ReserveShareKind,
   type ReserveSummary,
-  ReferenceMonth,
 } from '@financeiro/shared';
 import { firstValueFrom } from 'rxjs';
 import { MoneyPipe } from '../../../../core/formatting/money.pipe';
@@ -17,6 +18,7 @@ import { MoneyInput } from '../../../../ui/money-input/money-input';
 import { todayInSaoPaulo } from '../../../investments/investment-labels';
 import { ReservesApi } from '../../data/reserves.api';
 import { parsePercent, projectionLabel, shareLabel } from '../../reserve-labels';
+import { RecordHistory } from '../../../history/record-history';
 
 /**
  * Uma reserva (UC-53, UC-54): dados, caixinhas vinculadas (com vigência), saldo mês a mês e
@@ -24,10 +26,11 @@ import { parsePercent, projectionLabel, shareLabel } from '../../reserve-labels'
  */
 @Component({
   selector: 'app-reserve-detail',
-  imports: [RouterLink, MoneyPipe, MoneyInput, DatePipe, WealthNav],
+  imports: [RecordHistory, RouterLink, MoneyPipe, MoneyInput, DatePipe, WealthNav],
   templateUrl: './reserve-detail.html',
 })
 export class ReserveDetailPage {
+  protected readonly HistoryKind = HistoryKind;
   private readonly api = inject(ReservesApi);
   protected readonly Kind = ReserveShareKind;
   protected readonly shareLabel = shareLabel;

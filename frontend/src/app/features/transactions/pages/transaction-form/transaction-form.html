@@ -292,3 +292,7 @@
     />
   }
 }
+
+@if (original(); as current) {
+  <app-record-history [kind]="HistoryKind.TRANSACTION" [recordId]="current.id" />
+}

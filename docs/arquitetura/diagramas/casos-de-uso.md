@@ -664,7 +664,10 @@ Ficam como estavam: G1, G3 a G7, G15 a G19, G21 a G27, G29 a G34.
 
 - **Histórico** no lançamento, na transferência, na conta, na reserva, na caixinha (movimentos e retratos) e no contrato do financiamento: quem criou, alterou ou excluiu, quando e o que mudou (campo: antes → depois), com os nomes dos campos em português e os valores formatados (R$, datas, nomes de conta e subcategoria).
 - Só os registros que a pessoa pode ver (G37). Senhas e tokens nunca entram no log (já é assim).
-- O log continua só de inserção; a tela só lê.
+- Cada **gravação** é um evento (o que mudou no lançamento e nos itens juntos), com quem gravou; a edição que regrava os itens sem mudá-los não aparece. Arquivar aparece como "excluiu".
+- Na conta do outro, os itens da mesada não aparecem e, se o lançamento tem algum, o valor dele também não (somaria a parte privada).
+- O log continua só de inserção; a tela só lê. Até 200 linhas por registro.
+- Guia de uso: [relatórios](../../guias/relatorios.md#histórico).
 
 ### UC-64 Gerenciar notificações
 

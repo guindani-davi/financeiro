@@ -845,9 +845,10 @@ Migration `manual_cards`:
 | PR | Entrega | Banco |
 |---|---|---|
 | 9 | Este documento e os casos de uso | — |
-| 10 | Relatórios (UC-61): despesas por categoria, evolução e receitas por fonte, com período e filtros de pessoa e conta | `get_report_totals(p_from, p_to)` |
+| 10 | Relatórios (UC-61): despesas por categoria, evolução e receitas por fonte, com período e filtros de pessoa e conta | `get_record_history(p_targets, p_limit)` | Linhas do `audit_logs` dos alvos, do mais recente ao mais antigo (até `p_limit`, padrão 200): cada alvo é `{ table_name, id }` (o próprio registro, pelo índice `(table_name, record_id)`) ou `{ table_name, parent, id }` (os filhos cuja coluna `parent`, no estado novo ou no antigo, vale o id: os itens do lançamento, mesmo os já excluídos) |
+| `get_report_totals(p_from, p_to)` |
 | 11 | CSV dos lançamentos (UC-62), gerado no back-end com os filtros da lista | — (usa `list_transactions`) |
-| 12 | Histórico no registro (UC-63) | — (lê `audit_logs` pelo índice `(table_name, record_id)`) |
+| 12 | Histórico no registro (UC-63) | `get_record_history(p_targets, p_limit)` |
 | 13 | Início com as faturas de cartão (UC-60), aviso `investment_snapshot_missing` (UC-64) e PWA | valor novo em `notification_kind` |
 
 ### 21.2 Funções
@@ -864,4 +865,5 @@ Migration `manual_cards`:
 
 ### 21.4 Testes pgTAP novos
 
+- `123_record_history`: o registro e os filhos (inclusive o excluído) na ordem; o limite; só a tabela pedida.
 - `122_report_totals`: intervalo de competências; parte do casal líquida (divisão, reembolso, baixa); arquivados e transferências fora; conta e dono em cada linha.

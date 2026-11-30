@@ -163,6 +163,8 @@ export type {
   SaveAllowanceBody,
 } from './allowances/dtos/allowance.dto.js';
 export { RESERVE_PERCENT_SCALE, ReserveShareKind } from './reserves/models/reserve.model.js';
+export { HistoryAction, HistoryKind } from './history/models/history.model.js';
+export type { HistoryChange, HistoryEvent } from './history/models/history.model.js';
 export { REPORT_MAX_MONTHS, REPORT_SHARED_OWNER } from './reports/dtos/report.dto.js';
 export type { PeriodReportQuery } from './reports/dtos/report.dto.js';
 export type {

@@ -5,6 +5,7 @@ import {
   type Account,
   AccountType,
   type CreateInvestmentMovementBody,
+  HistoryKind,
   type InvestmentAccountDetail,
   type InvestmentMovement,
   InvestmentMovementKind,
@@ -18,6 +19,7 @@ import { errorMessageOf } from '../../../../core/http/api-error';
 import { MoneyInput } from '../../../../ui/money-input/money-input';
 import { InvestmentsApi } from '../../data/investments.api';
 import { MOVEMENT_KIND_LABELS, todayInSaoPaulo } from '../../investment-labels';
+import { RecordHistory } from '../../../history/record-history';
 
 type Panel = 'snapshot' | 'movement' | null;
 
@@ -27,10 +29,11 @@ type Panel = 'snapshot' | 'movement' | null;
  */
 @Component({
   selector: 'app-investment-account',
-  imports: [WealthNav, RouterLink, MoneyPipe, MoneyInput, DatePipe],
+  imports: [RecordHistory, WealthNav, RouterLink, MoneyPipe, MoneyInput, DatePipe],
   templateUrl: './investment-account.html',
 })
 export class InvestmentAccountPage {
+  protected readonly HistoryKind = HistoryKind;
   private readonly api = inject(InvestmentsApi);
   protected readonly Kind = InvestmentMovementKind;
   protected readonly kindLabels = MOVEMENT_KIND_LABELS;
