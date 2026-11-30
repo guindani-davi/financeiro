@@ -23,9 +23,7 @@ import { IdsModule } from './ids/ids.module.js';
 import { InstitutionsModule } from './institutions/institutions.module.js';
 import { MatchesModule } from './matches/matches.module.js';
 import { NotificationsModule } from './notifications/notifications.module.js';
-import { OpenFinanceModule } from './open-finance/open-finance.module.js';
 import { PeopleModule } from './people/people.module.js';
-import { PluggyModule } from './pluggy/pluggy.module.js';
 import { ReceivablesModule } from './receivables/receivables.module.js';
 import { RefundsModule } from './refunds/refunds.module.js';
 import { RulesModule } from './rules/rules.module.js';
@@ -50,7 +48,6 @@ import { UsersModule } from './users/users.module.js';
     CryptoModule,
     EmailModule,
     StorageModule,
-    PluggyModule,
     HealthModule,
     UsersModule,
     AuthModule,
@@ -64,7 +61,6 @@ import { UsersModule } from './users/users.module.js';
     CardsModule,
     MatchesModule,
     RulesModule,
-    OpenFinanceModule,
     CommitmentsModule,
     BudgetModule,
     NotificationsModule,

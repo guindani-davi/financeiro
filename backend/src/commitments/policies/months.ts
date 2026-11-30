@@ -1,5 +1,9 @@
 import { OccurrenceDisplayStatus, OccurrenceStatus } from '@financeiro/shared';
-import { dateInSaoPaulo } from '../../open-finance/mappers/pluggy.mapper.js';
+
+/** Data `AAAA-MM-DD` de um instante no fuso de São Paulo. */
+export function dateInSaoPaulo(instant: Date): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(instant);
+}
 
 /** Dia de hoje em São Paulo (`AAAA-MM-DD`). */
 export function todayInSaoPaulo(now: Date): string {

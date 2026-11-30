@@ -64,11 +64,6 @@ export const routes: Routes = [
         path: 'settings/rules',
         loadChildren: () => import('./features/rules/rules.routes').then((m) => m.RULES_ROUTES),
       },
-      {
-        path: 'settings/open-finance',
-        loadChildren: () =>
-          import('./features/open-finance/open-finance.routes').then((m) => m.OPEN_FINANCE_ROUTES),
-      },
     ],
   },
   { path: '**', redirectTo: '' },
