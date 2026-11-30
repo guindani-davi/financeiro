@@ -325,7 +325,11 @@ flowchart LR
 | UC-50 a UC-52 | Investimentos: aportes e resgates, saldos e rendimento | 5 | — (regras abaixo) |
 | UC-53, UC-54 | Reservas e vínculos com contas | 5 | — (regras abaixo) |
 | UC-55, UC-56 | Financiamento: contrato, parcelas e amortizações extras | 5 | — (regras abaixo) |
-| UC-61 a UC-64 (e UC-60 completo) | Relatórios e configurações | 6 | a fazer no início da fase 6 |
+| UC-61 | Gerar relatórios (despesas por categoria, evolução, receitas por fonte) | 6 | — (regras abaixo) |
+| UC-62 | Exportar CSV dos lançamentos | 6 | — (regras abaixo) |
+| UC-63 | Consultar auditoria (histórico no registro) | 6 | — (regras abaixo) |
+| UC-64 | Gerenciar notificações (novo aviso de retrato) | 6 | — (regras abaixo) |
+| UC-60 (completo) | Painel do mês com as faturas de cartão | 6 | — (regras abaixo) |
 
 ## Fase 2 — Open Finance (abandonada)
 
@@ -622,23 +626,54 @@ Ficam como estavam: G1, G3 a G7, G15 a G19, G21 a G27, G29 a G34.
 - **Amortização extra**: data, valor, modalidade (reduzir o prazo ou a parcela), a conta corrente de onde sai e, opcional, o saldo devedor informado pela Caixa depois. O app lança a transferência da conta corrente para a conta do financiamento (G34); excluir a amortização arquiva a transferência. Pode vir da reserva Amortização do financiamento (o resgate da caixinha, UC-50, e depois esta amortização).
 - **Divergência**: em cada amortização extra com saldo informado, a tela mostra o saldo calculado no dia (G33) e a diferença, para conferir.
 
-### UC-37 Destinar sobra da mesada a reserva
+## Fase 6 — especificação dos casos de uso
 
-- Em Planejamento › Mesada, na **própria** mesada com acumulado positivo: **Destinar a uma reserva**. Escolhe **um aporte real** (UC-50) dos últimos 60 dias numa caixinha vinculada a uma reserva na data do aporte, a reserva e o valor: no máximo o acumulado e o que ainda resta do aporte (somando as destinações dos dois).
-- O acumulado da mesada passa a ser: soma das sobras − destinações (G32). A destinação conta no mês em que foi feita (coluna "Destinado" no histórico).
-- **Desfazer** devolve o valor ao acumulado. Excluir o aporte (UC-50) desfaz também as destinações dele.
-- Cada um destina só a própria sobra e vê só as próprias destinações (P2); o outro vê o acumulado menor e o aporte na reserva.
+> Escrita no início da fase 6 (2026-11-30). Tabelas e funções em [04, seção 21](../04-banco-de-dados.md#21-fase-6-relatórios-e-refinamentos). Decisões do Davi nesta data:
+>
+> - **Relatórios** numa tela nova, com três visões: **despesas por categoria**, **evolução mês a mês** e **receitas por fonte**. Cartões, investimentos, reservas, financiamento e previsto × realizado já têm tela própria e não se repetem.
+> - **CSV só dos lançamentos** (com os filtros da lista); os relatórios ficam na tela.
+> - **Auditoria como "Histórico" no próprio registro**, sem tela geral.
+> - **PWA instalável no celular, sem offline**: os dados vêm sempre do servidor.
 
-### UC-55 Gerenciar financiamento
+### Regras gerais da fase 6
 
-- **Contrato** (numa conta do tipo `financing`, do casal): instituição, valor financiado, data, sistema (SAC), taxa anual, prazo em meses, saldo devedor inicial, dia de vencimento.
-- Tela **Financiamento**: saldo devedor atual (G33), total amortizado, juros e seguros pagos, parcelas restantes e a **projeção SAC** das próximas parcelas (amortização constante = saldo ÷ parcelas restantes; juros sobre o saldo). A projeção é calculada, não gravada.
-- O saldo da conta do financiamento em Contas é o saldo devedor, negativo.
+| # | Regra |
+|---|---|
+| G36 | **Relatórios pela mesma base do painel**: competência; só `expense` e `income`; despesa = a parte do casal depois das divisões (UC-41), dos reembolsos (UC-42) e das baixas (UC-43). Transferências, aportes, resgates, ajustes e pagamentos de fatura ficam fora |
+| G37 | **Privacidade (P2) nos relatórios, no CSV e no histórico**: a mesada (e a receita privada) do outro aparece só como uma linha por mês ("Mesada — Josy"), sem subcategoria e sem conta; no CSV e no histórico, os lançamentos privados do outro não aparecem, como na lista |
+| G38 | **Filtro de pessoa = dono da conta**: Davi, Josy ou Casal (conta sem dono). O filtro de conta escolhe uma conta; os dois juntos se somam (E) |
 
-### UC-56 Registrar parcela ou amortização extra
+### UC-61 Gerar relatórios
 
-- **Parcela** (do boleto da Caixa): número, vencimento, valor total e a decomposição (amortização, juros, seguros, taxas). A soma das partes é o total.
-  - Ligar ao pagamento: a despesa da parcela (Moradia › Parcela do apartamento, também a conta da casa da fase 3) é sugerida pelo valor e pela data; com o vínculo, a parcela fica **paga**.
-  - A próxima parcela já vem com a projeção SAC preenchida, para só conferir com o boleto.
-- **Amortização extra**: data, valor, modalidade (reduzir o prazo ou a parcela) e o saldo devedor informado pela Caixa depois dela. A saída da conta corrente é uma transferência para a conta do financiamento (G34); pode vir da reserva Amortização do financiamento (o resgate da caixinha + a transferência).
-- Divergência entre o saldo devedor calculado (G33) e o informado pela Caixa aparece na tela do financiamento, para conferir.
+- Tela **Relatórios** (menu principal): **período** de um mês a outro (padrão: os últimos 12 meses até o atual) e os filtros **pessoa** e **conta** (G38). Três abas:
+  - **Despesas por categoria**: total do período por categoria, com o % do total e a média por mês; ao abrir, as subcategorias. A mesada do outro é uma linha só (G37).
+  - **Evolução**: por mês, receitas, despesas e saldo (receitas − despesas), com uma barra simples; e, escolhendo uma categoria de despesa, o total dela mês a mês.
+  - **Receitas por fonte**: total do período por subcategoria de receita (salário, benefício, rendimentos, outros), com o % e o mês a mês; as receitas em conta de benefício (Caju) aparecem destacadas, como no painel (UC-45).
+- Mês sem lançamento entra com zero (a média divide pelos meses do período).
+
+### UC-62 Exportar CSV dos lançamentos
+
+- Na lista de lançamentos, **Exportar CSV** com os filtros atuais (mês, conta, tipo, busca). Uma linha por item (o lançamento sem itens, como transferência ou ajuste, vira uma linha).
+- Colunas: data, competência, conta, tipo, descrição, categoria, subcategoria, valor do item, valor do lançamento, parcela (n/N), dividido com (pessoas e valores).
+- Formato para o Excel em português: separador `;`, vírgula decimal, UTF-8 com BOM, datas `dd/mm/aaaa`.
+- Privacidade (G37): só o que a pessoa vê na lista.
+
+### UC-63 Consultar auditoria (histórico no registro)
+
+- **Histórico** no lançamento, na transferência, na conta, na reserva, na caixinha (movimentos e retratos) e no contrato do financiamento: quem criou, alterou ou excluiu, quando e o que mudou (campo: antes → depois), com os nomes dos campos em português e os valores formatados (R$, datas, nomes de conta e subcategoria).
+- Só os registros que a pessoa pode ver (G37). Senhas e tokens nunca entram no log (já é assim).
+- O log continua só de inserção; a tela só lê.
+
+### UC-64 Gerenciar notificações
+
+- A central, as preferências por tipo e o e-mail-resumo diário já existem (UC-38).
+- **Novo aviso** `investment_snapshot_missing`: no último dia do mês, para quem tem caixinha sem retrato naquele mês, "Registre o saldo da caixinha X" (sem o retrato, o mês fica sem rendimento, UC-52). Some sozinho quando o retrato é registrado. E-mail: sim, por padrão.
+
+### UC-60 Ver painel do mês (completo)
+
+- Além do que já mostra (receitas, despesas, orçamento, contas a vencer, a receber, patrimônio, reservas, saldos), o Início ganha **faturas de cartão**: por cartão, o que falta pagar nas faturas fechadas e o valor da fatura aberta, com o link para a tela do cartão.
+
+### PWA
+
+- Manifesto (nome, ícones, cor do tema) para **instalar no celular** (Android e iOS: "Adicionar à tela inicial"), abrindo em tela cheia no Início.
+- Sem modo offline: sem internet, o app mostra a mensagem de erro de sempre.

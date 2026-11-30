@@ -835,3 +835,33 @@ Migration `manual_cards`:
 - O aviso `card_bill_due_soon` (UC-38) usa as faturas calculadas; a `reference_key` é o cartão + o mês da fatura.
 - O patrimônio (G35, fase 5) vai subtrair o que falta pagar nas faturas.
 - **Testes**: pgTAP `118_card_months` (soma por competência, pagamentos, arquivados fora, dias só no cartão); unitários do ciclo (`card-cycle`), das faturas (`card-bills`) e do parcelamento (`installments`); e2e `cards`.
+
+## 21. Fase 6: relatórios e refinamentos
+
+> Escrito no início da fase 6 (2026-11-30). Casos de uso em [casos de uso, fase 6](diagramas/casos-de-uso.md#fase-6--especificação-dos-casos-de-uso).
+
+### 21.1 PRs
+
+| PR | Entrega | Banco |
+|---|---|---|
+| 9 | Este documento e os casos de uso | — |
+| 10 | Relatórios (UC-61): despesas por categoria, evolução e receitas por fonte, com período e filtros de pessoa e conta | `get_report_totals(p_from, p_to)` |
+| 11 | CSV dos lançamentos (UC-62), gerado no back-end com os filtros da lista | — (usa `list_transactions`) |
+| 12 | Histórico no registro (UC-63) | — (lê `audit_logs` pelo índice `(table_name, record_id)`) |
+| 13 | Início com as faturas de cartão (UC-60), aviso `investment_snapshot_missing` (UC-64) e PWA | valor novo em `notification_kind` |
+
+### 21.2 Funções
+
+| Função | Faz |
+|---|---|
+| `get_report_totals(p_from, p_to)` | Como `get_month_totals` (G36: a parte do casal, líquida de divisões, reembolsos e baixas; excedente de reembolso como receita), mas para um intervalo de competências e com o mês, a conta e o dono em cada linha. A privacidade (G37) e os filtros (G38) ficam no back-end |
+
+### 21.3 Regras no back-end
+
+- **Relatórios**: agrupam as linhas de `get_report_totals` por categoria, subcategoria e mês; a mesada (e a receita privada) do outro vira uma linha por mês, sem conta, e some quando o filtro é uma conta (G37). Meses sem lançamento entram com zero.
+- **CSV**: percorre `list_transactions` com os filtros da lista (já com a privacidade), uma linha por item; `;`, vírgula decimal, UTF-8 com BOM.
+- **Histórico**: só tabelas de uma lista fechada (`transactions` com `transaction_items`, `accounts`, `reserves` com `reserve_accounts`, `investment_movements`, `investment_snapshots`, `financing_contracts` com parcelas e amortizações extras); antes de ler, o serviço confere que a pessoa vê o registro. Os nomes de quem alterou vêm de `users`; as colunas omitidas do log (6) continuam fora.
+
+### 21.4 Testes pgTAP novos
+
+- `122_report_totals`: intervalo de competências; parte do casal líquida (divisão, reembolso, baixa); arquivados e transferências fora; conta e dono em cada linha.

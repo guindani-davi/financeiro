@@ -304,8 +304,8 @@ Exemplos de receita: salários (estimado), venda de VA (fixo), aulas (fixo, mas 
 ### 5.16 Painel e relatórios
 
 - **Painel do mês**: renda (dinheiro) e benefícios separados, despesas, saldo do mês, orçamento por categoria, compromissos a vencer, faturas de cartão em aberto, valores a receber, reservas.
-- **Relatórios**: despesas por categoria/subcategoria (com filtros de pessoa, conta e período), evolução mensal, previsto x realizado, receitas por fonte, quem pagou cada conta da casa, cartões (faturas e parcelas futuras), investimentos, reservas, financiamento.
-- **Exportação** CSV dos relatórios (respeitando a privacidade P2).
+- **Relatórios** (tela Relatórios, decisão de 2026-11-30): despesas por categoria/subcategoria, evolução mensal e receitas por fonte, com filtros de pessoa, conta e período. Previsto × realizado, cartões (faturas e parcelas futuras), investimentos, reservas e financiamento ficam nas telas próprias.
+- **Exportação** CSV dos lançamentos, com os filtros da lista (respeitando a privacidade P2). Decisão de 2026-11-30: os relatórios ficam só na tela.
 - Todos os relatórios usam **competência** e **despesa líquida** (após reembolsos).
 
 ---
@@ -529,7 +529,7 @@ Convenções:
 | **3 — Planejamento** | Compromissos e ocorrências, lembretes, orçamento com vigência, modo Emergência, mesada básica/extra, previsto x realizado ([casos de uso](arquitetura/diagramas/casos-de-uso.md#fase-3--especificação-dos-casos-de-uso), [modelo](arquitetura/04-banco-de-dados.md#17-fase-3-planejamento)) |
 | **4 — Terceiros e benefícios** | Pessoas, reembolsos/baixas, área "A receber", Caju ([casos de uso](arquitetura/diagramas/casos-de-uso.md#fase-4--especificação-dos-casos-de-uso), [modelo](arquitetura/04-banco-de-dados.md#18-fase-4-terceiros-e-benefícios)) |
 | **5 — Patrimônio** | Investimentos (retratos de saldo e movimentos manuais, rendimento), reservas (com a destinação da sobra da mesada), financiamento |
-| **6 — Relatórios e refinamentos** | Relatórios completos, exportação, avisos por e-mail completos, PWA |
+| **6 — Relatórios e refinamentos** | Relatórios (despesas por categoria, evolução, receitas por fonte), CSV dos lançamentos, histórico no registro, aviso de retrato das caixinhas, faturas no Início e PWA instalável ([casos de uso](arquitetura/diagramas/casos-de-uso.md#fase-6--especificação-dos-casos-de-uso)) |
 | **7 — Segurança reforçada** | 2FA (TOTP) com códigos de recuperação |
 
 ---
