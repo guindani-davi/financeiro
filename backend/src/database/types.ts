@@ -2337,6 +2337,19 @@ export type Database = {
           written_off_amount_cents: number;
         }[];
       };
+      get_record_history: {
+        Args: { p_limit?: number; p_targets: Json };
+        Returns: {
+          id: number;
+          new_data: Json;
+          occurred_at: string;
+          old_data: Json;
+          operation: string;
+          record_id: string;
+          table_name: string;
+          user_id: string;
+        }[];
+      };
       get_report_totals: {
         Args: { p_from: string; p_to: string };
         Returns: {

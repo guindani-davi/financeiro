@@ -20,6 +20,7 @@ import { DatabaseModule } from './database/database.module.js';
 import { EmailModule } from './email/email.module.js';
 import { FinancingModule } from './financing/financing.module.js';
 import { HealthModule } from './health/health.module.js';
+import { HistoryModule } from './history/history.module.js';
 import { IdsModule } from './ids/ids.module.js';
 import { InstitutionsModule } from './institutions/institutions.module.js';
 import { InvestmentsModule } from './investments/investments.module.js';
@@ -62,6 +63,7 @@ import { UsersModule } from './users/users.module.js';
     ReservesModule,
     FinancingModule,
     ReportsModule,
+    HistoryModule,
     AttachmentsModule,
     DashboardModule,
     CardsModule,

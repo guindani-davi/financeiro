@@ -21,3 +21,10 @@ Em **Lançamentos**, **Exportar CSV** baixa os lançamentos com os filtros da te
 - uma linha por item (data, competência, conta, tipo, descrição, categoria, subcategoria, valor do item, valor do lançamento, parcela e com quem foi dividido);
 - abre direto no Excel em português (`;`, vírgula decimal e acentos certos);
 - só o que você vê na lista: a mesada do outro não entra.
+
+## Histórico
+
+No lançamento, na transferência, na conta, na reserva, na caixinha e no financiamento, **Histórico** mostra quem criou, alterou ou excluiu, quando e o que mudou (antes → depois).
+
+- Uma linha por gravação: mudar a descrição e um item juntos aparece como uma alteração só.
+- Na conta do outro, a mesada não aparece (nem o valor do lançamento, se ele tiver parte da mesada).

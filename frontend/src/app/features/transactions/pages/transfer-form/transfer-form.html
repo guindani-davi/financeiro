@@ -104,3 +104,7 @@
     </div>
   </form>
 }
+
+@if (original(); as current) {
+  <app-record-history [kind]="HistoryKind.TRANSFER" [recordId]="current.id" />
+}

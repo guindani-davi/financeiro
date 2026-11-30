@@ -9,6 +9,7 @@ import {
   type FinancingPrepayment,
   FinancingPrepaymentMode,
   type FinancingSummary,
+  HistoryKind,
 } from '@financeiro/shared';
 import { firstValueFrom } from 'rxjs';
 import { MoneyPipe } from '../../../../core/formatting/money.pipe';
@@ -17,6 +18,7 @@ import { WealthNav } from '../../../../layout/wealth-nav/wealth-nav';
 import { MoneyInput } from '../../../../ui/money-input/money-input';
 import { todayInSaoPaulo } from '../../../investments/investment-labels';
 import { FinancingApi } from '../../data/financing.api';
+import { RecordHistory } from '../../../history/record-history';
 
 type Panel = 'contract' | 'installment' | 'prepayment' | null;
 
@@ -38,10 +40,11 @@ export function parseRate(text: string): number | null {
  */
 @Component({
   selector: 'app-financing-page',
-  imports: [RouterLink, MoneyPipe, MoneyInput, DatePipe, WealthNav],
+  imports: [RecordHistory, RouterLink, MoneyPipe, MoneyInput, DatePipe, WealthNav],
   templateUrl: './financing-page.html',
 })
 export class FinancingPage implements OnInit {
+  protected readonly HistoryKind = HistoryKind;
   private readonly api = inject(FinancingApi);
   protected readonly Mode = FinancingPrepaymentMode;
   protected readonly modeLabels = MODE_LABELS;

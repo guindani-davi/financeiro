@@ -173,3 +173,7 @@
     </div>
   </form>
 }
+
+@if (account(); as current) {
+  <app-record-history [kind]="HistoryKind.ACCOUNT" [recordId]="current.id" />
+}

@@ -461,3 +461,7 @@
 } @else if (!loaded()) {
   <p class="mt-6 text-sm text-slate-500">Carregando…</p>
 }
+
+@if (data()?.contract) {
+  <app-record-history [kind]="HistoryKind.FINANCING" [recordId]="accountId()" />
+}

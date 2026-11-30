@@ -1,7 +1,7 @@
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { FormField, FormRoot } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
-import { DomainExceptionCode } from '@financeiro/shared';
+import { DomainExceptionCode, HistoryKind } from '@financeiro/shared';
 import { ApiError, errorMessageOf } from '../../../../core/http/api-error';
 import { FieldError } from '../../../../ui/field-error/field-error';
 import { MoneyInput } from '../../../../ui/money-input/money-input';
@@ -14,6 +14,7 @@ import {
   formToBody,
 } from '../../forms/account.form';
 import { AccountsStore } from '../../state/accounts.store';
+import { RecordHistory } from '../../../history/record-history';
 
 /** Data de hoje em São Paulo, `AAAA-MM-DD`. */
 function todayInSaoPaulo(): string {
@@ -23,10 +24,11 @@ function todayInSaoPaulo(): string {
 /** Cadastro (rota `new`) e edição (rota `:accountId`) de conta. */
 @Component({
   selector: 'app-account-form',
-  imports: [FormField, FormRoot, RouterLink, FieldError, MoneyInput],
+  imports: [RecordHistory, FormField, FormRoot, RouterLink, FieldError, MoneyInput],
   templateUrl: './account-form.html',
 })
 export class AccountForm {
+  protected readonly HistoryKind = HistoryKind;
   private readonly router = inject(Router);
   protected readonly store = inject(AccountsStore);
 

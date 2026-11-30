@@ -273,3 +273,7 @@
 } @else {
   <p class="mt-6 text-sm text-slate-500">Carregando…</p>
 }
+
+@if (data(); as current) {
+  <app-record-history [kind]="HistoryKind.RESERVE" [recordId]="current.reserve.id" />
+}

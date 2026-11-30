@@ -1,7 +1,7 @@
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormField, FormRoot } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
-import { AccountType, DomainExceptionCode, type Transfer } from '@financeiro/shared';
+import { AccountType, DomainExceptionCode, HistoryKind, type Transfer } from '@financeiro/shared';
 import { ApiError, errorMessageOf } from '../../../../core/http/api-error';
 import { FieldError } from '../../../../ui/field-error/field-error';
 import { MoneyInput } from '../../../../ui/money-input/money-input';
@@ -13,6 +13,7 @@ import {
   transferToForm,
 } from '../../forms/transfer.form';
 import { TransactionsStore } from '../../state/transactions.store';
+import { RecordHistory } from '../../../history/record-history';
 
 function todayInSaoPaulo(): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
@@ -24,10 +25,11 @@ function todayInSaoPaulo(): string {
  */
 @Component({
   selector: 'app-transfer-form',
-  imports: [FormField, FormRoot, RouterLink, FieldError, MoneyInput],
+  imports: [RecordHistory, FormField, FormRoot, RouterLink, FieldError, MoneyInput],
   templateUrl: './transfer-form.html',
 })
 export class TransferForm {
+  protected readonly HistoryKind = HistoryKind;
   private readonly router = inject(Router);
   protected readonly store = inject(TransactionsStore);
 

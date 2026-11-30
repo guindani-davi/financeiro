@@ -296,3 +296,7 @@
 } @else {
   <p class="mt-6 text-sm text-slate-500">Carregando…</p>
 }
+
+@if (data()) {
+  <app-record-history [kind]="HistoryKind.INVESTMENT" [recordId]="accountId()" />
+}
