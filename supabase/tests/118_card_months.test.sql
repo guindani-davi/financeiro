@@ -1,7 +1,7 @@
 -- Cartões manuais: dias só no cartão; soma por competência com pagamentos e sem arquivados.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(4);
+select plan(5);
 
 insert into public.users (id, name, email, hashed_password, created_at, updated_at) values
   ('019a0000-0000-7000-8000-000000118a01', 'Ana', 'ana-118@example.com', 'x', now(), now());
@@ -23,10 +23,10 @@ create function pg_temp.tx(p_account uuid, p_type text, p_month date, p_amount b
 returns void language plpgsql as $f$
 begin
   insert into public.transactions
-    (id, account_id, transaction_date, reference_month, amount_cents, type, original_description,
+    (id, account_id, transaction_date, reference_month, amount_cents, type,
      description, transfer_id, archived_at, created_at, created_by, updated_at, updated_by)
   values (gen_random_uuid(), p_account, p_month, p_month, p_amount, p_type::public.transaction_type,
-          'x', 'x', p_transfer, case when p_archived then now() end,
+          'x', p_transfer, case when p_archived then now() end,
           now(), '019a0000-0000-7000-8000-000000118a01', now(), '019a0000-0000-7000-8000-000000118a01');
 end;
 $f$;
@@ -70,6 +70,13 @@ select is(
     where payments_cents > 0),
   0,
   'a saída da conta corrente não é pagamento dela'
+);
+
+reset role;
+select throws_ok(
+  $$ select pg_temp.tx('019a0000-0000-7000-8000-000000118d01', 'card_bill_payment', '2031-11-01', 100) $$,
+  '23514', null,
+  'pagamento de fatura é transferência: o tipo legado card_bill_payment é recusado'
 );
 
 select * from finish();

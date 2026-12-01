@@ -17,8 +17,8 @@ values
    '019ab000-0000-7000-8000-000000000002', 'credit_card', 'Cartão Ana 115', '2031-01-01',
    now(), '019a0000-0000-7000-8000-000000115a01', now(), '019a0000-0000-7000-8000-000000115a01');
 
-insert into public.people (id, name, document, created_at, created_by, updated_at, updated_by) values
-  ('019a0000-0000-7000-8000-000000115b01', 'Pai 115', '11122233344', now(),
+insert into public.people (id, name, created_at, created_by, updated_at, updated_by) values
+  ('019a0000-0000-7000-8000-000000115b01', 'Pai 115', now(),
    '019a0000-0000-7000-8000-000000115a01', now(), '019a0000-0000-7000-8000-000000115a01');
 
 -- Despesa de um item (com partes opcionais), no mês dado.
@@ -31,7 +31,7 @@ begin
       'id', p_id, 'account_id', p_account, 'transaction_date', p_date,
       'reference_month', date_trunc('month', p_date)::date,
       'amount_cents', -p_amount, 'type', 'expense',
-      'original_description', 'Compra', 'description', 'Compra',
+      'description', 'Compra',
       'created_at', now(), 'created_by', '019a0000-0000-7000-8000-000000115a01',
       'updated_at', now(), 'updated_by', '019a0000-0000-7000-8000-000000115a01'),
     jsonb_build_array(jsonb_build_object(
@@ -52,10 +52,10 @@ create function pg_temp.inflow(p_id uuid, p_account uuid, p_date date, p_type te
 returns void language plpgsql as $f$
 begin
   insert into public.transactions
-    (id, account_id, transaction_date, reference_month, amount_cents, type, original_description,
+    (id, account_id, transaction_date, reference_month, amount_cents, type,
      description, created_at, created_by, updated_at, updated_by)
   values (p_id, p_account, p_date, date_trunc('month', p_date)::date, p_amount,
-          p_type::public.transaction_type, 'Entrada', 'Entrada',
+          p_type::public.transaction_type, 'Entrada',
           now(), '019a0000-0000-7000-8000-000000115a01', now(), '019a0000-0000-7000-8000-000000115a01');
 end;
 $f$;

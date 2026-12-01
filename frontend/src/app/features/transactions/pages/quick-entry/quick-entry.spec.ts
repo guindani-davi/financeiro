@@ -17,7 +17,6 @@ const delivery = (id: string) =>
     '2026-11-01',
     -1_000,
     'iFood',
-    'iFood',
     null,
     [new TransactionItem(`${id}-i`, 'sub-delivery', 1_000, null, false)],
     `v-${id}`,

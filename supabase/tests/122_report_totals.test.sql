@@ -27,10 +27,10 @@ create function pg_temp.add(p_id text, p_account text, p_type text, p_amount big
 returns void language plpgsql as $f$
 begin
   insert into public.transactions
-    (id, account_id, transaction_date, reference_month, amount_cents, type, original_description,
+    (id, account_id, transaction_date, reference_month, amount_cents, type,
      description, archived_at, created_at, created_by, updated_at, updated_by)
   values (p_id::uuid, p_account::uuid, p_month::date, p_month::date, p_amount,
-          p_type::public.transaction_type, 'x', 'x', case when p_archived then now() end,
+          p_type::public.transaction_type, 'x', case when p_archived then now() end,
           now(), '019a0000-0000-7000-8000-000000122a01', now(), '019a0000-0000-7000-8000-000000122a01');
   insert into public.transaction_items
     (id, transaction_id, subcategory_id, amount_cents, created_at, created_by, updated_at, updated_by)

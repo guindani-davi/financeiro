@@ -18,7 +18,6 @@ const expense = new Transaction(
   '2026-11-01',
   -15_050,
   'Compra "grande"',
-  'x',
   null,
   [
     new TransactionItem('i1', 'market', 10_050, null, false, [
@@ -38,7 +37,6 @@ const transfer = new Transaction(
   '2026-11-01',
   80_000,
   '=SOMA(A1)',
-  'x',
   'tr',
   [],
   'u',

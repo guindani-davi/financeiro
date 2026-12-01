@@ -265,7 +265,7 @@ export class TransactionsService extends ITransactionsService {
     });
   }
 
-  /** Transferências têm as duas pontas e rota própria (PR 5); aporte e resgate, Investimentos. */
+  /** Transferências têm as duas pontas e rota própria (UC-14); aporte e resgate, Investimentos. */
   private assertNotTransfer(record: TransactionRecord): void {
     if (record.transaction.type === TransactionType.TRANSFER) {
       throw new ValidationFailedException([

@@ -22,10 +22,10 @@ declare
   n integer := 0;
 begin
   insert into public.transactions
-    (id, account_id, transaction_date, reference_month, amount_cents, type, original_description,
+    (id, account_id, transaction_date, reference_month, amount_cents, type,
      description, archived_at, created_at, created_by, updated_at, updated_by)
   values (p_id::uuid, '019a0000-0000-7000-8000-000000105c01', p_month::date, p_month::date, p_amount,
-          p_type::public.transaction_type, 'x', 'x', case when p_archived then now() end,
+          p_type::public.transaction_type, 'x', case when p_archived then now() end,
           now(), '019a0000-0000-7000-8000-000000105a01', now(), '019a0000-0000-7000-8000-000000105a01');
   foreach sub in array p_subs loop
     n := n + 1;

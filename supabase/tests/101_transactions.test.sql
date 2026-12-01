@@ -25,7 +25,7 @@ returns jsonb language sql as $$
   select jsonb_build_object(
     'id', p_id, 'account_id', p_account, 'transaction_date', '2026-11-10',
     'reference_month', '2026-11-01', 'amount_cents', p_amount, 'type', p_type,
-    'original_description', 'Teste', 'description', 'Teste',
+    'description', 'Teste',
     'created_at', '2026-11-10T12:00:00Z', 'created_by', '019a0000-0000-7000-8000-000000101a01',
     'updated_at', '2026-11-10T12:00:00Z', 'updated_by', '019a0000-0000-7000-8000-000000101a01')
 $$;

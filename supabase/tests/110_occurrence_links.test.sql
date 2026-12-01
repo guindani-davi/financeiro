@@ -26,7 +26,7 @@ begin
     jsonb_build_object(
       'id', p_id, 'account_id', '019a0000-0000-7000-8000-000000110d01', 'transaction_date', p_date,
       'reference_month', date_trunc('month', p_date)::date, 'amount_cents', -p_amount, 'type', 'expense',
-      'original_description', 'Manual', 'description', 'Manual',
+      'description', 'Manual',
       'created_at', now(), 'created_by', '019a0000-0000-7000-8000-000000110a01',
       'updated_at', now(), 'updated_by', '019a0000-0000-7000-8000-000000110a01'),
     jsonb_build_array(jsonb_build_object(
@@ -97,7 +97,7 @@ select set_eq(
   $$ select pg_temp.suggested('019a0000-0000-7000-8000-000000110a02',
        pg_temp.occurrence('019a0000-0000-7000-8000-000000110b02', '2028-01-01')) $$,
   $$ values ('019a0000-0000-7000-8000-000000110e02'::uuid) $$,
-  'sem caixa de entrada: a Bia também vê a sugestão do lançamento da Ana'
+  'a Bia também vê a sugestão do lançamento da Ana (a sugestão é do casal)'
 );
 
 insert into public.occurrence_dismissals

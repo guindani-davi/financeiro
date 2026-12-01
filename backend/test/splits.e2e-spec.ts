@@ -101,28 +101,18 @@ describe('Pessoas e rateio (e2e)', () => {
     await app.close();
   });
 
-  it('cadastra pessoas (do casal) e valida o documento', async () => {
-    const invalid = await as('ana', 'post', '/people').send({
-      name: `Pai ${suffix}`,
-      document: '123',
-      pixKey: null,
-      notes: null,
-    });
-    expect(invalid.status).toBe(400);
-
+  it('cadastra pessoas (do casal)', async () => {
     father = (
       await as('ana', 'post', '/people').send({
         name: `Pai ${suffix}`,
-        document: '123.456.789-09',
         pixKey: null,
         notes: null,
       })
     ).body.data;
-    expect(father.document).toBe('12345678909');
+    expect(father.name).toBe(`Pai ${suffix}`);
     mother = (
       await as('bia', 'post', '/people').send({
         name: `Mãe ${suffix}`,
-        document: null,
         pixKey: null,
         notes: null,
       })

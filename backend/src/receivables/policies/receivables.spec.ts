@@ -4,7 +4,6 @@ import { summarize } from './receivables.js';
 const person = (id: string, name: string): Person => ({
   id,
   name,
-  document: null,
   pixKey: null,
   notes: null,
   archived: false,

@@ -16,8 +16,6 @@ import { IAccountsRepository } from '../i.accounts.repository.js';
 
 const LABELS: EntityLabels = { definite: 'a conta', indefinite: 'uma conta com esse apelido' };
 
-const FUNCTION_ERRORS = {};
-
 @Injectable()
 export class AccountsRepository extends IAccountsRepository {
   private readonly database: IDatabaseClient;
@@ -58,7 +56,7 @@ export class AccountsRepository extends IAccountsRepository {
       .insert(row)
       .select('*')
       .single();
-    if (error) throw toDomainException(error, LABELS, FUNCTION_ERRORS);
+    if (error) throw toDomainException(error, LABELS);
     return this.toModel(created, await this.balances());
   }
 

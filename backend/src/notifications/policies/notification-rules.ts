@@ -82,8 +82,8 @@ const money = (cents: number) => Money.fromCents(cents).format();
 
 /**
  * Avisos do dia (UC-38). Cada um tem uma referência estável: o job pode rodar de novo sem
- * repetir. Nada privado (G20): compromissos nunca são de mesada e a revisão vai só com a
- * quantidade, para o dono da conta.
+ * repetir. Nada privado (G20): compromissos nunca são de mesada; a fatura e o retrato vão para o
+ * dono do cartão ou da caixinha (os dois, se for do casal).
  */
 export function notificationDrafts(input: NotificationRulesInput): NotificationDraft[] {
   const drafts: NotificationDraft[] = [];

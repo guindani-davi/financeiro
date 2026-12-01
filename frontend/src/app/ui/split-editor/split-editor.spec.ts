@@ -5,7 +5,6 @@ import { equalShares, SplitEditor, sharesProblem } from './split-editor';
 const person = (id: string, name: string): Person => ({
   id,
   name,
-  document: null,
   pixKey: null,
   notes: null,
   archived: false,

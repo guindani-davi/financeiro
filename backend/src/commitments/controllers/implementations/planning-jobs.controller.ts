@@ -26,8 +26,8 @@ export class PlanningJobsController extends IPlanningJobsController {
   }
 
   /**
-   * Diário (vercel.json), uma hora depois da sincronização: gera as contas do mês e do seguinte
-   * e depois os avisos e o e-mail-resumo (UC-31, UC-38).
+   * Diário (vercel.json, 10h UTC = 7h em São Paulo): gera as contas do mês e do seguinte e
+   * depois os avisos e o e-mail-resumo (UC-31, UC-38, UC-64).
    */
   @Get('daily-planning')
   public async dailyPlanning(): Promise<DailyPlanningJobResult> {

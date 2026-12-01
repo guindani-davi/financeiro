@@ -26,11 +26,6 @@ export class CreatePersonBodyDTO implements CreatePersonBody {
   @MaxLength(PERSON_NAME_MAX_LENGTH)
   public name!: string;
 
-  @ValidateIf((body: CreatePersonBodyDTO) => body.document !== null)
-  @IsString()
-  @MaxLength(20)
-  public document!: string | null;
-
   @ValidateIf((body: CreatePersonBodyDTO) => body.pixKey !== null)
   @IsString()
   @MaxLength(PERSON_PIX_KEY_MAX_LENGTH)

@@ -1,6 +1,6 @@
 # 03 — Front-end
 
-> Rascunho · 2026-11-16 · Base: [especificação](../especificacao.md) (telas na seção 11, requisitos não funcionais na seção 10) e [02 — Back-end](02-backend.md).
+> Vigente · 2026-11-16 · atualizado em 2026-12-01 · Base: [especificação](../especificacao.md) (telas na seção 11, requisitos não funcionais na seção 10) e [02 — Back-end](02-backend.md).
 > Diagramas: [classes do front-end](diagramas/classes-frontend.md) · [renovação de sessão no front](diagramas/sequencia/front-renovar-sessao.md).
 > Fontes consultadas em nov/2026: [style guide do Angular](https://angular.dev/style-guide), [novidades do Angular 22.0 (Ninja Squad)](https://blog.ninja-squad.com/2026/06/03/what-is-new-angular-22.0), [lançamento do v22 (InfoQ)](https://www.infoq.com/news/2026/08/angular-v22-released/).
 
@@ -20,7 +20,7 @@ O que o v22 traz e que este projeto adota:
 | **`HttpClient` com Fetch** | padrão | Nada a configurar |
 | **`strictTemplates`** | padrão | Ligado |
 | **Vitest** | test runner principal | Testes unitários (já previsto no Husky e no CI) |
-| **Angular Aria** (`@angular/aria`) | estável (GA) | Base acessível dos componentes de UI |
+| **Angular Aria** (`@angular/aria`) | estável (GA) | Instalado, ainda sem uso: os componentes de hoje usam elementos HTML nativos |
 | `@boundary` (error boundary no template) | ainda não está no 22.0 | Avaliar quando sair |
 | `debounced()` | experimental | **Não usar** (regra: nada experimental) |
 
@@ -41,35 +41,34 @@ O style guide do Angular recomenda organizar **por funcionalidade** (*feature*),
 ```
 frontend/src/
 ├─ main.ts
-├─ index.html
+├─ index.html                   # liga o manifest.webmanifest (PWA)
 ├─ styles.css                   # Tailwind + tokens de design
 └─ app/
-   ├─ app.ts / app.html         # componente raiz
+   ├─ app.ts                    # componente raiz (só o <router-outlet />)
    ├─ app.config.ts             # providers globais
    ├─ app.routes.ts             # rotas de primeiro nível (lazy)
    ├─ core/                     # infraestrutura global (uma instância)
    │  ├─ http/
    │  │  ├─ api-client.ts       # wrapper do HttpClient: prefixo /api e envelope { data }
    │  │  ├─ api-error.ts        # erro tipado a partir do ApiErrorResponse
-   │  │  ├─ auth.interceptor.ts
+   │  │  ├─ client-header.interceptor.ts
    │  │  └─ error.interceptor.ts
    │  ├─ session/
    │  │  ├─ session.store.ts    # usuário logado e access token
-│  │  ├─ auth.facade.ts      # login, logout e redefinição de senha
+   │  │  ├─ auth.facade.ts      # login, logout e redefinição de senha
    │  │  ├─ token-refresher.ts  # renovação única e compartilhada
-   │  │  ├─ auth.guard.ts
+   │  │  ├─ auth.interceptor.ts
+   │  │  ├─ auth.guards.ts      # authGuard e guestGuard
    │  │  ├─ i.auth.api.ts
    │  │  └─ implementations/auth.http-api.ts
-   │  ├─ feedback/toast.service.ts
-   │  └─ formatting/            # locale pt-BR, fuso, pipes globais
+   │  ├─ files/prepare-upload.ts  # reduz fotos antes do envio
+   │  └─ formatting/money.pipe.ts
    ├─ ui/                       # componentes visuais reutilizáveis, sem regra de negócio
-   │  ├─ button/
    │  ├─ money-input/
-   │  ├─ month-picker/
-   │  ├─ dialog/
-   │  ├─ bottom-sheet/
-   │  └─ ...
-   ├─ layout/                   # casca: navegação inferior (celular), lateral (desktop)
+   │  ├─ split-editor/          # partes do rateio (UC-41)
+   │  └─ field-error/
+   ├─ layout/                   # casca (shell) e os submenus de Planejamento, Patrimônio e Configurações
+   ├─ testing/                  # fakes das APIs para os testes
    └─ features/
       ├─ auth/                  # login, redefinição de senha
       ├─ dashboard/
@@ -79,15 +78,15 @@ frontend/src/
       │  ├─ data/
       │  │  ├─ i.accounts.api.ts
       │  │  ├─ implementations/accounts.http-api.ts
-      │  │  └─ account.mapper.ts
+      │  │  └─ accounts.mapper.ts
       │  ├─ state/accounts.store.ts
       │  ├─ forms/account.form.ts
-      │  ├─ pages/
-      │  │  ├─ account-list/      # account-list.ts / .html / .spec.ts
-      │  │  └─ account-detail/
-      │  └─ components/
-      │     └─ account-card/
-      └─ ...                    # uma pasta por tela da especificação (seção 11)
+      │  └─ pages/
+      │     ├─ account-list/      # account-list.ts / .html (+ .spec.ts)
+      │     ├─ account-form/
+      │     ├─ card-summary/
+      │     └─ institution-list/
+      └─ ...                    # categories, people, planning, notifications, investments, reserves, financing, reports, history
 ```
 
 Regras:
@@ -108,7 +107,7 @@ O Angular 20+ deixou opcional o sufixo de tipo (`user-profile.ts` em vez de `use
 | Mapper | `account.mapper.ts` | `AccountMapper` |
 | Formulário | `account.form.ts` | `createAccountForm()` + `AccountFormModel` |
 | Pipe | `money.pipe.ts` | `MoneyPipe` |
-| Guard / interceptor | `auth.guard.ts`, `auth.interceptor.ts` | `authGuard`, `authInterceptor` (funções) |
+| Guard / interceptor | `auth.guards.ts`, `auth.interceptor.ts` | `authGuard`, `authInterceptor` (funções) |
 
 - Componentes seguem o padrão novo do Angular (sem sufixo). As demais classes mantêm o papel no nome do arquivo, como no back-end.
 - Seletor dos componentes com o prefixo `app-` (`<app-account-card>`).
@@ -249,7 +248,8 @@ Com o Vercel Services, front e API ficam no mesmo domínio (`/api/*` vai para o 
 | Interceptor | Faz |
 |---|---|
 | `authInterceptor` | Adiciona `Authorization: Bearer <access token>` nas chamadas para `/api` (exceto as rotas públicas de auth). Num `401`, pede ao `TokenRefresher` uma renovação e repete a chamada **uma vez** |
-| `errorInterceptor` | Converte o corpo de erro da API em `ApiError` (código, mensagem em pt-BR, detalhes). Erros sem tratamento local viram *toast* |
+| `errorInterceptor` | Converte o corpo de erro da API em `ApiError` (código, mensagem em pt-BR, detalhes). A tela que fez a chamada mostra a mensagem |
+| `clientHeaderInterceptor` | Adiciona `X-Requested-With: XMLHttpRequest` nas chamadas para `/api` (proteção CSRF nas rotas de auth) |
 
 O `TokenRefresher` é uma classe: se várias chamadas recebem `401` ao mesmo tempo, **só uma renovação acontece**, e as outras esperam por ela. Entre **abas**, a renovação usa a Web Locks API (`navigator.locks.request('session-refresh', ...)`): sem isso, duas abas renovando juntas apresentariam o mesmo refresh token, e o back-end trataria o segundo uso como roubo e derrubaria todas as sessões. Fluxo completo no [diagrama de sequência](diagramas/sequencia/front-renovar-sessao.md).
 
@@ -275,12 +275,12 @@ As telas de entrada usam o `AuthFacade` (`core/session/`), que chama o `IAuthApi
 | Tema | Decisão |
 |---|---|
 | CSS | **Tailwind CSS 4** (como no `base-saas`), com os tokens de design (cores, espaçamentos, raios) como variáveis CSS em `styles.css`. Tema claro e escuro |
-| Componentes | Biblioteca própria em `ui/`, construída sobre **Angular Aria** (acessibilidade de teclado e leitores de tela) e o **CDK** (overlays, dialogs). Sem Angular Material, para ter um visual próprio e um bundle menor |
-| Ícones | Lucide (`lucide-angular`), importando só os ícones usados |
+| Componentes | Biblioteca própria em `ui/`, com elementos HTML nativos (inputs, `select`, botões) e telas inteiras no lugar de modais. **Angular Aria** e o **CDK** estão instalados para quando surgir um componente que precise deles (combobox, overlay), mas nada os importa hoje. Sem Angular Material, para ter um visual próprio e um bundle menor |
+| Ícones | Sem biblioteca de ícones: os poucos que existem são SVG direto no template |
 | Layout | Celular: barra de navegação inferior com 4 ou 5 destinos e um botão de "lançar" sempre à mão. Desktop: menu lateral |
-| Ações rápidas | *Bottom sheet* no celular e dialog no desktop |
-| Gráficos | Escolha na fase de relatórios (fase 6). Carregados com `@defer` para não pesar nas outras telas |
-| Instalação no celular | Web app manifest (ícone na tela inicial, abre em tela cheia). **Sem service worker com cache de dados**: dados financeiros não ficam guardados no aparelho |
+| Ações rápidas | Lançamento rápido numa tela própria, com atalho no menu (celular e desktop) |
+| Gráficos | Sem biblioteca de gráficos (decidido na fase 6): as barras dos relatórios são feitas em CSS |
+| Instalação no celular | Web app manifest (`public/manifest.webmanifest`: ícone na tela inicial, abre em tela cheia), entregue na fase 6. **Sem service worker com cache de dados**: dados financeiros não ficam guardados no aparelho. Guia: [instalar no celular](../guias/instalar-no-celular.md) |
 
 ### 7.1 Formatação
 - `LOCALE_ID` = `pt-BR` e fuso `America/Sao_Paulo` em todos os pipes de data.
@@ -318,6 +318,6 @@ O front só exibe o que a API devolve. Para o outro usuário, a API manda apenas
 
 ## 11. Pendências deste documento
 
-- [ ] Biblioteca de gráficos (fase 6).
+- [x] Biblioteca de gráficos (fase 6): nenhuma; barras em CSS.
 - [x] Pacote `@financeiro/shared` (ESM) funcionando no build e nos testes do Angular e do Nest (fase 0).
 - [x] Proxy do `ng serve` (`proxy.conf.json`, `/api` → `localhost:3000`) validado com a API local (fase 0).

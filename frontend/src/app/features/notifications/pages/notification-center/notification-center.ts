@@ -55,8 +55,8 @@ import { NotificationsStore } from '../../state/notifications.store';
         <li
           class="rounded-xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500 dark:border-slate-700"
         >
-          Nenhum aviso. Eles chegam toda manhã: contas da casa a vencer ou atrasadas, faturas e
-          lançamentos esperando revisão.
+          Nenhum aviso. Eles chegam toda manhã: contas da casa a vencer ou atrasadas, faturas a
+          vencer e, no fim do mês, o saldo das caixinhas a registrar.
         </li>
       }
     </ul>

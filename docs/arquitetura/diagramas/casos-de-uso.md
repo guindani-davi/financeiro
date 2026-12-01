@@ -1,6 +1,6 @@
 # Diagrama de casos de uso
 
-> Rascunho · 2026-11-16 · Fonte: [especificação](../../especificacao.md), seção 5.
+> Vigente · 2026-11-16 · atualizado em 2026-12-01 · Fonte: [especificação](../../especificacao.md), seção 5.
 > Revisado em 2026-11-30 (**virada para o manual**): a integração com o Pluggy saiu; tudo é lançado à mão. Ver [Virada para o manual](#virada-para-o-manual--especificação-2026-11-30).
 > Notação (flowchart Mermaid): **retângulo** = ator · **elipse** = caso de uso · **caixa** = fronteira do sistema · linha tracejada = `«include»`/`«extend»`.
 
@@ -9,7 +9,7 @@
 | Ator | Descrição |
 |---|---|
 | **Usuário** | Davi ou a noiva. Os dois têm as mesmas permissões; o que muda é a visibilidade da mesada do outro. |
-| **Agendador** | Vercel Cron, que dispara os jobs diários. |
+| **Agendador** | Vercel Cron, que dispara o job diário (`daily-planning`). |
 | **Resend** | Serviço de e-mail (sistema externo). |
 
 ## Visão geral por módulo
@@ -53,7 +53,6 @@ flowchart LR
         UC03([UC-03 Sair])
         UC04([UC-04 Solicitar redefinição de senha])
         UC05([UC-05 Redefinir senha])
-        UC06([UC-06 Ver e encerrar sessões])
     end
 
     U --- UC01
@@ -61,7 +60,6 @@ flowchart LR
     U --- UC03
     U --- UC04
     U --- UC05
-    U --- UC06
     UC04 --- R
 ```
 
@@ -215,7 +213,7 @@ flowchart LR
 | # | Regra |
 |---|---|
 | G1 | **Quem pode alterar**: numa conta **com dono**, só o dono lança, edita ou exclui transações. Numa conta **do casal** (sem dono), os dois. **Exceção: transferências**, que qualquer um dos dois registra, edita ou exclui (não têm itens nem parte privada, e um Pix entre os dois sempre toca a conta do outro). Ver é sempre permitido aos dois, com a privacidade da mesada (UC-17). |
-| G2 | **Tipos de transação nesta fase**: `expense`, `income`, `transfer` e `adjustment`. `refund` chega na fase 4. O pagamento de fatura (`card_bill_payment`) e o aporte/resgate (`investment_*`) são lançados à mão pelo fluxo de transferência (UC-14), com as duas pontas de uma vez (revisto em 2026-11-30). |
+| G2 | **Tipos de transação nesta fase**: `expense`, `income`, `transfer` e `adjustment`. `refund` chega na fase 4. O pagamento de fatura é uma transferência comum (`transfer`) da conta corrente para o cartão, pelo fluxo de transferência (UC-14). O aporte e o resgate (`investment_*`) são lançados só em Patrimônio › Investimentos (UC-50), e a amortização extra, só em Patrimônio › Financiamento (UC-56). `card_bill_payment` é um valor legado do enum, nunca usado (revisto em 2026-11-30 e 2026-12-01). |
 | G3 | **Sinal do valor**: despesa sempre negativa, receita sempre positiva, transferência negativa na origem e positiva no destino, ajuste com qualquer sinal (nunca zero). O usuário digita o valor sem sinal; o tipo define o sinal (no ajuste, a tela pergunta se aumenta ou diminui o saldo). |
 | G4 | **Excluir** uma transação é arquivá-la (`archived_at`): some de listas, saldos e painel, mas fica no banco e no log de auditoria. Não há `DELETE`. |
 | G5 | **Concorrência**: toda edição envia o `updatedAt` lido; se o outro usuário alterou antes, a API responde 409 e a tela pede para recarregar. |
@@ -251,7 +249,7 @@ flowchart LR
   - itens em subcategoria **privada** só em conta com dono: a mesada é sempre de alguém.
 - **Arquivar (excluir)** é uma atualização simples de `archived_at` com o `updatedAt` lido; não precisa de função SQL.
 - **Edição**: troca os itens inteiros numa operação atômica (o log de auditoria guarda o antes e o depois). Itens que já usavam uma subcategoria hoje arquivada podem continuar com ela.
-- `original_description` guarda a descrição do momento do lançamento e não muda (se a coluna continua é decidido na limpeza do banco, [04, seção 20](../04-banco-de-dados.md#20-virada-para-o-manual)).
+- A coluna `original_description` (descrição do momento do lançamento) saiu em 2026-12-01 ([04, seção 21.6](../04-banco-de-dados.md#216-limpeza-do-pente-fino-2026-12-01)): no manual, era sempre igual à descrição.
 - **Erros de negócio**: soma dos itens diferente do valor; subcategoria de outro tipo ou arquivada; item privado em conta do casal; conta arquivada; data anterior ao saldo inicial; sem permissão (G1).
 
 ### UC-14 Registrar transferência entre contas
@@ -259,7 +257,7 @@ flowchart LR
 - **Campos**: conta de origem, conta de destino (diferentes e ativas), data, competência, valor e descrição.
 - Grava **duas transações** do tipo `transfer` ligadas pelo mesmo `transfer_id`: saída na origem e entrada no destino, mesma data e competência, numa operação atômica.
 - Editar ou excluir uma ponta age sempre sobre **as duas**.
-- Não entra em receita nem despesa. Transferir para um cartão é o **pagamento da fatura** (UC-18); para uma caixinha, o **aporte**, e de volta, o **resgate** (UC-50). Os três são lançados por este fluxo.
+- Não entra em receita nem despesa. Transferir para um cartão é o **pagamento da fatura** (UC-18), lançado por este fluxo. A caixinha e a conta do financiamento não aceitam a transferência comum: o **aporte** e o **resgate** são lançados em Patrimônio › Investimentos (UC-50), e a **amortização extra**, em Patrimônio › Financiamento (UC-56).
 
 ### UC-15 Anexar comprovante
 
@@ -301,7 +299,7 @@ flowchart LR
 | UC-03 | Sair | 0 | [auth-logout](sequencia/auth-logout.md) |
 | UC-04 | Solicitar redefinição de senha | 0 | [auth-password-reset](sequencia/auth-password-reset.md) |
 | UC-05 | Redefinir senha | 0 | [auth-password-reset](sequencia/auth-password-reset.md) |
-| UC-06 | Ver e encerrar sessões | 0 | — (CRUD) |
+| UC-06 | ~~Ver e encerrar sessões~~ | — | Removido em 2026-12-01 (nunca construído) |
 | UC-10 | Gerenciar instituições e contas | 1 | — (CRUD; regras abaixo) |
 | UC-11 | Gerenciar categorias e subcategorias | 1 | — (CRUD; regras abaixo) |
 | UC-12, UC-13 | Lançar transação manual com itens | 1 | [tx-lancar-com-itens](sequencia/tx-lancar-com-itens.md) |
@@ -356,7 +354,7 @@ O que saiu, com o substituto quando há:
 
 | # | Antes | Agora |
 |---|---|---|
-| G2 | Pagamento de fatura e aporte chegavam nas fases 2 e 5, importados | Lançados à mão pelo fluxo de transferência (UC-14) |
+| G2 | Pagamento de fatura e aporte chegavam nas fases 2 e 5, importados | Pagamento de fatura: transferência comum para o cartão (UC-14). Aporte e resgate: só em Patrimônio › Investimentos (UC-50). Amortização extra: só em Patrimônio › Financiamento (UC-56) |
 | G20 | Havia o aviso de revisão pendente | Sem aviso de revisão; o de fatura usa a fatura calculada |
 | G28 | Retrato do Open Finance ou manual | Retrato sempre manual |
 | G35 | Faturas em aberto vindas do banco | Faturas em aberto calculadas (UC-18) |
@@ -369,7 +367,7 @@ Ficam como estavam: G1, G3 a G7, G15 a G19, G21 a G27, G29 a G34.
 - **Competência das compras** = mês do vencimento da fatura em que caem. A compra entra na fatura que fecha no mesmo dia ou depois dela; a fatura vence no dia de vencimento seguinte ao fechamento (no mesmo mês, se o dia de vencimento é maior que o de fechamento; senão, no mês seguinte). O formulário e o lançamento rápido preenchem a competência assim; a pessoa pode trocar.
 - **Fatura calculada** (não há cadastro de fatura), por competência:
   - **total** = compras − estornos do cartão naquela competência;
-  - **pagamentos** = transferências (e pagamentos de fatura) que entram no cartão. Eles formam um caixa único que quita as faturas **mais antigas primeiro**, como o banco faz;
+  - **pagamentos** = transferências que entram no cartão. Eles formam um caixa único que quita as faturas **mais antigas primeiro**, como o banco faz;
   - status **aberta** (ainda não fechou), **paga em parte**, **em aberto** (fechou sem pagamento) ou **paga**.
 - **Compra parcelada** ("Parcelas", de 2 a 48, numa despesa de cartão, no formulário):
   - cria as N parcelas de uma vez, com `installment_number` (1..N), `installment_count` (N) e a `purchase_date`;
@@ -423,8 +421,8 @@ Ficam como estavam: G1, G3 a G7, G15 a G19, G21 a G27, G29 a G34.
 ### UC-32 Vincular pagamento a ocorrência
 
 - **Ligar**: uma ocorrência prevista recebe **uma** transação (e uma transação paga no máximo uma ocorrência). A transação precisa estar ativa (não arquivada), na direção certa (saída para despesa, entrada para receita) e não pode ser só de mesada. Ligada, a ocorrência fica `settled`; o valor pago é o valor da transação. Quem pagou = dono da conta da transação (ou "casal").
-- **Pergunta no formulário** (revisto em 2026-11-30): depois de salvar uma despesa (ou receita), se um item cai na subcategoria de um compromisso com ocorrência ainda prevista no mês de competência, o formulário pergunta **"Isto paga [conta] de [mês]?"**. **Sim** liga; **Não** só fecha. Com mais de uma ocorrência possível, a pessoa escolhe qual. Vale também para o lançamento rápido.
-- **Na própria ocorrência**: a tela lista as transações candidatas (direção certa, data até 10 dias antes ou depois do vencimento, com item na subcategoria do compromisso) para ligar à mão.
+- **Pergunta no formulário** (revisto em 2026-11-30): depois de salvar uma despesa (ou receita), se um item cai na subcategoria de um compromisso com ocorrência ainda prevista no mês de competência, o formulário pergunta **"Isto paga [conta] de [mês]?"**. **Sim** liga; **Não** guarda a recusa para aquele par (`occurrence_dismissals`) e a pergunta não volta. Com mais de uma ocorrência possível, a pessoa escolhe qual. A pergunta usa `find_occurrence_suggestions`: transação na direção certa, até 10 dias antes ou depois do vencimento, com item na subcategoria do compromisso. O lançamento rápido não pergunta.
+- **Na própria ocorrência**: a tela lista as transações candidatas (direção certa, ativas, ainda sem ocorrência, data até 15 dias antes ou depois do vencimento, sem filtro de subcategoria; as mais próximas do vencimento primeiro, até 30) para ligar à mão.
 - **Pular** (`skipped`, com observação): o mês não teve a conta (ex.: isenção). **Desfazer** volta para prevista.
 - Se a transação ligada for arquivada, a ocorrência volta a prevista.
 - Os dois podem ligar, pular e desfazer (G15). Ligar não altera a transação.
@@ -495,7 +493,7 @@ Ficam como estavam: G1, G3 a G7, G15 a G19, G21 a G27, G29 a G34.
 
 ### UC-40 Gerenciar pessoas
 
-- Nome (único entre as ativas), documento e chave Pix (opcionais, só para consulta), observação. Arquivar esconde dos formulários; o histórico continua.
+- Nome (único entre as ativas), chave Pix (opcional, só para consulta) e observação. Arquivar esconde dos formulários; o histórico continua.
 - Tela Pessoas (Configurações › Pessoas) e o atalho "Nova pessoa" no rateio.
 
 ### UC-41 Ratear item com pessoas
@@ -513,10 +511,10 @@ Ficam como estavam: G1, G3 a G7, G15 a G19, G21 a G27, G29 a G34.
 - Um reembolso é uma transação `refund` de entrada (o Pix do pai, o estorno do marketplace), lançada à mão.
 - **Vincular** (no formulário do reembolso ou no detalhe): distribuir o valor entre
   - partes de **uma pessoa** em aberto (a tela lista as dela, as mais antigas primeiro), com o valor de cada uma;
-  - **itens de despesa** (estorno sem pessoa), com o valor. A tela lista as **compras candidatas**: despesas da mesma conta, até 90 dias antes, com o mesmo valor primeiro;
+  - **itens de despesa** (estorno sem pessoa), com o valor. A tela lista as **compras candidatas**: itens de despesa fora da mesada, de qualquer conta, até 90 dias antes do reembolso; primeiro os da mesma conta e mesmo valor, depois os da mesma conta;
   - **excedente** (decisão de 2026-11-27, escolha na hora): **crédito da pessoa** (abate os próximos valores dela) ou **receita** (Outras receitas › Outros, ou outra subcategoria de receita).
 - Um reembolso pode cobrir várias partes, e uma parte pode receber vários reembolsos parciais.
-- **Sem sugestões automáticas** (revisto em 2026-11-30): as sugestões pelo documento do Pix e pelo estorno importado saíram com a caixa "A revisar". O vínculo é sempre escolhido na tela.
+- **Sem sugestões automáticas** (revisto em 2026-11-30): as sugestões pelo Pix e pelo estorno importado saíram com a caixa "A revisar". O vínculo é sempre escolhido na tela.
 
 ### UC-43 Dar baixa em valor não reembolsado
 
@@ -597,7 +595,7 @@ Ficam como estavam: G1, G3 a G7, G15 a G19, G21 a G27, G29 a G34.
 - Vale no dia d se começou até d e não terminou (o término é exclusivo). **Encerrar** grava a data em que deixa de valer; o histórico antes dela continua com o vínculo antigo. Encerrar no próprio dia em que começa (ou antes) remove o vínculo, para corrigir um lançado por engano.
 - Trocar a parte = encerrar o atual e vincular de novo a partir da mesma data.
 - No mesmo dia, uma caixinha não passa de 100% somando as reservas, e a vinculada inteira não se divide com outra; a mesma caixinha não se repete na mesma reserva em períodos que se sobrepõem.
-- Hoje: Reserva de emergência = caixinha comum do Davi (inteira); depois, + Reserva Itaú da Josy.
+- Plano: Reserva de emergência = caixinha comum do Davi (inteira); depois, + Reserva Itaú da Josy.
 
 ### UC-37 Destinar sobra da mesada a reserva
 

@@ -51,7 +51,6 @@ export class TransferMapper {
       transaction_date: data.transactionDate,
       reference_month: data.referenceMonth,
       description: data.description,
-      original_description: data.description,
       created_at: audit.at,
       created_by: audit.by,
       updated_at: audit.at,

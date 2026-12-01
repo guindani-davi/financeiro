@@ -28,7 +28,7 @@ begin
       'id', v_id, 'account_id', p_account, 'transaction_date', '2031-05-10',
       'reference_month', '2031-05-01',
       'amount_cents', case when p_type = 'expense' then -p_amount else p_amount end, 'type', p_type,
-      'original_description', 'Teste', 'description', 'Teste',
+      'description', 'Teste',
       'created_at', now(), 'created_by', '019a0000-0000-7000-8000-000000117a01',
       'updated_at', now(), 'updated_by', '019a0000-0000-7000-8000-000000117a01'),
     jsonb_build_array(jsonb_build_object(

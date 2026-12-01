@@ -189,7 +189,6 @@ export class FinancingRepository extends IFinancingRepository {
       transaction_date: data.prepaidOn,
       reference_month: `${data.prepaidOn.slice(0, 7)}-01`,
       description: data.description,
-      original_description: data.description,
       ...stamp,
     };
     const { error } = await this.database.client.rpc('create_financing_prepayment', {

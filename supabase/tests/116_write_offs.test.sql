@@ -23,7 +23,7 @@ select public.create_transaction_with_items(
     'id', '019a0000-0000-7000-8000-000000116e01', 'account_id', '019a0000-0000-7000-8000-000000116d01',
     'transaction_date', '2031-03-10', 'reference_month', '2031-03-01',
     'amount_cents', -90000, 'type', 'expense',
-    'original_description', 'Farmácia', 'description', 'Farmácia',
+    'description', 'Farmácia',
     'created_at', now(), 'created_by', '019a0000-0000-7000-8000-000000116a01',
     'updated_at', now(), 'updated_by', '019a0000-0000-7000-8000-000000116a01'),
   jsonb_build_array(jsonb_build_object(

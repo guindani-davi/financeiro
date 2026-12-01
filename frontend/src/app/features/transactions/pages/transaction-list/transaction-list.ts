@@ -18,7 +18,7 @@ export class TransactionList implements OnInit {
     TransactionType.EXPENSE,
     TransactionType.INCOME,
     TransactionType.ADJUSTMENT,
-    TransactionType.CARD_BILL_PAYMENT,
+    TransactionType.TRANSFER,
     TransactionType.INVESTMENT_DEPOSIT,
     TransactionType.INVESTMENT_WITHDRAWAL,
     TransactionType.REFUND,

@@ -12,7 +12,6 @@ export interface TransactionRow {
   readonly reference_month: string;
   readonly amount_cents: number;
   readonly type: string;
-  readonly original_description: string;
   readonly description: string;
   readonly transfer_id: string | null;
   readonly archived_at: string | null;
@@ -83,7 +82,6 @@ export class TransactionMapper {
         row.reference_month,
         row.amount_cents,
         row.description,
-        row.original_description,
         row.transfer_id,
         row.items.map(
           (item) =>
@@ -115,11 +113,10 @@ export class TransactionMapper {
     };
   }
 
-  /** Linha nova. `original_description` nasce igual à descrição e não muda depois. */
+  /** Linha nova. */
   public toInsert(data: TransactionData, audit: AuditStamp): TablesInsert<'transactions'> {
     return {
       ...this.toColumns(data),
-      original_description: data.description,
       created_at: audit.at,
       created_by: audit.by,
       updated_at: audit.at,

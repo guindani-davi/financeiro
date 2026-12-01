@@ -17,8 +17,8 @@ Em **Novo compromisso**:
   - **Estimado**: a média das 3 últimas contas pagas (luz, água); sem histórico, o valor de partida;
   - **Informado a cada mês**: aparece como "a informar" até alguém digitar (parcela do apartamento).
 - **Começa em**: o primeiro mês que aparece.
-- **Responsável**, **conta habitual**, **meio de pagamento** e **quantos dias antes lembrar** (os lembretes chegam num PR seguinte).
-- **Essencial**: continua no previsto do modo Emergência (próximos PRs).
+- **Responsável**, **conta habitual**, **meio de pagamento** e **quantos dias antes lembrar** (ver [Avisos](#avisos)).
+- **Essencial**: continua no previsto do modo Emergência.
 
 ### Mudar o valor
 
@@ -38,12 +38,12 @@ Se o lançamento ligado for excluído, a conta volta a prevista.
 
 ### Pergunta ao lançar
 
-Ao salvar uma despesa (ou receita) com um item na subcategoria de uma conta da casa ainda prevista no mês, o formulário pergunta **"Isto paga [conta] de [mês]?"**:
+Ao salvar uma despesa (ou receita) no formulário, com um item na subcategoria de uma conta da casa ainda prevista e data até 10 dias antes ou depois do vencimento dela, o formulário pergunta **"Isto paga [conta] de [mês]?"**:
 
 - **Sim** liga o lançamento à conta, que fica **Paga**;
-- **Não** só fecha a pergunta (dá para ligar depois, pela conta).
+- **Não** fecha a pergunta, que não volta para esse lançamento e essa conta (dá para ligar depois, pela conta).
 
-Vale também para o lançamento rápido. Não há regras automáticas nem caixa "A revisar" (saíram na virada para o manual, em 2026-11-30).
+O lançamento rápido não pergunta (ligue depois, pela conta). Não há regras automáticas nem caixa "A revisar" (saíram na virada para o manual, em 2026-11-30).
 
 ### Arquivar
 
@@ -59,7 +59,7 @@ Em **Planejamento › Orçamento**, por mês e **por categoria de despesa**:
   - **Tirar orçamento**: a categoria fica sem orçamento a partir deste mês.
 - Cada categoria mostra o **gasto** (lançamentos com competência no mês), o **a pagar** (contas da casa ainda previstas) e quanto **sobra** ou **estourou**. As contas "a informar" aparecem à parte, sem somar.
 - **Por subcategoria** abre o detalhe; a mesada do outro aparece só como um total ("Mesada — Josy").
-- **Mesada** não tem orçamento manual: vem do valor das mesadas (próximo PR).
+- **Mesada** não tem orçamento manual: vem do valor das mesadas.
 - **Receitas**: previstas (contas da casa de receita) × recebidas.
 
 ### Modo Emergência
@@ -78,7 +78,6 @@ Em **Planejamento › Mesada**, mês a mês:
 - **Alterar valores**: qualquer um dos dois altera a mesada básica e a extra de qualquer um, a partir de um mês (fica no log). Os meses anteriores não mudam.
 - No **modo Emergência**, vale só a básica.
 - No **Orçamento**, a categoria Mesada orça a soma das mesadas dos dois.
-- Destinar a sobra a uma reserva chega na fase 5, com as reservas.
 
 ## Início
 
@@ -94,9 +93,10 @@ Todo dia de manhã (7h) o app gera os avisos e manda **um e-mail-resumo** por pe
 | Conta da casa atrasada | passou do vencimento sem pagamento | idem | sim |
 | Valor a informar | conta "informada a cada mês" sem valor, perto do vencimento | idem | sim |
 | Fatura a vencer | fatura calculada fechada com valor a pagar, 3 dias antes do vencimento ([cartões](cartoes.md)) | dono do cartão | sim |
+| Saldo da caixinha a registrar | no último dia do mês, caixinha sem retrato de saldo naquele mês ([investimentos](investimentos.md)) | dono da caixinha (os dois, se for do casal) | sim |
 
 - O **sino** no topo mostra quantos estão em aberto. A **central** (clicar no sino) lista os avisos; abrir um marca como lido e leva ao assunto. **Marcar todos como lidos** limpa o sino.
-- Quando o assunto se resolve (a conta foi paga ou pulada, os pagamentos quitaram a fatura), o aviso aparece como **resolvido** e sai do sino sozinho.
+- Quando o assunto se resolve (a conta foi paga ou pulada, os pagamentos quitaram a fatura, o retrato do mês foi registrado), o aviso aparece como **resolvido** e sai do sino sozinho.
 - Cada aviso é gerado uma vez só (o job pode rodar de novo sem repetir).
 - **Configurações › Avisos**: escolha quais tipos chegam por e-mail. A central mostra todos.
 - Nenhum aviso cita mesada ou lançamentos privados.

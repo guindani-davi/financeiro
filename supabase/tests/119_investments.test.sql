@@ -39,7 +39,7 @@ declare
   v_user uuid := '019a0000-0000-7000-8000-000000119a01';
   leg jsonb := jsonb_build_object(
     'transaction_date', p_date, 'reference_month', date_trunc('month', p_date)::date,
-    'type', v_type, 'original_description', 'x', 'description', 'x', 'transfer_id', v_transfer,
+    'type', v_type, 'description', 'x', 'transfer_id', v_transfer,
     'created_at', now(), 'created_by', v_user, 'updated_at', now(), 'updated_by', v_user);
 begin
   return public.create_investment_movement(
@@ -86,23 +86,24 @@ select is(
   'líquido = bruto − IR − IOF'
 );
 
--- Aporte importado do Open Finance (arquivado na virada) não tem transfer_id; um ativo precisa.
-select lives_ok(
+-- Aporte ou resgate sempre com o vínculo, ativo ou arquivado (a exceção dos importados saiu).
+select throws_ok(
   $$ insert into public.transactions
        (id, account_id, transaction_date, reference_month, amount_cents, type,
-        original_description, description, archived_at, created_at, created_by, updated_at, updated_by)
+        description, archived_at, created_at, created_by, updated_at, updated_by)
      values (gen_random_uuid(), '019a0000-0000-7000-8000-000000119d02', '2031-01-05', '2031-01-01',
-             -1000, 'investment_deposit', 'x', 'x', now(), now(),
+             -1000, 'investment_deposit', 'x', now(), now(),
              '019a0000-0000-7000-8000-000000119a01', now(), '019a0000-0000-7000-8000-000000119a01') $$,
-  'aporte arquivado sem vínculo (importado) continua válido'
+  '23514', null,
+  'aporte arquivado sem vínculo é recusado (não há mais importados)'
 );
 
 select throws_ok(
   $$ insert into public.transactions
        (id, account_id, transaction_date, reference_month, amount_cents, type,
-        original_description, description, created_at, created_by, updated_at, updated_by)
+        description, created_at, created_by, updated_at, updated_by)
      values (gen_random_uuid(), '019a0000-0000-7000-8000-000000119d02', '2031-01-05', '2031-01-01',
-             -1000, 'investment_deposit', 'x', 'x', now(),
+             -1000, 'investment_deposit', 'x', now(),
              '019a0000-0000-7000-8000-000000119a01', now(), '019a0000-0000-7000-8000-000000119a01') $$,
   '23514', null,
   'aporte ativo precisa do vínculo'

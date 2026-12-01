@@ -1,15 +1,15 @@
 # Arquitetura
 
-> Fase de arquitetura e padrões de código. Base: [especificação](../especificacao.md) e o repositório de referência [`base-saas`](../referencia-base-saas.md).
+> Arquitetura e padrões de código do app em produção (fases 0 a 6), atualizada em 2026-12-01. Base: [especificação](../especificacao.md) e o repositório de referência [`base-saas`](../referencia-base-saas.md).
 
 ## Documentos
 
 | Documento | Conteúdo | Status |
 |---|---|---|
-| [01 — Monorepo](01-monorepo.md) | Estrutura de pastas, workspaces, ferramentas, scripts, hooks, CI/CD e deploy | Rascunho |
-| [02 — Back-end](02-backend.md) | Camadas, convenções de código, erros, banco, autenticação, testes | Rascunho |
-| [03 — Front-end](03-frontend.md) | Angular 22, estrutura por feature, OO no front, stores com signals, Signal Forms, HTTP e sessão, UI, testes | Rascunho |
-| [04 — Banco de dados](04-banco-de-dados.md) | Migrations, convenções de schema, auditoria, permissões, funções SQL, testes pgTAP, Storage e backups | Rascunho |
+| [01 — Monorepo](01-monorepo.md) | Estrutura de pastas, workspaces, ferramentas, scripts, hooks, CI/CD e deploy | Vigente |
+| [02 — Back-end](02-backend.md) | Camadas, convenções de código, erros, banco, autenticação, testes | Vigente |
+| [03 — Front-end](03-frontend.md) | Angular 22, estrutura por feature, OO no front, stores com signals, Signal Forms, HTTP e sessão, UI, testes | Vigente |
+| [04 — Banco de dados](04-banco-de-dados.md) | Migrations, convenções de schema, auditoria, permissões, funções SQL, testes pgTAP, Storage e backups | Vigente |
 
 ## Diagramas
 

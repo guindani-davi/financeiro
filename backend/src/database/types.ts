@@ -1464,7 +1464,6 @@ export type Database = {
           archived_at: string | null;
           created_at: string;
           created_by: string;
-          document: string | null;
           id: string;
           name: string;
           notes: string | null;
@@ -1477,7 +1476,6 @@ export type Database = {
           archived_at?: string | null;
           created_at: string;
           created_by: string;
-          document?: string | null;
           id: string;
           name: string;
           notes?: string | null;
@@ -1489,7 +1487,6 @@ export type Database = {
           archived_at?: string | null;
           created_at?: string;
           created_by?: string;
-          document?: string | null;
           id?: string;
           name?: string;
           notes?: string | null;
@@ -2076,7 +2073,6 @@ export type Database = {
           id: string;
           installment_count: number | null;
           installment_number: number | null;
-          original_description: string;
           purchase_date: string | null;
           reference_month: string;
           transaction_date: string;
@@ -2096,7 +2092,6 @@ export type Database = {
           id: string;
           installment_count?: number | null;
           installment_number?: number | null;
-          original_description: string;
           purchase_date?: string | null;
           reference_month: string;
           transaction_date: string;
@@ -2115,7 +2110,6 @@ export type Database = {
           id?: string;
           installment_count?: number | null;
           installment_number?: number | null;
-          original_description?: string;
           purchase_date?: string | null;
           reference_month?: string;
           transaction_date?: string;
@@ -2432,7 +2426,6 @@ export type Database = {
       payment_method: 'boleto' | 'pix' | 'card' | 'auto_debit' | 'other';
       refund_link_kind: 'share' | 'item' | 'credit' | 'income';
       reserve_share_kind: 'full' | 'amount' | 'percent';
-      rule_direction: 'in' | 'out';
       transaction_type:
         | 'expense'
         | 'income'
@@ -2574,7 +2567,6 @@ export const Constants = {
       payment_method: ['boleto', 'pix', 'card', 'auto_debit', 'other'],
       refund_link_kind: ['share', 'item', 'credit', 'income'],
       reserve_share_kind: ['full', 'amount', 'percent'],
-      rule_direction: ['in', 'out'],
       transaction_type: [
         'expense',
         'income',
