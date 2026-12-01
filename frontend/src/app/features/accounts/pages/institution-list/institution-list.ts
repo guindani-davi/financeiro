@@ -15,7 +15,7 @@ import { AccountsStore } from '../../state/accounts.store';
       routerLink="/accounts"
       ><svg lucideChevronLeft class="-ml-1"></svg>Contas</a
     >
-    <h1 class="mt-2 text-xl font-semibold">Instituições</h1>
+    <h1 class="mt-2 text-2xl font-medium">Instituições</h1>
 
     <form class="mt-4 flex gap-2" (submit)="$event.preventDefault(); add()">
       <input
@@ -34,9 +34,9 @@ import { AccountsStore } from '../../state/accounts.store';
       <p class="alert alert-error alert-soft mt-4" role="alert">{{ message }}</p>
     }
 
-    <ul class="card bg-base-100 border border-base-300 mt-4 divide-y divide-base-300">
+    <ul class="card bg-base-100 border border-base-300 mt-6 divide-y divide-base-300">
       @for (institution of store.institutions(); track institution.id) {
-        <li class="flex items-center gap-2 px-4 py-2" [class.opacity-60]="!institution.isActive()">
+        <li class="flex items-center gap-2 px-5 py-2" [class.opacity-60]="!institution.isActive()">
           @if (editingId() === institution.id) {
             <input
               class="input w-full"
@@ -75,11 +75,11 @@ import { AccountsStore } from '../../state/accounts.store';
           }
         </li>
       } @empty {
-        <li class="px-4 py-3 text-sm text-muted">Carregando…</li>
+        <li class="px-5 py-3 text-sm text-muted">Carregando…</li>
       }
     </ul>
     <p class="mt-2 text-xs text-muted">
-      Arquivar só esconde a instituição na hora de cadastrar contas; as contas existentes continuam.
+      Arquivar só esconde a instituição na hora de cadastrar contas; as contas existentes continuam
     </p>
   `,
 })

@@ -1,15 +1,21 @@
-<div class="flex flex-wrap items-center justify-between gap-3">
-  <h1 class="text-xl font-semibold">Contas</h1>
+<header class="flex flex-wrap items-center justify-between gap-4">
+  <h1 class="text-2xl font-medium">Contas</h1>
   <div class="flex items-center gap-2">
-    <a class="btn btn-ghost btn-sm" routerLink="institutions">Instituições</a>
-    <a class="btn btn-primary" routerLink="new">Nova conta</a>
+    <a class="btn btn-ghost btn-sm" routerLink="institutions">
+      <svg lucideLandmark></svg>
+      Instituições
+    </a>
+    <a class="btn btn-primary" routerLink="new">
+      <svg lucidePlus></svg>
+      Nova conta
+    </a>
   </div>
-</div>
+</header>
 
-<label class="mt-4 inline-flex items-center gap-2 text-sm text-secondary-ink">
+<label class="mt-6 inline-flex items-center gap-2 text-sm text-secondary-ink">
   <input
     type="checkbox"
-    class="size-4 accent-primary"
+    class="checkbox checkbox-sm"
     [checked]="store.showingArchived()"
     (change)="toggleArchived($event)"
   />
@@ -17,47 +23,46 @@
 </label>
 
 @if (store.loadError(); as error) {
-  <p class="mt-6 rounded-lg bg-error/10 px-3 py-2 text-sm text-error" role="alert">
-    {{ errorMessageOf(error) }}
-  </p>
+  <p class="alert alert-error alert-soft mt-6" role="alert">{{ errorMessageOf(error) }}</p>
 } @else if (store.isLoading() && store.accounts().length === 0) {
-  <p class="mt-6 text-sm text-muted">Carregando…</p>
+  <div
+    class="mt-6 text-sm text-muted skeleton h-32 w-full"
+    aria-busy="true"
+    aria-label="Carregando"
+  ></div>
 } @else if (store.groups().length === 0) {
   <div
-    class="mt-6 rounded-xl border border-dashed border-base-300 p-6 text-center text-sm text-muted"
+    class="mt-6 rounded-box border border-dashed border-base-300 p-8 text-center text-sm text-muted"
   >
-    <p>Nenhuma conta cadastrada ainda.</p>
+    <p>Nenhuma conta cadastrada ainda</p>
     <a class="link link-hover link-primary mt-2 inline-block" routerLink="new"
       >Cadastrar a primeira conta</a
     >
   </div>
 } @else {
   @for (group of store.groups(); track group.ownerId) {
-    <section class="mt-6">
-      <div class="mb-2 flex items-baseline justify-between">
-        <h2 class="text-sm font-semibold text-muted">{{ group.title }}</h2>
-        <span class="text-sm tabular-nums" [class.text-error]="group.activeBalanceCents < 0">
+    <section class="mt-8">
+      <div class="mb-3 flex items-baseline justify-between gap-4">
+        <h2 class="text-base font-medium">{{ group.title }}</h2>
+        <span class="text-sm money" [class.text-error]="group.activeBalanceCents < 0">
           {{ group.activeBalanceCents | money }}
         </span>
       </div>
       <ul
-        class="divide-y divide-base-300 overflow-hidden rounded-xl border border-base-300 bg-base-100"
+        class="divide-y divide-base-300 overflow-hidden rounded-box border border-base-300 bg-base-100"
       >
         @for (account of group.accounts; track account.id) {
           <li>
             <a
-              class="flex items-center justify-between gap-3 px-4 py-3 hover:bg-base-200"
+              class="flex min-h-16 items-center justify-between gap-4 px-5 py-3 transition-colors hover:bg-base-200"
               [routerLink]="account.id"
               [class.opacity-60]="!account.isActive()"
             >
               <div class="min-w-0">
-                <p class="truncate font-medium">
+                <p class="truncate">
                   {{ account.nickname }}
                   @if (!account.isActive()) {
-                    <span
-                      class="ml-1 rounded bg-base-300 px-1.5 py-0.5 text-xs font-normal text-secondary-ink"
-                      >arquivada</span
-                    >
+                    <span class="badge badge-ghost badge-sm ml-1">arquivada</span>
                   }
                 </p>
                 <p class="truncate text-sm text-muted">
@@ -65,7 +70,7 @@
                   {{ typeLabels[account.type] }}
                 </p>
               </div>
-              <span class="shrink-0 tabular-nums" [class.text-error]="account.balanceCents < 0">
+              <span class="shrink-0 money" [class.text-error]="account.balanceCents < 0">
                 {{ account.balanceCents | money }}
               </span>
             </a>

@@ -14,7 +14,7 @@ import { Money } from '@financeiro/shared';
         >R$</span
       >
       <input
-        class="input w-full pl-10 text-right tabular-nums"
+        class="input w-full pl-10 text-right money"
         type="text"
         inputmode="decimal"
         autocomplete="off"

@@ -1,5 +1,6 @@
 import { Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { LucideLandmark, LucidePlus } from '@lucide/angular';
 import { MoneyPipe } from '../../../../core/formatting/money.pipe';
 import { errorMessageOf } from '../../../../core/http/api-error';
 import { ACCOUNT_TYPE_LABELS } from '../../account-labels';
@@ -7,7 +8,7 @@ import { AccountsStore } from '../../state/accounts.store';
 
 @Component({
   selector: 'app-account-list',
-  imports: [RouterLink, MoneyPipe],
+  imports: [LucideLandmark, LucidePlus, RouterLink, MoneyPipe],
   templateUrl: './account-list.html',
 })
 export class AccountList {

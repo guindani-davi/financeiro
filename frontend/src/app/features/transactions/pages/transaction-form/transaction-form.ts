@@ -19,7 +19,7 @@ import { SessionStore } from '../../../../core/session/session.store';
 import { FieldError } from '../../../../ui/field-error/field-error';
 import { MoneyInput } from '../../../../ui/money-input/money-input';
 import { SplitEditor } from '../../../../ui/split-editor/split-editor';
-import { LucideChevronLeft } from '@lucide/angular';
+import { LucideChevronLeft, LucidePlus } from '@lucide/angular';
 import {
   createTransactionForm,
   emptyTransactionForm,
@@ -44,6 +44,7 @@ function todayInSaoPaulo(): string {
 @Component({
   selector: 'app-transaction-form',
   imports: [
+    LucidePlus,
     LucideChevronLeft,
     RecordHistory,
     FormField,

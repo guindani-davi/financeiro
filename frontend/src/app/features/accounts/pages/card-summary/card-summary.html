@@ -3,55 +3,84 @@
   [routerLink]="['/accounts', accountId()]"
   ><svg lucideChevronLeft class="-ml-1"></svg>{{ account()?.nickname ?? 'Conta' }}</a
 >
-<h1 class="mt-2 text-xl font-semibold">Faturas e parcelas</h1>
+<h1 class="mt-2 text-2xl font-medium">Faturas e parcelas</h1>
 
 @if (summary.error(); as error) {
-  <p class="alert alert-error alert-soft mt-4" role="alert">{{ errorMessageOf(error) }}</p>
+  <p class="alert alert-error alert-soft mt-6" role="alert">{{ errorMessageOf(error) }}</p>
 } @else if (summary.value(); as data) {
   @if (data.closingDay === null) {
-    <p class="alert alert-warning alert-soft mt-4">
+    <p class="alert alert-warning alert-soft mt-6">
       Informe o dia do fechamento e o do vencimento na conta do cartão para o app montar as faturas.
       <a class="link link-hover link-primary" [routerLink]="['/accounts', accountId()]"
         >Editar o cartão</a
       >
     </p>
   } @else {
-    <p class="mt-1 text-sm text-muted">
+    <p class="text-secondary-ink mt-2 max-w-prose text-sm">
       Fecha dia {{ data.closingDay }} · vence dia {{ data.dueDay }}. O pagamento da fatura é uma
       transferência da conta para o cartão.
     </p>
   }
 
-  <section class="mt-4 grid gap-3 sm:grid-cols-2">
-    <div class="card bg-base-100 border border-base-300 p-4">
-      <p class="text-sm text-muted">Em aberto nas faturas fechadas</p>
-      <p class="mt-1 text-2xl font-semibold tabular-nums">{{ data.closedOpenCents | money }}</p>
-    </div>
-    <div class="card bg-base-100 border border-base-300 p-4">
-      <p class="text-sm text-muted">Comprometido (parcelas que ainda vão cair)</p>
-      <p class="mt-1 text-2xl font-semibold tabular-nums">
-        {{ data.committedFutureCents | money }}
-      </p>
+  <section class="mt-6 grid items-start gap-6 md:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
+    @if (currentMonth(); as month) {
+      <div
+        class="bg-neutral text-neutral-content relative flex aspect-[1.586] w-full flex-col justify-between overflow-hidden rounded-2xl p-6 shadow-sm"
+        aria-label="Fatura atual"
+      >
+        <div
+          class="pointer-events-none absolute inset-0 bg-gradient-to-br from-neutral-content/10 to-transparent"
+          aria-hidden="true"
+        ></div>
+        <div class="relative flex items-start justify-between gap-4">
+          <span class="truncate text-sm opacity-80">{{ account()?.nickname ?? 'Cartão' }}</span>
+          <span
+            class="h-8 w-11 shrink-0 rounded-md border border-neutral-content/20 bg-gradient-to-br from-neutral-content/40 to-neutral-content/15"
+            aria-hidden="true"
+          ></span>
+        </div>
+        <div class="relative">
+          <p class="text-sm opacity-70 first-letter:uppercase">Fatura de {{ monthLabel(month) }}</p>
+          @if (currentBill(); as bill) {
+            <p class="mt-1 text-3xl font-medium"><app-money [value]="bill.totalCents" /></p>
+            <p class="money mt-2 text-xs opacity-70">
+              fecha {{ bill.closingDate | date: 'dd/MM' : 'UTC' }} · vence
+              {{ bill.dueDate | date: 'dd/MM' : 'UTC' }}
+            </p>
+          } @else {
+            <p class="mt-1 text-3xl font-medium"><app-money [value]="0" /></p>
+            <p class="mt-2 text-xs opacity-70">Nenhuma compra nesta fatura ainda</p>
+          }
+        </div>
+      </div>
+    }
+    <div class="grid content-start gap-6 sm:grid-cols-2 md:grid-cols-1">
+      <div class="card border border-base-300 bg-base-100 p-5">
+        <p class="text-muted text-sm">Em aberto nas faturas fechadas</p>
+        <p class="mt-2 text-2xl"><app-money [value]="data.closedOpenCents" /></p>
+      </div>
+      <div class="card border border-base-300 bg-base-100 p-5">
+        <p class="text-muted text-sm">Comprometido em parcelas que ainda vão cair</p>
+        <p class="mt-2 text-2xl"><app-money [value]="data.committedFutureCents" /></p>
+      </div>
     </div>
   </section>
 
   @if (data.installments.length > 0) {
-    <section class="mt-6" aria-labelledby="installments-title">
-      <h2 id="installments-title" class="mb-2 text-sm font-semibold text-muted">
-        Compras parceladas
-      </h2>
+    <section class="mt-8" aria-labelledby="installments-title">
+      <h2 id="installments-title" class="mb-3 text-base font-medium">Compras parceladas</h2>
       <ul class="card bg-base-100 border border-base-300 divide-y divide-base-300">
         @for (plan of data.installments; track $index) {
-          <li class="flex items-center justify-between gap-3 px-4 py-3">
+          <li class="flex min-h-16 items-center justify-between gap-4 px-5 py-3">
             <div class="min-w-0">
-              <p class="truncate font-medium">{{ plan.description }}</p>
+              <p class="truncate">{{ plan.description }}</p>
               <p class="text-sm text-muted">
                 {{ plan.installmentCount }}× · total {{ plan.totalCents | money }} · compra em
                 {{ plan.purchaseDate | date: 'dd/MM/yyyy' : 'UTC' }}
               </p>
             </div>
             <div class="shrink-0 text-right">
-              <p class="tabular-nums">{{ plan.remainingCents | money }}</p>
+              <p class="money">{{ plan.remainingCents | money }}</p>
               <p class="text-xs text-muted">faltam {{ plan.remainingCount }}</p>
             </div>
           </li>
@@ -61,13 +90,13 @@
   }
 
   @if (data.closingDay !== null) {
-    <section class="mt-6" aria-labelledby="bills-title">
-      <h2 id="bills-title" class="mb-2 text-sm font-semibold text-muted">Faturas</h2>
+    <section class="mt-8" aria-labelledby="bills-title">
+      <h2 id="bills-title" class="mb-3 text-base font-medium">Faturas</h2>
       <ul class="card bg-base-100 border border-base-300 divide-y divide-base-300">
         @for (bill of data.bills; track bill.referenceMonth) {
-          <li class="flex items-center justify-between gap-3 px-4 py-3">
+          <li class="flex min-h-16 items-center justify-between gap-4 px-5 py-3">
             <div class="min-w-0">
-              <p class="font-medium first-letter:uppercase">
+              <p class="first-letter:uppercase">
                 {{ monthLabel(bill.referenceMonth) }}
               </p>
               <p class="text-sm text-muted">
@@ -79,9 +108,9 @@
               </p>
             </div>
             <div class="shrink-0 text-right">
-              <p class="tabular-nums">{{ bill.totalCents | money }}</p>
+              <p class="money">{{ bill.totalCents | money }}</p>
               <span
-                class="badge badge-sm badge-soft"
+                class="badge badge-sm mt-1"
                 [class.badge-success]="bill.status === Status.PAID"
                 [class.badge-ghost]="bill.status === Status.OPEN"
                 [class.badge-warning]="bill.status !== Status.PAID && bill.status !== Status.OPEN"
@@ -90,11 +119,15 @@
             </div>
           </li>
         } @empty {
-          <li class="px-4 py-3 text-sm text-muted">Nenhuma compra lançada neste cartão.</li>
+          <li class="px-5 py-3 text-sm text-muted">Nenhuma compra lançada neste cartão</li>
         }
       </ul>
     </section>
   }
 } @else {
-  <p class="mt-6 text-sm text-muted">Carregando…</p>
+  <div
+    class="mt-6 text-sm text-muted skeleton h-32 w-full"
+    aria-busy="true"
+    aria-label="Carregando"
+  ></div>
 }

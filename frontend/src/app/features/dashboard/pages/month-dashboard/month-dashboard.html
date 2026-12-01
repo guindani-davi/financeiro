@@ -1,168 +1,243 @@
-<div class="flex flex-wrap items-center justify-between gap-3">
-  <h1 class="text-xl font-semibold">Olá, {{ user()?.name }}</h1>
-  <a class="btn btn-primary" routerLink="/transactions/new">Novo lançamento</a>
-</div>
-
-<div class="mt-4 flex items-center justify-between gap-2">
-  <button
-    class="btn btn-ghost btn-sm"
-    type="button"
-    aria-label="Mês anterior"
-    (click)="store.changeMonth(-1)"
-  >
-    <svg lucideChevronLeft></svg>
-  </button>
-  <span class="font-medium first-letter:uppercase">{{ store.month().format() }}</span>
-  <button
-    class="btn btn-ghost btn-sm"
-    type="button"
-    aria-label="Próximo mês"
-    (click)="store.changeMonth(1)"
-  >
-    <svg lucideChevronRight></svg>
-  </button>
-</div>
+<header class="flex flex-wrap items-center justify-between gap-4">
+  <div class="flex items-center gap-2">
+    <h1 class="text-2xl font-medium first-letter:uppercase">{{ store.month().format() }}</h1>
+    <div class="join">
+      <button
+        class="btn btn-ghost btn-sm btn-square join-item"
+        type="button"
+        aria-label="Mês anterior"
+        (click)="store.changeMonth(-1)"
+      >
+        <svg lucideChevronLeft></svg>
+      </button>
+      <button
+        class="btn btn-ghost btn-sm btn-square join-item"
+        type="button"
+        aria-label="Próximo mês"
+        (click)="store.changeMonth(1)"
+      >
+        <svg lucideChevronRight></svg>
+      </button>
+    </div>
+  </div>
+  <a class="btn btn-primary" routerLink="/transactions/new">
+    <svg lucidePlus></svg>
+    Novo lançamento
+  </a>
+</header>
 
 @if (store.error(); as error) {
   <p class="alert alert-error alert-soft mt-6" role="alert">{{ errorMessageOf(error) }}</p>
 } @else if (store.dashboard(); as data) {
-  <section class="mt-4 grid grid-cols-3 gap-2 sm:gap-4" aria-label="Resumo do mês">
-    <div class="card bg-base-100 border border-base-300 p-3 sm:p-4">
-      <p class="text-xs text-muted sm:text-sm">Receitas</p>
-      <p class="mt-1 font-semibold tabular-nums sm:text-lg">{{ data.incomeCents | money }}</p>
-      @if (data.benefitIncomeCents > 0) {
-        <p class="mt-1 text-xs text-muted">
-          Renda
-          <span class="tabular-nums">{{ data.incomeCents - data.benefitIncomeCents | money }}</span>
-          · Benefícios <span class="tabular-nums">{{ data.benefitIncomeCents | money }}</span>
+  <section class="card mt-6 border border-base-300 bg-base-100" aria-label="Resumo do mês">
+    <div
+      class="grid grid-cols-2 gap-6 p-6 sm:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,1fr)]"
+    >
+      <div class="col-span-2 sm:col-span-1">
+        <p class="text-muted text-sm">Saldo do mês</p>
+        <p class="mt-2 text-4xl font-medium" [class.text-error]="data.balanceCents < 0">
+          <app-money [value]="data.balanceCents" />
         </p>
-      }
-    </div>
-    <div class="card bg-base-100 border border-base-300 p-3 sm:p-4">
-      <p class="text-xs text-muted sm:text-sm">Despesas</p>
-      <p class="mt-1 font-semibold tabular-nums sm:text-lg">{{ data.expenseCents | money }}</p>
-    </div>
-    <div class="card bg-base-100 border border-base-300 p-3 sm:p-4">
-      <p class="text-xs text-muted sm:text-sm">Saldo do mês</p>
-      <p
-        class="mt-1 font-semibold tabular-nums sm:text-lg"
-        [class.text-error]="data.balanceCents < 0"
-      >
-        {{ data.balanceCents | money }}
-      </p>
-    </div>
-  </section>
-
-  <section class="mt-4 grid gap-4 sm:grid-cols-2" aria-label="Planejamento">
-    <a class="card bg-base-100 border border-base-300 block p-4" routerLink="/planning/budget">
-      <p class="text-sm font-semibold text-muted">Orçamento do mês</p>
-      <p class="mt-1 text-sm text-secondary-ink">
-        @if (data.budget.budgetedCents > 0) {
-          <span class="tabular-nums">{{ data.budget.budgetedRealizedCents | money }}</span> gasto
-          @if (data.budget.budgetedPendingCents > 0) {
-            + <span class="tabular-nums">{{ data.budget.budgetedPendingCents | money }}</span> a
-            pagar
-          }
-          de <span class="tabular-nums">{{ data.budget.budgetedCents | money }}</span> orçados (nas
-          categorias com orçamento)
-        } @else {
-          Sem orçamento definido. Defina em Planejamento › Orçamento.
+      </div>
+      <div class="border-base-300 sm:border-l sm:pl-6">
+        <p class="text-muted text-sm">Receitas</p>
+        <p class="mt-2 text-xl"><app-money [value]="data.incomeCents" /></p>
+        @if (data.benefitIncomeCents > 0) {
+          <p class="text-muted mt-1 text-xs">
+            Renda
+            <span class="money">{{ data.incomeCents - data.benefitIncomeCents | money }}</span> ·
+            benefícios <span class="money">{{ data.benefitIncomeCents | money }}</span>
+          </p>
         }
-      </p>
-    </a>
-    <a class="card bg-base-100 border border-base-300 block p-4" routerLink="/planning/commitments">
-      <p class="text-sm font-semibold text-muted">Contas a vencer</p>
-      @if (data.upcomingBills.length === 0) {
-        <p class="mt-1 text-sm text-secondary-ink">Nada nos próximos 7 dias.</p>
+      </div>
+      <div class="border-base-300 sm:border-l sm:pl-6">
+        <p class="text-muted text-sm">Despesas</p>
+        <p class="mt-2 text-xl"><app-money [value]="data.expenseCents" /></p>
+      </div>
+    </div>
+  </section>
+
+  <div class="mt-6 grid items-start gap-6 lg:grid-cols-3">
+    <div class="grid gap-6 lg:col-span-2">
+      @if (!store.hasMovement()) {
+        <div
+          class="text-muted rounded-box border border-dashed border-base-300 p-8 text-center text-sm"
+        >
+          Nenhuma receita ou despesa neste mês ·
+          <a class="link link-hover link-primary" routerLink="/transactions/new">Lançar agora</a>
+        </div>
       } @else {
-        <ul class="mt-1 grid gap-1 text-sm">
-          @for (bill of data.upcomingBills.slice(0, 5); track bill.occurrenceId) {
-            <li class="flex justify-between gap-2">
-              <span>
-                {{ bill.name }} · {{ dayMonth(bill.dueDate) }}
-                @if (bill.isOverdue) {
-                  <span class="badge badge-warning badge-soft badge-sm">atrasada</span>
-                }
-              </span>
-              <span class="tabular-nums">
-                @if (bill.expectedAmountCents === null) {
-                  a informar
+        <section aria-labelledby="expenses-title">
+          <div class="mb-3 flex items-baseline justify-between gap-4">
+            <h2 id="expenses-title" class="text-base font-medium">Despesas por categoria</h2>
+            <span class="text-muted money text-sm">{{ data.expenseCents | money }}</span>
+          </div>
+          <ul class="card divide-y divide-base-300 border border-base-300 bg-base-100">
+            @for (category of data.expenseCategories; track category.name) {
+              <li class="px-5 py-4">
+                @if (category.subcategories.length > 0) {
+                  <details class="group">
+                    <summary
+                      class="flex cursor-pointer list-none items-baseline justify-between gap-4"
+                    >
+                      <span class="flex min-w-0 items-center gap-2">
+                        <svg
+                          lucideChevronRight
+                          class="text-muted shrink-0 transition-transform group-open:rotate-90"
+                        ></svg>
+                        <span class="truncate">{{ category.name }}</span>
+                      </span>
+                      <span class="money shrink-0">{{ category.totalCents | money }}</span>
+                    </summary>
+                    <ul class="text-secondary-ink mt-2 grid gap-1 pl-7 text-sm">
+                      @for (
+                        subcategory of category.subcategories;
+                        track subcategory.subcategoryId
+                      ) {
+                        <li class="flex justify-between gap-4">
+                          <span class="truncate">{{ subcategory.name }}</span>
+                          <span class="money">{{ subcategory.totalCents | money }}</span>
+                        </li>
+                      }
+                    </ul>
+                  </details>
                 } @else {
-                  {{ bill.expectedAmountCents | money }}
+                  <div class="flex items-baseline justify-between gap-4">
+                    <span class="min-w-0 truncate pl-7">{{ category.name }}</span>
+                    <span class="money shrink-0">{{ category.totalCents | money }}</span>
+                  </div>
                 }
-              </span>
-            </li>
-          }
-        </ul>
+                @if (category.benefitCents > 0) {
+                  <p class="text-muted mt-1 pl-7 text-xs">
+                    benefícios <span class="money">{{ category.benefitCents | money }}</span> ·
+                    bolso
+                    <span class="money">{{
+                      category.totalCents - category.benefitCents | money
+                    }}</span>
+                  </p>
+                }
+                <div class="mt-3 ml-7 h-1.5 rounded-full bg-base-200" aria-hidden="true">
+                  <div
+                    class="h-1.5 rounded-full"
+                    [class.bg-primary]="!category.isPrivateSummary"
+                    [class.bg-neutral]="category.isPrivateSummary"
+                    [style.width]="barWidth(category.totalCents)"
+                  ></div>
+                </div>
+              </li>
+            } @empty {
+              <li class="text-muted px-5 py-4 text-sm">Nenhuma despesa</li>
+            }
+          </ul>
+        </section>
+
+        <section aria-labelledby="incomes-title">
+          <div class="mb-3 flex items-baseline justify-between gap-4">
+            <h2 id="incomes-title" class="text-base font-medium">Receitas por categoria</h2>
+            <span class="text-muted money text-sm">{{ data.incomeCents | money }}</span>
+          </div>
+          <ul class="card divide-y divide-base-300 border border-base-300 bg-base-100">
+            @for (category of data.incomeCategories; track category.name) {
+              <li class="flex items-baseline justify-between gap-4 px-5 py-3">
+                <span class="min-w-0 truncate">{{ category.name }}</span>
+                <span class="money shrink-0">{{ category.totalCents | money }}</span>
+              </li>
+            } @empty {
+              <li class="text-muted px-5 py-3 text-sm">Nenhuma receita</li>
+            }
+          </ul>
+        </section>
       }
-    </a>
-    @if (data.receivableOpenCents > 0) {
+    </div>
+
+    <aside class="grid gap-6" aria-label="Planejamento">
       <a
-        class="card bg-base-100 border border-base-300 block p-4"
-        routerLink="/planning/receivables"
+        class="card border border-base-300 bg-base-100 p-5 transition-colors hover:border-base-content/30"
+        routerLink="/planning/commitments"
       >
-        <p class="text-sm font-semibold text-muted">A receber</p>
-        <p class="mt-1 text-sm text-secondary-ink">
-          <span class="tabular-nums font-semibold">{{ data.receivableOpenCents | money }}</span>
-          de partes que as pessoas ainda não devolveram
-        </p>
+        <h2 class="text-base font-medium">Contas a vencer</h2>
+        @if (data.upcomingBills.length === 0) {
+          <p class="text-muted mt-2 text-sm">Nada nos próximos 7 dias</p>
+        } @else {
+          <ul class="mt-3 grid gap-2 text-sm">
+            @for (bill of data.upcomingBills.slice(0, 5); track bill.occurrenceId) {
+              <li class="flex items-baseline justify-between gap-4">
+                <span class="min-w-0">
+                  <span class="block truncate">{{ bill.name }}</span>
+                  <span class="text-muted text-xs">
+                    {{ dayMonth(bill.dueDate) }}
+                    @if (bill.isOverdue) {
+                      <span class="badge badge-warning badge-xs ml-1">atrasada</span>
+                    }
+                  </span>
+                </span>
+                <span class="shrink-0">
+                  @if (bill.expectedAmountCents === null) {
+                    <span class="text-muted text-xs">a informar</span>
+                  } @else {
+                    <span class="money">{{ bill.expectedAmountCents | money }}</span>
+                  }
+                </span>
+              </li>
+            }
+          </ul>
+        }
       </a>
-    }
-  </section>
 
-  <section class="mt-4 grid gap-3 sm:grid-cols-2" aria-label="Patrimônio">
-    <a class="card bg-base-100 border border-base-300 block p-4" routerLink="/wealth/investments">
-      <p class="text-sm font-semibold text-muted">Patrimônio</p>
-      <p class="mt-1 text-xl font-semibold tabular-nums">{{ data.netWorthCents | money }}</p>
-      <p class="text-xs text-muted">
-        contas, benefício e caixinhas, menos o que se deve nos cartões (inclusive parcelas) e no
-        financiamento
-      </p>
-    </a>
-    <a class="card bg-base-100 border border-base-300 block p-4" routerLink="/wealth/reserves">
-      <p class="text-sm font-semibold text-muted">Reservas</p>
-      @if (data.reserves.length === 0) {
-        <p class="mt-1 text-sm text-muted">Nenhuma reserva ainda.</p>
-      } @else {
-        <ul class="mt-1 grid gap-1 text-sm">
-          @for (reserve of data.reserves; track reserve.reserveId) {
-            <li class="flex justify-between gap-2">
-              <span>{{ reserve.name }}</span>
-              <span class="tabular-nums">
-                {{ reserve.balanceCents | money }}
-                @if (reserve.percentOfTarget !== null) {
-                  <span class="text-xs text-muted">({{ reserve.percentOfTarget }}%)</span>
-                }
-              </span>
-            </li>
-          }
-        </ul>
+      <a
+        class="card border border-base-300 bg-base-100 p-5 transition-colors hover:border-base-content/30"
+        routerLink="/planning/budget"
+      >
+        <h2 class="text-base font-medium">Orçamento do mês</h2>
+        @if (data.budget.budgetedCents > 0) {
+          <p class="mt-2 text-sm">
+            <span class="money">{{ data.budget.budgetedRealizedCents | money }}</span> gasto
+            @if (data.budget.budgetedPendingCents > 0) {
+              + <span class="money">{{ data.budget.budgetedPendingCents | money }}</span> a pagar
+            }
+            de <span class="money">{{ data.budget.budgetedCents | money }}</span>
+          </p>
+          <progress
+            class="progress progress-primary mt-3 h-1.5"
+            [value]="data.budget.budgetedRealizedCents + data.budget.budgetedPendingCents"
+            [max]="data.budget.budgetedCents"
+          ></progress>
+          <p class="text-muted mt-2 text-xs">Nas categorias com orçamento</p>
+        } @else {
+          <p class="text-muted mt-2 text-sm">Sem orçamento neste mês</p>
+        }
+      </a>
+
+      @if (data.receivableOpenCents > 0) {
+        <a
+          class="card border border-base-300 bg-base-100 p-5 transition-colors hover:border-base-content/30"
+          routerLink="/planning/receivables"
+        >
+          <h2 class="text-base font-medium">A receber</h2>
+          <p class="mt-2 text-xl"><app-money [value]="data.receivableOpenCents" /></p>
+          <p class="text-muted mt-1 text-xs">Partes que as pessoas ainda não devolveram</p>
+        </a>
       }
-    </a>
-  </section>
 
-  @if (data.cards.length > 0) {
-    <section class="mt-4 grid gap-3 sm:grid-cols-2" aria-label="Cartões">
       @for (card of data.cards; track card.accountId) {
         <a
-          class="card bg-base-100 border border-base-300 block p-4"
+          class="card border border-base-300 bg-base-100 p-5 transition-colors hover:border-base-content/30"
           [routerLink]="['/accounts', card.accountId, 'card']"
         >
-          <p class="text-sm font-semibold text-muted">{{ card.nickname }}</p>
+          <h2 class="text-base font-medium">{{ card.nickname }}</h2>
           @if (!card.hasDays) {
-            <p class="mt-1 text-sm text-muted">
-              Informe o dia do fechamento e o do vencimento para ver as faturas.
+            <p class="text-muted mt-2 text-sm">
+              Informe o dia do fechamento e o do vencimento para ver as faturas
             </p>
           } @else {
-            <p class="mt-1 text-sm">
+            <p class="mt-2 text-sm">
               Em aberto nas fechadas:
-              <span class="tabular-nums font-semibold">{{ card.closedOpenCents | money }}</span>
+              <span class="money">{{ card.closedOpenCents | money }}</span>
             </p>
             @if (card.openBill; as bill) {
-              <p class="text-sm text-secondary-ink">
-                Fatura atual:
-                <span class="tabular-nums">{{ bill.totalCents | money }}</span>
-                <span class="text-xs text-muted">
+              <p class="text-secondary-ink mt-1 text-sm">
+                Fatura atual: <span class="money">{{ bill.totalCents | money }}</span>
+                <span class="text-muted text-xs">
                   · fecha {{ dayMonth(bill.closingDate) }} · vence {{ dayMonth(bill.dueDate) }}
                 </span>
               </p>
@@ -170,115 +245,67 @@
           }
         </a>
       }
-    </section>
-  }
+    </aside>
+  </div>
 
-  @if (!store.hasMovement()) {
-    <div
-      class="mt-4 rounded-xl border border-dashed border-base-300 p-6 text-center text-sm text-muted"
+  <section class="mt-8 grid gap-6 sm:grid-cols-2" aria-label="Patrimônio">
+    <a
+      class="card border border-base-300 bg-base-100 p-5 transition-colors hover:border-base-content/30"
+      routerLink="/wealth/investments"
     >
-      Nenhuma receita ou despesa neste mês.
-      <a class="link link-hover link-primary" routerLink="/transactions/new">Lançar agora</a>
-    </div>
-  } @else {
-    <div class="mt-6 grid gap-6 lg:grid-cols-2">
-      <section aria-labelledby="expenses-title">
-        <h2 id="expenses-title" class="mb-2 text-sm font-semibold text-muted">
-          Despesas por categoria
-        </h2>
-        <ul class="card bg-base-100 border border-base-300 divide-y divide-base-300">
-          @for (category of data.expenseCategories; track category.name) {
-            <li class="px-4 py-3">
-              @if (category.subcategories.length > 0) {
-                <details class="group">
-                  <summary
-                    class="flex cursor-pointer list-none items-baseline justify-between gap-3"
-                  >
-                    <span class="min-w-0 truncate">
-                      <svg
-                        lucideChevronRight
-                        class="text-muted inline-block transition-transform group-open:rotate-90"
-                      ></svg>
-                      {{ category.name }}
-                    </span>
-                    <span class="shrink-0 tabular-nums">{{ category.totalCents | money }}</span>
-                  </summary>
-                  <ul class="mt-2 space-y-1 pl-4 text-sm text-secondary-ink">
-                    @for (subcategory of category.subcategories; track subcategory.subcategoryId) {
-                      <li class="flex justify-between gap-3">
-                        <span class="truncate">{{ subcategory.name }}</span>
-                        <span class="tabular-nums">{{ subcategory.totalCents | money }}</span>
-                      </li>
-                    }
-                  </ul>
-                </details>
-              } @else {
-                <div class="flex items-baseline justify-between gap-3">
-                  <span class="min-w-0 truncate">{{ category.name }}</span>
-                  <span class="shrink-0 tabular-nums">{{ category.totalCents | money }}</span>
-                </div>
-              }
-              @if (category.benefitCents > 0) {
-                <p class="mt-1 text-xs text-muted">
-                  benefícios
-                  <span class="tabular-nums">{{ category.benefitCents | money }}</span> + bolso
-                  <span class="tabular-nums">{{
-                    category.totalCents - category.benefitCents | money
-                  }}</span>
-                </p>
-              }
-              <div class="mt-2 h-1.5 rounded-full bg-base-200" aria-hidden="true">
-                <div
-                  class="h-1.5 rounded-full"
-                  [class.bg-primary]="!category.isPrivateSummary"
-                  [class.bg-neutral]="category.isPrivateSummary"
-                  [style.width]="barWidth(category.totalCents)"
-                ></div>
-              </div>
+      <h2 class="text-base font-medium">Patrimônio</h2>
+      <p class="mt-2 text-2xl" [class.text-error]="data.netWorthCents < 0">
+        <app-money [value]="data.netWorthCents" />
+      </p>
+      <p class="text-muted mt-1 text-xs">
+        Contas, benefício e caixinhas, menos o que se deve nos cartões (inclusive parcelas) e no
+        financiamento
+      </p>
+    </a>
+    <a
+      class="card border border-base-300 bg-base-100 p-5 transition-colors hover:border-base-content/30"
+      routerLink="/wealth/reserves"
+    >
+      <h2 class="text-base font-medium">Reservas</h2>
+      @if (data.reserves.length === 0) {
+        <p class="text-muted mt-2 text-sm">Nenhuma reserva ainda</p>
+      } @else {
+        <ul class="mt-3 grid gap-2 text-sm">
+          @for (reserve of data.reserves; track reserve.reserveId) {
+            <li class="flex items-baseline justify-between gap-4">
+              <span class="truncate">{{ reserve.name }}</span>
+              <span class="shrink-0">
+                <span class="money">{{ reserve.balanceCents | money }}</span>
+                @if (reserve.percentOfTarget !== null) {
+                  <span class="text-muted ml-1 text-xs">({{ reserve.percentOfTarget }}%)</span>
+                }
+              </span>
             </li>
-          } @empty {
-            <li class="px-4 py-3 text-sm text-muted">Nenhuma despesa.</li>
           }
         </ul>
-      </section>
+      }
+    </a>
+  </section>
 
-      <section aria-labelledby="incomes-title">
-        <h2 id="incomes-title" class="mb-2 text-sm font-semibold text-muted">
-          Receitas por categoria
-        </h2>
-        <ul class="card bg-base-100 border border-base-300 divide-y divide-base-300">
-          @for (category of data.incomeCategories; track category.name) {
-            <li class="flex items-baseline justify-between gap-3 px-4 py-3">
-              <span class="min-w-0 truncate">{{ category.name }}</span>
-              <span class="shrink-0 tabular-nums">{{ category.totalCents | money }}</span>
-            </li>
-          } @empty {
-            <li class="px-4 py-3 text-sm text-muted">Nenhuma receita.</li>
-          }
-        </ul>
-      </section>
-    </div>
-  }
-
-  <section class="mt-6" aria-labelledby="accounts-title">
-    <div class="mb-2 flex items-baseline justify-between">
-      <h2 id="accounts-title" class="text-sm font-semibold text-muted">Saldo das contas</h2>
+  <section class="mt-8" aria-labelledby="accounts-title">
+    <div class="mb-3 flex items-baseline justify-between gap-4">
+      <h2 id="accounts-title" class="text-base font-medium">Saldo das contas</h2>
       <a class="link link-hover link-primary text-sm" routerLink="/accounts">Ver contas</a>
     </div>
-    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
       @for (group of accountGroups(); track group.owner) {
-        <div class="card bg-base-100 border border-base-300 p-4">
-          <div class="flex items-baseline justify-between gap-2">
+        <div class="card border border-base-300 bg-base-100 p-5">
+          <div class="flex items-baseline justify-between gap-4">
             <h3 class="font-medium">{{ group.owner }}</h3>
-            <span class="text-sm tabular-nums" [class.text-error]="group.totalCents < 0">
+            <span class="money text-sm" [class.text-error]="group.totalCents < 0">
               {{ group.totalCents | money }}
             </span>
           </div>
-          <ul class="mt-2 space-y-1 text-sm text-secondary-ink">
+          <ul class="text-secondary-ink mt-3 grid gap-2 text-sm">
             @for (account of group.accounts; track account.accountId) {
-              <li class="flex justify-between gap-3">
+              <li class="flex justify-between gap-4">
                 <span class="truncate">{{ account.nickname }}</span>
-                <span class="tabular-nums" [class.text-error]="account.balanceCents < 0">
+                <span class="money" [class.text-error]="account.balanceCents < 0">
                   {{ account.balanceCents | money }}
                 </span>
               </li>
@@ -286,13 +313,19 @@
           </ul>
         </div>
       } @empty {
-        <p class="text-sm text-muted">
-          Nenhuma conta ativa.
+        <p class="text-muted text-sm">
+          Nenhuma conta ativa ·
           <a class="link link-hover link-primary" routerLink="/accounts/new">Cadastrar conta</a>
         </p>
       }
     </div>
   </section>
 } @else {
-  <p class="mt-6 text-sm text-muted">Carregando…</p>
+  <div class="mt-6 grid gap-6" aria-busy="true" aria-label="Carregando">
+    <div class="skeleton h-32 w-full"></div>
+    <div class="grid gap-6 lg:grid-cols-3">
+      <div class="skeleton h-64 lg:col-span-2"></div>
+      <div class="skeleton h-64"></div>
+    </div>
+  </div>
 }

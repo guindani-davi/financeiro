@@ -2,11 +2,13 @@ import { DatePipe } from '@angular/common';
 import { Component, computed, inject, input } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { CardBillStatus, ReferenceMonth } from '@financeiro/shared';
+import { type CardBill, CardBillStatus, cardBillMonth, ReferenceMonth } from '@financeiro/shared';
 import { LucideChevronLeft } from '@lucide/angular';
 import { MoneyPipe } from '../../../../core/formatting/money.pipe';
 import { errorMessageOf } from '../../../../core/http/api-error';
 import { IAccountsApi } from '../../data/i.accounts.api';
+import { todayInSaoPaulo } from '../../../investments/investment-labels';
+import { MoneyValue } from '../../../../ui/money/money';
 import { AccountsStore } from '../../state/accounts.store';
 
 const STATUS_LABELS: Readonly<Record<CardBillStatus, string>> = {
@@ -23,7 +25,7 @@ const STATUS_LABELS: Readonly<Record<CardBillStatus, string>> = {
  */
 @Component({
   selector: 'app-card-summary',
-  imports: [LucideChevronLeft, RouterLink, MoneyPipe, DatePipe],
+  imports: [LucideChevronLeft, RouterLink, MoneyPipe, MoneyValue, DatePipe],
   templateUrl: './card-summary.html',
 })
 export class CardSummaryPage {
@@ -42,6 +44,19 @@ export class CardSummaryPage {
 
   protected readonly account = computed(() =>
     this.store.accounts().find((account) => account.id === this.accountId()),
+  );
+
+  /** A fatura do ciclo de hoje (a que está recebendo as compras). */
+  protected readonly currentMonth = computed<string | null>(() => {
+    const data = this.summary.value();
+    if (!data || data.closingDay === null || data.dueDay === null) return null;
+    return cardBillMonth(todayInSaoPaulo(), data.closingDay, data.dueDay);
+  });
+
+  protected readonly currentBill = computed<CardBill | null>(
+    () =>
+      this.summary.value()?.bills.find((bill) => bill.referenceMonth === this.currentMonth()) ??
+      null,
   );
 
   protected monthLabel(isoDate: string): string {

@@ -26,7 +26,7 @@ body {
   }
 
   .money .cents {
-    @apply text-base-content/50;
+    opacity: 0.55;
   }
 
   /* Texto secundário e apagado, nos papéis do tema. */
@@ -41,4 +41,10 @@ body {
   .field-label {
     @apply mb-1 block text-sm font-medium text-base-content/80;
   }
+}
+
+/* Alertas suaves: o fundo leva a cor do aviso e o texto fica no tom do tema, para ler bem em
+   qualquer tema (a cor pura do erro ou do aviso fica clara demais sobre fundo claro). */
+.alert-soft {
+  color: var(--color-base-content);
 }

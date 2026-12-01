@@ -3,10 +3,10 @@
   routerLink="/transactions"
   ><svg lucideChevronLeft class="-ml-1"></svg>Lançamentos</a
 >
-<h1 class="mt-2 text-xl font-semibold">Lançamento rápido</h1>
+<h1 class="mt-2 text-2xl font-medium">Lançamento rápido</h1>
 
 <form
-  class="card bg-base-100 border border-base-300 mt-4 space-y-4 p-4"
+  class="card mt-6 max-w-2xl space-y-5 border border-base-300 bg-base-100 p-5 sm:p-6"
   novalidate
   (submit)="$event.preventDefault(); save()"
 >
@@ -40,11 +40,8 @@
       @for (option of chips(); track option.subcategory.id) {
         <button
           type="button"
-          class="rounded-full border px-3 py-1.5 text-sm"
-          [class.border-primary]="option.subcategory.id === subcategoryId()"
-          [class.bg-primary]="option.subcategory.id === subcategoryId()"
-          [class.text-primary-content]="option.subcategory.id === subcategoryId()"
-          [class.border-base-300]="option.subcategory.id !== subcategoryId()"
+          class="btn btn-sm rounded-full font-normal"
+          [class.btn-primary]="option.subcategory.id === subcategoryId()"
           [attr.aria-pressed]="option.subcategory.id === subcategoryId()"
           (click)="subcategoryId.set(option.subcategory.id)"
         >
@@ -97,7 +94,7 @@
     <p class="alert alert-error alert-soft" role="alert">{{ message }}</p>
   }
   @if (notice(); as message) {
-    <p class="text-sm text-success" role="status">{{ message }}</p>
+    <p class="alert alert-success alert-soft" role="status">{{ message }}</p>
   }
 
   <button class="btn btn-primary w-full" type="submit" [disabled]="busy() || problem() !== null">
