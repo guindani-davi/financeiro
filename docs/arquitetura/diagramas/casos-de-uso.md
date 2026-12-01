@@ -190,6 +190,7 @@ flowchart LR
         UC62([UC-62 Exportar CSV])
         UC63([UC-63 Consultar auditoria])
         UC64([UC-64 Gerenciar notificações])
+        UC65([UC-65 Escolher a aparência])
         UC17([UC-17 Aplicar privacidade da mesada])
     end
 
@@ -198,6 +199,7 @@ flowchart LR
     U --- UC62
     U --- UC63
     U --- UC64
+    U --- UC65
     UC60 -. include .-> UC17
     UC61 -. include .-> UC17
     UC62 -. include .-> UC17
@@ -328,6 +330,7 @@ flowchart LR
 | UC-63 | Consultar auditoria (histórico no registro) | 6 | — (regras abaixo) |
 | UC-64 | Gerenciar notificações (novo aviso de retrato) | 6 | — (regras abaixo) |
 | UC-60 (completo) | Painel do mês com as faturas de cartão | 6 | — (regras abaixo) |
+| UC-65 | Escolher a aparência (tema do DaisyUI) | 6 | — (regras abaixo) |
 
 ## Fase 2 — Open Finance (abandonada)
 
@@ -676,7 +679,13 @@ Ficam como estavam: G1, G3 a G7, G15 a G19, G21 a G27, G29 a G34.
 
 - Além do que já mostra (receitas, despesas, orçamento, contas a vencer, a receber, patrimônio, reservas, saldos), o Início ganha **faturas de cartão**: por cartão ativo, o que falta pagar nas faturas fechadas e a **fatura atual** (a do ciclo de hoje, pelo fechamento e vencimento; as futuras, de parcelas, ficam na tela do cartão), com fechamento e vencimento e o link para a tela do cartão. Cartão sem os dias pede para informá-los.
 
+### UC-65 Escolher a aparência
+
+- Em Configurações › Aparência, cada um escolhe entre **Automático** (um tema claro e um escuro, que o app alterna junto com o sistema) e **Fixo** (sempre o mesmo tema), entre todos os temas do DaisyUI. Padrão: automático, com `light` e `dark`.
+- A escolha vale para a conta (qualquer aparelho) e fica também no aparelho, para o app abrir já no tema certo. Clicar aplica na hora e salva; se o servidor recusar, volta ao tema anterior.
+- Não há tema próprio do app: as cores vêm só do tema escolhido.
+
 ### PWA
 
-- Manifesto (`manifest.webmanifest`: nome, ícones "R$" em verde, cor do tema) para **instalar no celular** (Android e iOS: "Adicionar à tela inicial"), abrindo em tela cheia no Início. Guia: [instalar no celular](../../guias/instalar-no-celular.md).
+- Manifesto (`manifest.webmanifest`: nome, ícones "R$" em grafite, cor neutra) para **instalar no celular** (Android e iOS: "Adicionar à tela inicial"), abrindo em tela cheia no Início. Guia: [instalar no celular](../../guias/instalar-no-celular.md).
 - Sem modo offline: sem internet, o app mostra a mensagem de erro de sempre.

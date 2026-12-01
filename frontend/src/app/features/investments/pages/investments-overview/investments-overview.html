@@ -1,6 +1,6 @@
 <app-wealth-nav />
-<h1 class="text-xl font-semibold">Investimentos</h1>
-<p class="mt-1 text-sm text-muted">
+<h1 class="text-2xl font-medium">Investimentos</h1>
+<p class="text-secondary-ink mt-2 max-w-prose text-sm">
   Uma conta de investimento por caixinha. O saldo é o último retrato que você registrou (o valor do
   app do banco) mais os aportes e resgates depois dele.
 </p>
@@ -16,17 +16,17 @@
     </p>
   } @else {
     <section class="mt-4 grid gap-3 sm:grid-cols-2" aria-label="Caixinhas">
-      <div class="card bg-base-100 border border-base-300 p-4 sm:col-span-2">
+      <div class="card bg-base-100 border border-base-300 p-5 sm:col-span-2">
         <p class="text-sm text-muted">Total investido</p>
-        <p class="mt-1 text-2xl font-semibold tabular-nums">{{ totalCents() | money }}</p>
+        <p class="mt-1 text-2xl font-medium money">{{ totalCents() | money }}</p>
       </div>
       @for (box of boxes(); track box.accountId) {
         <a
-          class="card bg-base-100 border border-base-300 block p-4 hover:border-base-content/30"
+          class="card bg-base-100 border border-base-300 block p-5 hover:border-base-content/30"
           [routerLink]="[box.accountId]"
         >
           <p class="font-medium">{{ box.nickname }}</p>
-          <p class="mt-1 text-xl font-semibold tabular-nums">{{ box.balanceCents | money }}</p>
+          <p class="mt-1 text-2xl font-medium money">{{ box.balanceCents | money }}</p>
           <p class="text-sm text-muted">
             @if (box.snapshotDate) {
               retrato de {{ box.snapshotDate | date: 'dd/MM/yyyy' : 'UTC' }}
@@ -39,32 +39,32 @@
     </section>
 
     <section class="mt-6" aria-labelledby="months-title">
-      <h2 id="months-title" class="mb-2 text-sm font-semibold text-muted">Mês a mês</h2>
+      <h2 id="months-title" class="text-base mb-2 font-medium">Mês a mês</h2>
       <div class="card bg-base-100 border border-base-300 overflow-x-auto">
-        <table class="w-full text-sm">
-          <thead class="text-left text-muted">
+        <table class="table table-sm">
+          <thead>
             <tr>
-              <th class="px-4 py-2 font-medium">Mês</th>
-              <th class="px-4 py-2 text-right font-medium">Saldo no fim</th>
-              <th class="px-4 py-2 text-right font-medium">Aportes</th>
-              <th class="px-4 py-2 text-right font-medium">Resgates</th>
-              <th class="px-4 py-2 text-right font-medium">IR + IOF</th>
-              <th class="px-4 py-2 text-right font-medium">Rendimento</th>
+              <th>Mês</th>
+              <th class="text-right">Saldo no fim</th>
+              <th class="text-right">Aportes</th>
+              <th class="text-right">Resgates</th>
+              <th class="text-right">IR + IOF</th>
+              <th class="text-right">Rendimento</th>
             </tr>
           </thead>
-          <tbody class="divide-y divide-base-300">
+          <tbody>
             @for (month of months(); track month.referenceMonth) {
               <tr>
-                <td class="px-4 py-2 first-letter:uppercase">
+                <td class="first-letter:uppercase">
                   {{ monthLabel(month.referenceMonth) }}
                 </td>
-                <td class="px-4 py-2 text-right tabular-nums">{{ month.endCents | money }}</td>
-                <td class="px-4 py-2 text-right tabular-nums">{{ month.depositsCents | money }}</td>
-                <td class="px-4 py-2 text-right tabular-nums">
+                <td class="text-right money">{{ month.endCents | money }}</td>
+                <td class="text-right money">{{ month.depositsCents | money }}</td>
+                <td class="text-right money">
                   {{ month.withdrawalsCents | money }}
                 </td>
-                <td class="px-4 py-2 text-right tabular-nums">{{ month.taxesCents | money }}</td>
-                <td class="px-4 py-2 text-right tabular-nums">
+                <td class="text-right money">{{ month.taxesCents | money }}</td>
+                <td class="text-right money">
                   @if (month.yieldCents === null) {
                     <span class="text-muted">sem dados</span>
                   } @else {
@@ -83,5 +83,9 @@
     </section>
   }
 } @else {
-  <p class="mt-6 text-sm text-muted">Carregando…</p>
+  <div
+    class="mt-6 text-sm text-muted skeleton h-32 w-full"
+    aria-busy="true"
+    aria-label="Carregando"
+  ></div>
 }

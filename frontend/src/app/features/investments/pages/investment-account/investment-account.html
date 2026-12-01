@@ -9,7 +9,7 @@
   <p class="alert alert-error alert-soft mt-4" role="alert">{{ message }}</p>
 } @else if (data(); as detail) {
   <div class="mt-2 flex flex-wrap items-center justify-between gap-2">
-    <h1 class="text-xl font-semibold">{{ account()?.nickname ?? 'Caixinha' }}</h1>
+    <h1 class="text-2xl font-medium">{{ account()?.nickname ?? 'Caixinha' }}</h1>
     <div class="flex gap-2">
       <button
         class="btn"
@@ -30,9 +30,9 @@
     </div>
   </div>
 
-  <div class="card bg-base-100 border border-base-300 mt-4 p-4">
+  <div class="card bg-base-100 border border-base-300 mt-6 p-5">
     <p class="text-sm text-muted">Saldo</p>
-    <p class="mt-1 text-2xl font-semibold tabular-nums">
+    <p class="mt-1 text-2xl font-medium money">
       {{ detail.balance.balanceCents | money }}
     </p>
     <p class="text-sm text-muted">
@@ -51,7 +51,7 @@
 
   @if (panel() === 'snapshot') {
     <form
-      class="card bg-base-100 border border-base-300 mt-4 grid gap-3 p-4 sm:grid-cols-2"
+      class="card bg-base-100 border border-base-300 mt-6 grid gap-3 p-5 sm:grid-cols-2 max-w-3xl"
       aria-label="Registrar saldo"
       (submit)="$event.preventDefault(); saveSnapshot()"
     >
@@ -82,7 +82,7 @@
 
   @if (panel() === 'movement') {
     <form
-      class="card bg-base-100 border border-base-300 mt-4 grid gap-3 p-4 sm:grid-cols-2"
+      class="card bg-base-100 border border-base-300 mt-6 grid gap-3 p-5 sm:grid-cols-2 max-w-3xl"
       aria-label="Aporte ou resgate"
       (submit)="$event.preventDefault(); saveMovement()"
     >
@@ -159,7 +159,7 @@
           <app-money-input inputId="movement-iof" [(value)]="iofCents" />
         </label>
         <p class="text-sm sm:col-span-2" id="movement-net">
-          Chega na conta (líquido): <strong class="tabular-nums">{{ netCents() | money }}</strong>
+          Chega na conta (líquido): <strong class="money">{{ netCents() | money }}</strong>
         </p>
       }
 
@@ -187,34 +187,34 @@
   }
 
   <section class="mt-6" aria-labelledby="months-title">
-    <h2 id="months-title" class="mb-2 text-sm font-semibold text-muted">Mês a mês</h2>
+    <h2 id="months-title" class="text-base mb-2 font-medium">Mês a mês</h2>
     <div class="card bg-base-100 border border-base-300 overflow-x-auto">
-      <table class="w-full text-sm">
-        <thead class="text-left text-muted">
+      <table class="table table-sm">
+        <thead>
           <tr>
-            <th class="px-4 py-2 font-medium">Mês</th>
-            <th class="px-4 py-2 text-right font-medium">Saldo no fim</th>
-            <th class="px-4 py-2 text-right font-medium">Aportes</th>
-            <th class="px-4 py-2 text-right font-medium">Resgates</th>
-            <th class="px-4 py-2 text-right font-medium">IR + IOF</th>
-            <th class="px-4 py-2 text-right font-medium">Rendimento</th>
+            <th>Mês</th>
+            <th class="text-right">Saldo no fim</th>
+            <th class="text-right">Aportes</th>
+            <th class="text-right">Resgates</th>
+            <th class="text-right">IR + IOF</th>
+            <th class="text-right">Rendimento</th>
           </tr>
         </thead>
-        <tbody class="divide-y divide-base-300">
+        <tbody>
           @for (month of months(); track month.referenceMonth) {
             <tr>
-              <td class="px-4 py-2 first-letter:uppercase">
+              <td class="first-letter:uppercase">
                 {{ monthLabel(month.referenceMonth) }}
               </td>
-              <td class="px-4 py-2 text-right tabular-nums">{{ month.endCents | money }}</td>
-              <td class="px-4 py-2 text-right tabular-nums">{{ month.depositsCents | money }}</td>
-              <td class="px-4 py-2 text-right tabular-nums">
+              <td class="text-right money">{{ month.endCents | money }}</td>
+              <td class="text-right money">{{ month.depositsCents | money }}</td>
+              <td class="text-right money">
                 {{ month.withdrawalsCents | money }}
               </td>
-              <td class="px-4 py-2 text-right tabular-nums">
+              <td class="text-right money">
                 {{ month.incomeTaxCents + month.iofCents | money }}
               </td>
-              <td class="px-4 py-2 text-right tabular-nums">
+              <td class="text-right money">
                 @if (month.yieldCents === null) {
                   <span class="text-muted">sem dados</span>
                 } @else {
@@ -229,10 +229,10 @@
   </section>
 
   <section class="mt-6" aria-labelledby="movements-title">
-    <h2 id="movements-title" class="mb-2 text-sm font-semibold text-muted">Movimentos</h2>
+    <h2 id="movements-title" class="text-base mb-2 font-medium">Movimentos</h2>
     <ul class="card bg-base-100 border border-base-300 divide-y divide-base-300">
       @for (movement of detail.movements; track movement.id) {
-        <li class="flex items-center justify-between gap-3 px-4 py-3">
+        <li class="flex items-center justify-between gap-3 px-5 py-3">
           <div class="min-w-0">
             <p class="font-medium">
               {{ kindLabels[movement.kind] }}
@@ -252,7 +252,7 @@
             </p>
           </div>
           <div class="flex shrink-0 items-center gap-3">
-            <p class="tabular-nums">
+            <p class="money">
               {{
                 (movement.kind === Kind.WITHDRAWAL ? -movement.grossCents : movement.grossCents)
                   | money
@@ -269,19 +269,19 @@
           </div>
         </li>
       } @empty {
-        <li class="px-4 py-3 text-sm text-muted">Nenhum aporte ou resgate ainda.</li>
+        <li class="px-5 py-3 text-sm text-muted">Nenhum aporte ou resgate ainda</li>
       }
     </ul>
   </section>
 
   <section class="mt-6" aria-labelledby="snapshots-title">
-    <h2 id="snapshots-title" class="mb-2 text-sm font-semibold text-muted">Retratos</h2>
+    <h2 id="snapshots-title" class="text-base mb-2 font-medium">Retratos</h2>
     <ul class="card bg-base-100 border border-base-300 divide-y divide-base-300">
       @for (snapshot of detail.snapshots; track snapshot.id) {
-        <li class="flex items-center justify-between gap-3 px-4 py-3">
+        <li class="flex items-center justify-between gap-3 px-5 py-3">
           <p>{{ snapshot.snapshotDate | date: 'dd/MM/yyyy' : 'UTC' }}</p>
           <div class="flex shrink-0 items-center gap-3">
-            <p class="tabular-nums">{{ snapshot.balanceCents | money }}</p>
+            <p class="money">{{ snapshot.balanceCents | money }}</p>
             <button
               class="link link-hover link-primary text-sm"
               type="button"
@@ -293,12 +293,16 @@
           </div>
         </li>
       } @empty {
-        <li class="px-4 py-3 text-sm text-muted">Nenhum retrato ainda.</li>
+        <li class="px-5 py-3 text-sm text-muted">Nenhum retrato ainda</li>
       }
     </ul>
   </section>
 } @else {
-  <p class="mt-6 text-sm text-muted">Carregando…</p>
+  <div
+    class="mt-6 text-sm text-muted skeleton h-32 w-full"
+    aria-busy="true"
+    aria-label="Carregando"
+  ></div>
 }
 
 @if (data()) {

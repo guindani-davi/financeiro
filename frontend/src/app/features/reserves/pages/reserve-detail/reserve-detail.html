@@ -9,7 +9,7 @@
   <p class="alert alert-error alert-soft mt-4" role="alert">{{ message }}</p>
 } @else if (data(); as item) {
   <div class="mt-2 flex flex-wrap items-center justify-between gap-2">
-    <h1 class="text-xl font-semibold">
+    <h1 class="text-2xl font-medium">
       {{ item.reserve.name }}
       @if (item.reserve.archived) {
         <span class="badge badge-ghost badge-sm ml-2 rounded-full px-2 py-0.5 text-xs"
@@ -27,12 +27,12 @@
     </div>
   </div>
   @if (item.reserve.description) {
-    <p class="mt-1 text-sm text-muted">{{ item.reserve.description }}</p>
+    <p class="text-secondary-ink mt-2 max-w-prose text-sm">{{ item.reserve.description }}</p>
   }
 
-  <div class="card bg-base-100 border border-base-300 mt-4 p-4">
+  <div class="card bg-base-100 border border-base-300 mt-6 p-5">
     <p class="text-sm text-muted">Saldo hoje</p>
-    <p class="mt-1 text-2xl font-semibold tabular-nums">{{ item.balanceCents | money }}</p>
+    <p class="mt-1 text-2xl font-medium money">{{ item.balanceCents | money }}</p>
     @if (item.reserve.targetCents !== null) {
       <p class="text-sm text-muted">
         {{ item.percentOfTarget }}% do alvo de {{ item.reserve.targetCents | money }}
@@ -41,7 +41,7 @@
         }
       </p>
     }
-    <p class="mt-1 text-sm text-muted">
+    <p class="text-secondary-ink mt-2 max-w-prose text-sm">
       {{ projectionLabel(item.monthsToTarget, item.reserve.targetCents !== null) }}
     </p>
   </div>
@@ -52,7 +52,7 @@
 
   @if (editing()) {
     <form
-      class="card bg-base-100 border border-base-300 mt-4 grid gap-3 p-4 sm:grid-cols-2"
+      class="card bg-base-100 border border-base-300 mt-6 grid gap-3 p-5 sm:grid-cols-2 max-w-3xl"
       aria-label="Editar reserva"
       (submit)="$event.preventDefault(); save()"
     >
@@ -115,7 +115,7 @@
 
   @if (linking()) {
     <form
-      class="card bg-base-100 border border-base-300 mt-4 grid gap-3 p-4 sm:grid-cols-2"
+      class="card bg-base-100 border border-base-300 mt-6 grid gap-3 p-5 sm:grid-cols-2 max-w-3xl"
       aria-label="Vincular caixinha"
       (submit)="$event.preventDefault(); addLink()"
     >
@@ -198,10 +198,10 @@
   }
 
   <section class="mt-6" aria-labelledby="links-title">
-    <h2 id="links-title" class="mb-2 text-sm font-semibold text-muted">Caixinhas vinculadas</h2>
+    <h2 id="links-title" class="text-base mb-2 font-medium">Caixinhas vinculadas</h2>
     <ul class="card bg-base-100 border border-base-300 divide-y divide-base-300">
       @for (link of item.links; track link.id) {
-        <li class="px-4 py-3">
+        <li class="px-5 py-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="min-w-0">
               <p class="font-medium">
@@ -247,7 +247,11 @@
                   (input)="ending.set({ linkId: link.id, validTo: $any($event.target).value })"
                 />
               </label>
-              <button class="btn" type="submit" [disabled]="busy() || !ending()!.validTo">
+              <button
+                class="btn btn-primary btn-sm"
+                type="submit"
+                [disabled]="busy() || !ending()!.validTo"
+              >
                 Encerrar
               </button>
               <button class="btn btn-ghost btn-sm" type="button" (click)="ending.set(null)">
@@ -261,28 +265,32 @@
           }
         </li>
       } @empty {
-        <li class="px-4 py-3 text-sm text-muted">
-          Nenhuma caixinha vinculada: o saldo fica em zero.
+        <li class="px-5 py-3 text-sm text-muted">
+          Nenhuma caixinha vinculada: o saldo fica em zero
         </li>
       }
     </ul>
   </section>
 
   <section class="mt-6" aria-labelledby="months-title">
-    <h2 id="months-title" class="mb-2 text-sm font-semibold text-muted">Mês a mês</h2>
+    <h2 id="months-title" class="text-base mb-2 font-medium">Mês a mês</h2>
     <ul class="card bg-base-100 border border-base-300 divide-y divide-base-300 text-sm">
       @for (month of months(); track month.referenceMonth) {
-        <li class="flex justify-between gap-3 px-4 py-2">
+        <li class="flex justify-between gap-3 px-5 py-2">
           <span class="first-letter:uppercase">{{ monthLabel(month.referenceMonth) }}</span>
-          <span class="tabular-nums">{{ month.balanceCents | money }}</span>
+          <span class="money">{{ month.balanceCents | money }}</span>
         </li>
       } @empty {
-        <li class="px-4 py-2 text-muted">Sem dados ainda.</li>
+        <li class="px-5 py-2 text-muted">Sem dados ainda</li>
       }
     </ul>
   </section>
 } @else {
-  <p class="mt-6 text-sm text-muted">Carregando…</p>
+  <div
+    class="mt-6 text-sm text-muted skeleton h-32 w-full"
+    aria-busy="true"
+    aria-label="Carregando"
+  ></div>
 }
 
 @if (data(); as current) {

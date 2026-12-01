@@ -1,6 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
 import { AllowanceKind, type PersonAllowance, ReferenceMonth } from '@financeiro/shared';
-import { LucideChevronLeft, LucideChevronRight } from '@lucide/angular';
+import { MonthSwitcher } from '../../../../ui/month-switcher/month-switcher';
 import { MoneyPipe } from '../../../../core/formatting/money.pipe';
 import { errorMessageOf } from '../../../../core/http/api-error';
 import { PlanningNav } from '../../../../layout/planning-nav/planning-nav';
@@ -20,14 +20,7 @@ interface Editing {
 /** Planejamento › Mesada (UC-36): a sua em detalhe; a do outro, só os totais (P2). */
 @Component({
   selector: 'app-allowance-month',
-  imports: [
-    LucideChevronLeft,
-    LucideChevronRight,
-    PlanningNav,
-    MoneyPipe,
-    MoneyInput,
-    AllowanceAllocation,
-  ],
+  imports: [MonthSwitcher, PlanningNav, MoneyPipe, MoneyInput, AllowanceAllocation],
   templateUrl: './allowance-month.html',
 })
 export class AllowanceMonthPage {

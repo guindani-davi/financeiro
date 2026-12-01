@@ -1,16 +1,15 @@
 <app-settings-nav />
-<h1 class="text-xl font-semibold">Categorias</h1>
+<h1 class="text-2xl font-medium">Categorias</h1>
 
-<div class="mt-4 flex flex-wrap items-center justify-between gap-3">
-  <div class="inline-flex rounded-lg border border-base-300 p-1" role="tablist">
+<div class="mt-6 flex flex-wrap items-center justify-between gap-3">
+  <div class="join" role="tablist">
     @for (option of kinds; track option.value) {
       <button
-        class="rounded-md px-4 py-1.5 text-sm font-medium"
+        class="btn btn-sm join-item"
         type="button"
         role="tab"
         [attr.aria-selected]="store.kind() === option.value"
-        [class.bg-primary]="store.kind() === option.value"
-        [class.text-primary-content]="store.kind() === option.value"
+        [class.btn-active]="store.kind() === option.value"
         (click)="store.selectKind(option.value)"
       >
         {{ option.label }}
@@ -20,7 +19,7 @@
   <label class="inline-flex items-center gap-2 text-sm text-secondary-ink">
     <input
       type="checkbox"
-      class="size-4 accent-primary"
+      class="checkbox checkbox-sm"
       [checked]="store.showingArchived()"
       (change)="toggleArchived($event)"
     />
@@ -45,7 +44,7 @@
   <p class="alert alert-error alert-soft mt-4" role="alert">{{ message }}</p>
 }
 @if (notice(); as message) {
-  <p class="mt-4 rounded-lg bg-primary/10 px-3 py-2 text-sm text-primary" role="status">
+  <p class="alert alert-success alert-soft mt-6" role="status">
     {{ message }}
   </p>
 }
@@ -53,12 +52,16 @@
 @if (store.loadError(); as loadError) {
   <p class="alert alert-error alert-soft mt-4" role="alert">{{ loadError.message }}</p>
 } @else if (store.isLoading() && store.categories().length === 0) {
-  <p class="mt-6 text-sm text-muted">Carregando…</p>
+  <div
+    class="mt-6 text-sm text-muted skeleton h-32 w-full"
+    aria-busy="true"
+    aria-label="Carregando"
+  ></div>
 }
 
 @for (category of store.categories(); track category.id; let first = $first, last = $last) {
   <section
-    class="card bg-base-100 border border-base-300 mt-4"
+    class="card bg-base-100 border border-base-300 mt-6"
     [class.opacity-60]="!category.isActive()"
   >
     <header class="flex flex-wrap items-center gap-2 border-b border-base-300 px-4 py-2">
@@ -80,7 +83,7 @@
           Cancelar
         </button>
       } @else {
-        <h2 class="flex-1 font-semibold">
+        <h2 class="flex-1 font-medium">
           {{ category.name }}
           @if (!category.isActive()) {
             <span class="ml-1 text-xs font-normal text-muted">(arquivada)</span>
@@ -129,7 +132,7 @@
         let subFirst = $first, subLast = $last
       ) {
         <li
-          class="flex flex-wrap items-center gap-2 px-4 py-2"
+          class="flex flex-wrap items-center gap-2 px-5 py-2"
           [class.opacity-60]="subcategory.archivedAt !== null"
         >
           @if (isEditing('subcategory', subcategory.id)) {
@@ -166,7 +169,7 @@
                   <input
                     #privateInput
                     type="checkbox"
-                    class="size-4 accent-primary"
+                    class="checkbox checkbox-sm"
                     [checked]="subcategory.isPrivate"
                     [disabled]="busy()"
                     (change)="setPrivate(subcategory, privateInput.checked, privateInput)"
@@ -179,7 +182,7 @@
                   <input
                     #essentialInput
                     type="checkbox"
-                    class="size-4 accent-primary"
+                    class="checkbox checkbox-sm"
                     [checked]="subcategory.isEssential"
                     [disabled]="busy()"
                     (change)="setEssential(subcategory, essentialInput.checked)"
@@ -261,7 +264,7 @@
           }
         </li>
       } @empty {
-        <li class="px-4 py-2 text-sm text-muted">Nenhuma subcategoria.</li>
+        <li class="px-5 py-2 text-sm text-muted">Nenhuma subcategoria</li>
       }
     </ul>
 

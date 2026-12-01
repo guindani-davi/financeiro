@@ -26,9 +26,7 @@
     </div>
 
     @if (serverError(); as message) {
-      <p class="rounded-lg bg-error/10 px-3 py-2 text-sm text-error" role="alert">
-        {{ message }}
-      </p>
+      <p class="alert alert-error alert-soft" role="alert">{{ message }}</p>
     }
 
     <button class="btn btn-primary w-full" type="submit" [disabled]="loginForm().submitting()">

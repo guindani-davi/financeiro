@@ -1,6 +1,7 @@
 import { Component, computed, inject, type OnInit, signal } from '@angular/core';
 import { DomainExceptionCode, type Person } from '@financeiro/shared';
 import { firstValueFrom } from 'rxjs';
+import { LucidePlus } from '@lucide/angular';
 import { ApiError, errorMessageOf } from '../../../../core/http/api-error';
 import { SettingsNav } from '../../../../layout/settings-nav/settings-nav';
 import { PeopleApi } from '../../data/people.api';
@@ -18,7 +19,7 @@ const EMPTY: Draft = { id: null, name: '', pixKey: '', notes: '' };
 /** Configurações › Pessoas (UC-40): com quem o casal divide gastos. */
 @Component({
   selector: 'app-people-settings',
-  imports: [SettingsNav],
+  imports: [LucidePlus, SettingsNav],
   templateUrl: './people-settings.html',
 })
 export class PeopleSettings implements OnInit {

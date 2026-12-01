@@ -31,6 +31,7 @@ financeiro/
 │  └─ seed.sql
 ├─ scripts/
 │  ├─ backup/                   # backup e restauração (dump do Storage, manifesto, cifra age)
+│  ├─ generate-daisy-themes.mjs # usado pelo `themes:generate`
 │  └─ generate-db-types.mjs     # usado pelo `db:types`
 ├─ docs/
 ├─ .github/workflows/
@@ -72,7 +73,9 @@ Regras do `shared`:
 | TypeScript **6.0.x** | Linguagem, **`strict` completo** em todos os workspaces. O Angular 22 exige `>=6.0 <6.1`, por isso o TypeScript 7 fica para depois | cada workspace |
 | NestJS **12** (ESM) | Back-end | `backend` |
 | Angular **22** | Front-end | `frontend` |
-| Tailwind CSS 4 | Estilos | `frontend` |
+| Tailwind CSS 4 + DaisyUI 5 | Estilos e temas | `frontend` |
+| lucide (`@lucide/angular`) | Ícones | `frontend` |
+| IBM Plex Sans e Mono (`@fontsource`) | Fontes | `frontend` |
 | Vitest | Testes unitários (back e front) | cada workspace |
 | Prettier | Formatação (config única na raiz) | raiz |
 | Secretlint | Detecção de segredos | raiz |
@@ -117,6 +120,7 @@ Regras do `shared`:
 | `db:new -- <nome>` | Cria uma migration vazia (`supabase migration new`); o SQL é escrito à mão ([04](04-banco-de-dados.md#3-migrations)) |
 | `db:test` | Testes pgTAP do banco (`supabase test db`) |
 | `db:types` | Gera `backend/src/database/types.ts` (`scripts/generate-db-types.mjs`: formata com o Prettier e só sobrescreve se a geração der certo) |
+| `themes:generate` | Gera `packages/shared/src/appearance/daisy-themes.ts` com os temas do DaisyUI instalado (rodar depois de atualizar o `daisyui`; um teste do shared avisa se esquecer) |
 
 ## 5. Git hooks (Husky)
 

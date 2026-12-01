@@ -1,11 +1,11 @@
-<h1 class="text-xl font-semibold">Relatórios</h1>
-<p class="mt-1 text-sm text-muted">
+<h1 class="text-2xl font-medium">Relatórios</h1>
+<p class="text-secondary-ink mt-2 max-w-prose text-sm">
   Pela competência, com a parte do casal (depois das divisões, reembolsos e baixas). A mesada de
   quem não é você aparece numa linha só.
 </p>
 
 <form
-  class="card bg-base-100 border border-base-300 mt-4 grid gap-3 p-4 sm:grid-cols-4"
+  class="card bg-base-100 border border-base-300 mt-6 grid gap-3 p-5 sm:grid-cols-4 max-w-3xl"
   aria-label="Filtros do relatório"
 >
   <label class="block">
@@ -59,7 +59,7 @@
   </label>
 </form>
 
-<nav class="mt-4 flex gap-1 border-b border-base-300" aria-label="Relatórios">
+<nav class="tabs tabs-border mt-6 flex-nowrap overflow-x-auto" aria-label="Relatórios">
   @for (
     item of [
       { key: 'expenses', label: 'Despesas por categoria' },
@@ -70,11 +70,8 @@
   ) {
     <button
       type="button"
-      class="-mb-px border-b-2 px-3 py-2 text-sm font-medium"
-      [class.border-primary]="tab() === item.key"
-      [class.text-primary]="tab() === item.key"
-      [class.border-transparent]="tab() !== item.key"
-      [class.text-muted]="tab() !== item.key"
+      class="tab shrink-0"
+      [class.tab-active]="tab() === item.key"
       [attr.aria-pressed]="tab() === item.key"
       (click)="tab.set($any(item.key))"
     >
@@ -91,17 +88,17 @@
   @if (tab() === 'expenses') {
     <section class="mt-4" aria-label="Despesas por categoria">
       <p class="text-sm text-muted">
-        Total no período: <strong class="tabular-nums">{{ expenseTotal() | money }}</strong> · média
-        por mês {{ average(expenseTotal()) | money }}
+        Total no período: <strong class="money">{{ expenseTotal() | money }}</strong> · média por
+        mês {{ average(expenseTotal()) | money }}
       </p>
       <ul class="card bg-base-100 border border-base-300 mt-2 divide-y divide-base-300">
         @for (category of report.expenseCategories; track category.name) {
-          <li class="px-4 py-3">
+          <li class="px-5 py-3">
             @if (category.subcategories.length > 0) {
               <details>
                 <summary class="flex cursor-pointer items-center justify-between gap-3">
-                  <span class="font-medium">{{ category.name }}</span>
-                  <span class="text-right tabular-nums">
+                  <span>{{ category.name }}</span>
+                  <span class="text-right money">
                     {{ category.totalCents | money }}
                     <span class="text-xs text-muted">
                       {{ percentOf(category.totalCents, expenseTotal()) }}% · média
@@ -113,15 +110,15 @@
                   @for (sub of category.subcategories; track sub.subcategoryId) {
                     <li class="flex justify-between gap-3">
                       <span>{{ sub.name }}</span>
-                      <span class="tabular-nums">{{ sub.totalCents | money }}</span>
+                      <span class="money">{{ sub.totalCents | money }}</span>
                     </li>
                   }
                 </ul>
               </details>
             } @else {
               <div class="flex items-center justify-between gap-3">
-                <span class="font-medium">{{ category.name }}</span>
-                <span class="text-right tabular-nums">
+                <span>{{ category.name }}</span>
+                <span class="text-right money">
                   {{ category.totalCents | money }}
                   <span class="text-xs text-muted">
                     {{ percentOf(category.totalCents, expenseTotal()) }}%
@@ -131,7 +128,7 @@
             }
           </li>
         } @empty {
-          <li class="px-4 py-3 text-sm text-muted">Nenhuma despesa no período.</li>
+          <li class="px-5 py-3 text-sm text-muted">Nenhuma despesa no período</li>
         }
       </ul>
     </section>
@@ -140,31 +137,28 @@
   @if (tab() === 'evolution') {
     <section class="mt-4" aria-label="Evolução">
       <div class="card bg-base-100 border border-base-300 overflow-x-auto">
-        <table class="w-full text-sm">
-          <thead class="text-left text-muted">
+        <table class="table table-sm">
+          <thead>
             <tr>
-              <th class="px-4 py-2 font-medium">Mês</th>
-              <th class="px-4 py-2 text-right font-medium">Receitas</th>
-              <th class="px-4 py-2 text-right font-medium">Despesas</th>
-              <th class="px-4 py-2 text-right font-medium">Saldo</th>
-              <th class="hidden px-4 py-2 font-medium sm:table-cell" aria-hidden="true"></th>
+              <th>Mês</th>
+              <th class="text-right">Receitas</th>
+              <th class="text-right">Despesas</th>
+              <th class="text-right">Saldo</th>
+              <th class="hidden sm:table-cell" aria-hidden="true"></th>
             </tr>
           </thead>
-          <tbody class="divide-y divide-base-300">
+          <tbody>
             @for (month of report.totals; track month.referenceMonth) {
               <tr>
-                <td class="px-4 py-2 first-letter:uppercase">
+                <td class="first-letter:uppercase">
                   {{ monthLabel(month.referenceMonth) }}
                 </td>
-                <td class="px-4 py-2 text-right tabular-nums">{{ month.incomeCents | money }}</td>
-                <td class="px-4 py-2 text-right tabular-nums">{{ month.expenseCents | money }}</td>
-                <td
-                  class="px-4 py-2 text-right tabular-nums"
-                  [class.text-error]="month.balanceCents < 0"
-                >
+                <td class="text-right money">{{ month.incomeCents | money }}</td>
+                <td class="text-right money">{{ month.expenseCents | money }}</td>
+                <td class="text-right money" [class.text-error]="month.balanceCents < 0">
                   {{ month.balanceCents | money }}
                 </td>
-                <td class="hidden w-40 px-4 py-2 sm:table-cell" aria-hidden="true">
+                <td class="hidden w-40 sm:table-cell" aria-hidden="true">
                   <div
                     class="h-1.5 rounded-full bg-success"
                     [style.width.%]="(month.incomeCents * 100) / maxMonth()"
@@ -197,14 +191,14 @@
         </label>
         @if (selectedSeries(); as series) {
           <ul
-            class="card bg-base-100 border border-base-300 mt-2 grid grid-cols-3 gap-2 p-4 text-sm sm:grid-cols-6"
+            class="card bg-base-100 border border-base-300 mt-2 grid grid-cols-3 gap-2 p-5 text-sm sm:grid-cols-6"
           >
             @for (value of series.monthly; track $index) {
               <li>
                 <span class="block text-xs text-muted">{{
                   shortMonth(report.months[$index]!)
                 }}</span>
-                <span class="tabular-nums">{{ value | money }}</span>
+                <span class="money">{{ value | money }}</span>
               </li>
             }
           </ul>
@@ -216,15 +210,15 @@
   @if (tab() === 'income') {
     <section class="mt-4" aria-label="Receitas por fonte">
       <p class="text-sm text-muted">
-        Total no período: <strong class="tabular-nums">{{ incomeTotal() | money }}</strong> · média
-        por mês {{ average(incomeTotal()) | money }}
+        Total no período: <strong class="money">{{ incomeTotal() | money }}</strong> · média por mês
+        {{ average(incomeTotal()) | money }}
       </p>
       <ul class="card bg-base-100 border border-base-300 mt-2 divide-y divide-base-300">
         @for (source of report.incomeSources; track source.key) {
-          <li class="px-4 py-3">
+          <li class="px-5 py-3">
             <details>
               <summary class="flex cursor-pointer items-center justify-between gap-3">
-                <span class="font-medium">
+                <span>
                   {{ source.name }}
                   @if (source.benefitCents > 0) {
                     <span class="badge badge-ghost badge-sm ml-1 rounded-full px-2 py-0.5 text-xs"
@@ -232,7 +226,7 @@
                     >
                   }
                 </span>
-                <span class="text-right tabular-nums">
+                <span class="text-right money">
                   {{ source.totalCents | money }}
                   <span class="text-xs text-muted">
                     {{ percentOf(source.totalCents, incomeTotal()) }}%
@@ -245,18 +239,22 @@
                     <span class="block text-xs text-muted">{{
                       shortMonth(report.months[$index]!)
                     }}</span>
-                    <span class="tabular-nums">{{ value | money }}</span>
+                    <span class="money">{{ value | money }}</span>
                   </li>
                 }
               </ul>
             </details>
           </li>
         } @empty {
-          <li class="px-4 py-3 text-sm text-muted">Nenhuma receita no período.</li>
+          <li class="px-5 py-3 text-sm text-muted">Nenhuma receita no período</li>
         }
       </ul>
     </section>
   }
 } @else if (loading()) {
-  <p class="mt-6 text-sm text-muted">Carregando…</p>
+  <div
+    class="mt-6 text-sm text-muted skeleton h-32 w-full"
+    aria-busy="true"
+    aria-label="Carregando"
+  ></div>
 }

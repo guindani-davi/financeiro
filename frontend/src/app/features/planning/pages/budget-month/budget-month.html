@@ -1,104 +1,102 @@
 <app-planning-nav />
-<h1 class="text-xl font-semibold">Orçamento</h1>
+<h1 class="text-2xl font-medium">Orçamento</h1>
 
-<div class="mt-4 flex items-center justify-between gap-2">
-  <button
-    class="btn btn-ghost btn-sm"
-    type="button"
-    aria-label="Mês anterior"
-    (click)="store.changeMonth(-1)"
-  >
-    <svg lucideChevronLeft></svg>
-  </button>
-  <span class="font-medium first-letter:uppercase">{{ store.month().format() }}</span>
-  <button
-    class="btn btn-ghost btn-sm"
-    type="button"
-    aria-label="Próximo mês"
-    (click)="store.changeMonth(1)"
-  >
-    <svg lucideChevronRight></svg>
-  </button>
-</div>
+<app-month-switcher
+  class="mt-4"
+  [label]="store.month().format()"
+  (shift)="store.changeMonth($event)"
+/>
 
 @if (error(); as message) {
-  <p class="alert alert-error alert-soft mt-4" role="alert">{{ message }}</p>
+  <p class="alert alert-error alert-soft mt-6" role="alert">{{ message }}</p>
 }
 
 @if (store.error(); as loadError) {
-  <p class="alert alert-error alert-soft mt-4" role="alert">{{ errorMessageOf(loadError) }}</p>
+  <p class="alert alert-error alert-soft mt-6" role="alert">{{ errorMessageOf(loadError) }}</p>
 } @else if (store.budget(); as data) {
-  <div class="mt-4 flex flex-wrap items-center gap-2" role="group" aria-label="Modo do mês">
-    <button
-      type="button"
-      [attr.aria-pressed]="data.mode === Mode.NORMAL"
-      [class]="data.mode === Mode.NORMAL ? 'btn btn-sm btn-active' : 'btn btn-sm btn-ghost'"
-      [disabled]="busy()"
-      (click)="setMode(Mode.NORMAL)"
-    >
-      Normal
-    </button>
-    <button
-      type="button"
-      [attr.aria-pressed]="data.mode === Mode.EMERGENCY"
-      [class]="data.mode === Mode.EMERGENCY ? 'btn btn-sm btn-active' : 'btn btn-sm btn-ghost'"
-      [disabled]="busy()"
-      (click)="setMode(Mode.EMERGENCY)"
-    >
-      Emergência
-    </button>
+  <div class="mt-6 flex flex-wrap items-center gap-3" role="group" aria-label="Modo do mês">
+    <div class="join">
+      <button
+        type="button"
+        [attr.aria-pressed]="data.mode === Mode.NORMAL"
+        [class]="
+          data.mode === Mode.NORMAL ? 'btn btn-sm join-item btn-active' : 'btn btn-sm join-item'
+        "
+        [disabled]="busy()"
+        (click)="setMode(Mode.NORMAL)"
+      >
+        Normal
+      </button>
+      <button
+        type="button"
+        [attr.aria-pressed]="data.mode === Mode.EMERGENCY"
+        [class]="
+          data.mode === Mode.EMERGENCY ? 'btn btn-sm join-item btn-active' : 'btn btn-sm join-item'
+        "
+        [disabled]="busy()"
+        (click)="setMode(Mode.EMERGENCY)"
+      >
+        Emergência
+      </button>
+    </div>
     @if (data.mode === Mode.EMERGENCY) {
       <span class="text-sm text-muted">
-        Valem os valores de emergência; contas da casa não essenciais ficam “a cortar”.
+        Valem os valores de emergência; contas da casa não essenciais ficam “a cortar”
       </span>
     }
   </div>
 
-  <div class="mt-3 flex flex-wrap items-center gap-2" role="group" aria-label="Escopo">
-    <button
-      type="button"
-      [attr.aria-pressed]="data.scope === Scope.TOTAL"
-      [class]="data.scope === Scope.TOTAL ? 'btn btn-sm btn-active' : 'btn btn-sm btn-ghost'"
-      (click)="store.setScope(Scope.TOTAL)"
-    >
-      Total
-    </button>
-    <button
-      type="button"
-      [attr.aria-pressed]="data.scope === Scope.POCKET"
-      [class]="data.scope === Scope.POCKET ? 'btn btn-sm btn-active' : 'btn btn-sm btn-ghost'"
-      (click)="store.setScope(Scope.POCKET)"
-    >
-      Só o bolso
-    </button>
+  <div class="mt-3 flex flex-wrap items-center gap-3" role="group" aria-label="Escopo">
+    <div class="join">
+      <button
+        type="button"
+        [attr.aria-pressed]="data.scope === Scope.TOTAL"
+        [class]="
+          data.scope === Scope.TOTAL ? 'btn btn-sm join-item btn-active' : 'btn btn-sm join-item'
+        "
+        (click)="store.setScope(Scope.TOTAL)"
+      >
+        Total
+      </button>
+      <button
+        type="button"
+        [attr.aria-pressed]="data.scope === Scope.POCKET"
+        [class]="
+          data.scope === Scope.POCKET ? 'btn btn-sm join-item btn-active' : 'btn btn-sm join-item'
+        "
+        (click)="store.setScope(Scope.POCKET)"
+      >
+        Só o bolso
+      </button>
+    </div>
     @if (data.scope === Scope.POCKET) {
-      <span class="text-sm text-muted"> Sem o que foi pago com benefícios (Caju). </span>
+      <span class="text-sm text-muted"> Sem o que foi pago com benefícios (Caju)</span>
     }
   </div>
 
-  <dl class="mt-4 grid grid-cols-3 gap-2 text-center">
-    <div class="card bg-base-100 border border-base-300 p-3">
-      <dt class="text-xs text-muted">Orçado</dt>
-      <dd class="font-semibold tabular-nums">{{ data.totals.budgetedCents | money }}</dd>
+  <dl class="card mt-6 grid grid-cols-3 gap-4 border border-base-300 bg-base-100 p-5 sm:p-6">
+    <div>
+      <dt class="text-muted text-sm">Orçado</dt>
+      <dd class="mt-2 text-xl"><app-money [value]="data.totals.budgetedCents" /></dd>
     </div>
-    <div class="card bg-base-100 border border-base-300 p-3">
-      <dt class="text-xs text-muted">Realizado</dt>
-      <dd class="font-semibold tabular-nums">{{ data.totals.realizedCents | money }}</dd>
+    <div class="border-base-300 border-l pl-4">
+      <dt class="text-muted text-sm">Realizado</dt>
+      <dd class="mt-2 text-xl"><app-money [value]="data.totals.realizedCents" /></dd>
     </div>
-    <div class="card bg-base-100 border border-base-300 p-3">
-      <dt class="text-xs text-muted">A pagar</dt>
-      <dd class="font-semibold tabular-nums">{{ data.totals.pendingCents | money }}</dd>
+    <div class="border-base-300 border-l pl-4">
+      <dt class="text-muted text-sm">A pagar</dt>
+      <dd class="mt-2 text-xl"><app-money [value]="data.totals.pendingCents" /></dd>
     </div>
   </dl>
 
-  <h2 class="mt-6 text-sm font-semibold text-muted">Despesas por categoria</h2>
-  <ul class="mt-2 grid gap-3">
+  <h2 class="mt-8 mb-3 text-base font-medium">Despesas por categoria</h2>
+  <ul class="grid items-start gap-6 lg:grid-cols-2">
     @for (category of data.categories; track category.categoryId) {
-      <li class="card bg-base-100 border border-base-300 p-4">
+      <li class="card bg-base-100 border border-base-300 p-5">
         <div class="flex flex-wrap items-baseline justify-between gap-2">
-          <span class="font-medium">{{ category.name }}</span>
+          <span>{{ category.name }}</span>
           @if (category.balanceCents !== null) {
-            <span class="text-sm tabular-nums" [class.text-error]="category.balanceCents < 0">
+            <span class="text-sm money" [class.text-error]="category.balanceCents < 0">
               {{ category.balanceCents < 0 ? 'Estourou' : 'Sobra' }}
               {{
                 (category.balanceCents < 0 ? -category.balanceCents : category.balanceCents) | money
@@ -112,7 +110,7 @@
         </div>
 
         @if (category.budgetedCents !== null) {
-          <div class="mt-2 flex h-2 overflow-hidden rounded-full bg-base-200" aria-hidden="true">
+          <div class="mt-3 flex h-1.5 overflow-hidden rounded-full bg-base-200" aria-hidden="true">
             <span
               [class]="(category.balanceCents ?? 0) < 0 ? 'bg-error' : 'bg-primary'"
               [style.width]="bar(category).spent"
@@ -122,19 +120,19 @@
         }
 
         <p class="mt-2 text-sm text-secondary-ink">
-          <span class="tabular-nums">{{ category.realizedCents | money }}</span> gasto
+          <span class="money">{{ category.realizedCents | money }}</span> gasto
           @if (category.benefitRealizedCents > 0) {
             (benefícios
-            <span class="tabular-nums">{{ category.benefitRealizedCents | money }}</span> + bolso
-            <span class="tabular-nums">{{
+            <span class="money">{{ category.benefitRealizedCents | money }}</span> + bolso
+            <span class="money">{{
               category.realizedCents - category.benefitRealizedCents | money
             }}</span>)
           }
           @if (category.pendingCents > 0) {
-            + <span class="tabular-nums">{{ category.pendingCents | money }}</span> a pagar
+            + <span class="money">{{ category.pendingCents | money }}</span> a pagar
           }
           @if (category.budgetedCents !== null) {
-            de <span class="tabular-nums">{{ category.budgetedCents | money }}</span>
+            de <span class="money">{{ category.budgetedCents | money }}</span>
             @if (category.source === Source.OVERRIDE) {
               <span class="badge badge-ghost badge-sm">ajustado neste mês</span>
             }
@@ -142,8 +140,8 @@
         </p>
         @if (category.cutCents > 0) {
           <p class="text-sm text-muted">
-            A cortar: <span class="tabular-nums">{{ category.cutCents | money }}</span> em contas
-            não essenciais
+            A cortar: <span class="money">{{ category.cutCents | money }}</span> em contas não
+            essenciais
           </p>
         }
         @if (category.pendingToInformCount > 0) {
@@ -164,7 +162,7 @@
               @for (sub of category.subcategories; track sub.name) {
                 <li class="flex justify-between gap-2">
                   <span>{{ sub.name }}</span>
-                  <span class="tabular-nums">{{ sub.realizedCents | money }}</span>
+                  <span class="money">{{ sub.realizedCents | money }}</span>
                 </li>
               }
             </ul>
@@ -201,6 +199,7 @@
                 <legend class="sr-only">Vale para</legend>
                 <label class="mr-4 inline-flex items-center gap-2">
                   <input
+                    class="radio radio-sm"
                     type="radio"
                     name="scope"
                     [checked]="edit.scope === 'from'"
@@ -210,6 +209,7 @@
                 </label>
                 <label class="inline-flex items-center gap-2">
                   <input
+                    class="radio radio-sm"
                     type="radio"
                     name="scope"
                     [checked]="edit.scope === 'month'"
@@ -219,7 +219,9 @@
                 </label>
               </fieldset>
               <div class="flex flex-wrap gap-2 sm:col-span-2">
-                <button class="btn" type="submit" [disabled]="busy()">Salvar</button>
+                <button class="btn btn-primary btn-sm" type="submit" [disabled]="busy()">
+                  Salvar
+                </button>
                 <button class="btn btn-ghost btn-sm" type="button" (click)="editing.set(null)">
                   Cancelar
                 </button>
@@ -263,12 +265,12 @@
   </ul>
 
   @if (data.incomes.length > 0) {
-    <h2 class="mt-6 text-sm font-semibold text-muted">Receitas: previstas × recebidas</h2>
-    <ul class="card bg-base-100 border border-base-300 mt-2 divide-y divide-base-300">
+    <h2 class="mt-8 mb-3 text-base font-medium">Receitas: previstas × recebidas</h2>
+    <ul class="card divide-y divide-base-300 border border-base-300 bg-base-100">
       @for (income of data.incomes; track income.categoryId) {
-        <li class="flex flex-wrap items-baseline justify-between gap-2 px-4 py-3 text-sm">
+        <li class="flex flex-wrap items-baseline justify-between gap-2 px-5 py-3 text-sm">
           <span>{{ income.name }}</span>
-          <span class="tabular-nums">
+          <span class="money">
             {{ income.receivedCents | money }} de {{ income.expectedCents | money }}
           </span>
         </li>
@@ -276,5 +278,9 @@
     </ul>
   }
 } @else if (store.isLoading()) {
-  <p class="mt-6 text-sm text-muted">Carregando…</p>
+  <div
+    class="mt-6 text-sm text-muted skeleton h-32 w-full"
+    aria-busy="true"
+    aria-label="Carregando"
+  ></div>
 }

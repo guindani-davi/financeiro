@@ -20,7 +20,7 @@ O que o v22 traz e que este projeto adota:
 | **`HttpClient` com Fetch** | padrão | Nada a configurar |
 | **`strictTemplates`** | padrão | Ligado |
 | **Vitest** | test runner principal | Testes unitários (já previsto no Husky e no CI) |
-| **Angular Aria** (`@angular/aria`) | estável (GA) | Instalado, ainda sem uso: os componentes de hoje usam elementos HTML nativos |
+| **Angular Aria** (`@angular/aria`) | estável (GA) | Instalado, ainda sem uso: os componentes de hoje são os do DaisyUI sobre elementos HTML nativos |
 | `@boundary` (error boundary no template) | ainda não está no 22.0 | Avaliar quando sair |
 | `debounced()` | experimental | **Não usar** (regra: nada experimental) |
 
@@ -41,10 +41,10 @@ O style guide do Angular recomenda organizar **por funcionalidade** (*feature*),
 ```
 frontend/src/
 ├─ main.ts
-├─ index.html                   # liga o manifest.webmanifest (PWA)
-├─ styles.css                   # Tailwind + tokens de design
+├─ index.html                   # manifest (PWA) e script que aplica o tema antes do app subir
+├─ styles.css                   # Tailwind + DaisyUI (todos os temas) e a classe `money`
 └─ app/
-   ├─ app.ts                    # componente raiz (só o <router-outlet />)
+   ├─ app.ts                    # componente raiz (<router-outlet /> e o modal de confirmação)
    ├─ app.config.ts             # providers globais
    ├─ app.routes.ts             # rotas de primeiro nível (lazy)
    ├─ core/                     # infraestrutura global (uma instância)
@@ -61,15 +61,21 @@ frontend/src/
    │  │  ├─ auth.guards.ts      # authGuard e guestGuard
    │  │  ├─ i.auth.api.ts
    │  │  └─ implementations/auth.http-api.ts
+   │  ├─ appearance/theme.service.ts  # tema em uso (data-theme), salvo na conta e no aparelho
    │  ├─ files/prepare-upload.ts  # reduz fotos antes do envio
    │  └─ formatting/money.pipe.ts
    ├─ ui/                       # componentes visuais reutilizáveis, sem regra de negócio
+   │  ├─ money/                 # <app-money>: valor em mono com centavos apagados
    │  ├─ money-input/
+   │  ├─ month-switcher/        # o mês da página com as setas
+   │  ├─ section-tabs/          # abas de Planejamento, Patrimônio e Configurações
+   │  ├─ confirm-dialog/        # ConfirmService + modal (no lugar do window.confirm)
    │  ├─ split-editor/          # partes do rateio (UC-41)
    │  └─ field-error/
    ├─ layout/                   # casca (shell) e os submenus de Planejamento, Patrimônio e Configurações
    ├─ testing/                  # fakes das APIs para os testes
    └─ features/
+      ├─ appearance/            # Configurações › Aparência (UC-65)
       ├─ auth/                  # login, redefinição de senha
       ├─ dashboard/
       ├─ transactions/
@@ -274,17 +280,21 @@ As telas de entrada usam o `AuthFacade` (`core/session/`), que chama o `IAuthApi
 
 | Tema | Decisão |
 |---|---|
-| CSS | **Tailwind CSS 4** (como no `base-saas`), com os tokens de design (cores, espaçamentos, raios) como variáveis CSS em `styles.css`. Tema claro e escuro |
-| Componentes | Biblioteca própria em `ui/`, com elementos HTML nativos (inputs, `select`, botões) e telas inteiras no lugar de modais. **Angular Aria** e o **CDK** estão instalados para quando surgir um componente que precise deles (combobox, overlay), mas nada os importa hoje. Sem Angular Material, para ter um visual próprio e um bundle menor |
-| Ícones | Sem biblioteca de ícones: os poucos que existem são SVG direto no template |
-| Layout | Celular: barra de navegação inferior com 4 ou 5 destinos e um botão de "lançar" sempre à mão. Desktop: menu lateral |
+| CSS | **Tailwind CSS 4** com **DaisyUI 5** (`@plugin 'daisyui' { themes: all; }`). As cores vêm só do tema: papéis `base-100/200/300`, `base-content`, `primary`, `error`, `warning`, `success`. Não há paleta própria nem classes `dark:` |
+| Temas | Os 35 temas do DaisyUI, escolhidos por usuário em Configurações › Aparência (UC-65): **Automático** (um tema claro e um escuro, seguindo o sistema) ou **Fixo**. A lista vem do pacote (`npm run themes:generate` → `packages/shared/src/appearance/daisy-themes.ts`); um teste falha se ela ficar desatualizada. O `ThemeService` aplica `data-theme` no `<html>` e atualiza o `theme-color`; um script em `index.html` aplica o tema guardado no aparelho antes do Angular subir, para não piscar |
+| Componentes | Os do DaisyUI (`btn`, `input`, `select`, `card`, `alert`, `badge`, `tabs`, `join`, `menu`, `dock`, `drawer`, `modal`, `table`, `skeleton`) e os próprios em `ui/`. Confirmações pelo `ConfirmService` (modal do tema), nunca `window.confirm`. **Angular Aria** e o **CDK** estão instalados para quando surgir um componente que precise deles (combobox, overlay), mas nada os importa hoje. Sem Angular Material |
+| Ícones | **lucide** (`@lucide/angular`), 18 px e traço 1,5 (`provideLucideConfig`), na cor do texto. Nada de setas ou símbolos em texto no lugar de ícone |
+| Tipografia | **IBM Plex Sans** na interface e **IBM Plex Mono** nos valores (`@fontsource`). Pesos 400 e 500; hierarquia por tamanho e cor. Títulos de página em 24 px |
+| Assinatura | Os valores principais (resumos, totais, saldos) usam `<app-money>`: mono tabular, com os centavos mais apagados, como num livro-caixa. Nas linhas comuns, a classe `money` com o pipe |
+| Layout | Desktop: barra lateral fixa (`drawer lg:drawer-open`) com os 7 destinos, avisos e sair no rodapé; conteúdo fluido até 1440 px. Celular: barra inferior (`dock`) com Início, Lançamentos, Planejamento, Contas e **Mais**, que abre a lateral. Subpáginas de uma seção em abas no topo da página |
 | Ações rápidas | Lançamento rápido numa tela própria, com atalho no menu (celular e desktop) |
 | Gráficos | Sem biblioteca de gráficos (decidido na fase 6): as barras dos relatórios são feitas em CSS |
 | Instalação no celular | Web app manifest (`public/manifest.webmanifest`: ícone na tela inicial, abre em tela cheia), entregue na fase 6. **Sem service worker com cache de dados**: dados financeiros não ficam guardados no aparelho. Guia: [instalar no celular](../guias/instalar-no-celular.md) |
 
 ### 7.1 Formatação
 - `LOCALE_ID` = `pt-BR` e fuso `America/Sao_Paulo` em todos os pipes de data.
-- Dinheiro sempre por `Money.format()` (pipe `money`): `R$ 1.234,56`. Valores negativos em vermelho, com sinal.
+- Dinheiro sempre por `Money.format()` (pipe `money` ou `<app-money>`): `R$ 1.234,56`, em mono. Saldos negativos na cor de erro do tema, com sinal; nas listas de lançamentos o sinal basta.
+- Textos curtos (rótulos, estados vazios, dicas de uma frase) sem ponto final.
 - Mês de competência por `ReferenceMonth` (pipe `referenceMonth`): "novembro de 2026".
 - Um idioma só: os textos ficam direto nos templates, sem o sistema de i18n do Angular.
 
@@ -313,7 +323,7 @@ O front só exibe o que a API devolve. Para o outro usuário, a API manda apenas
 
 - `tsconfig`: `strict` completo, `noImplicitOverride`, `noPropertyAccessFromIndexSignature`, `noFallthroughCasesInSwitch`.
 - `angularCompilerOptions`: `strictTemplates`, `strictInjectionParameters`, `strictInputAccessModifiers`.
-- Orçamento de bundle no `angular.json` (*budgets*): o bundle inicial gera aviso acima de 500 kB e derruba o build acima de 1 MB.
+- Orçamento de bundle no `angular.json` (*budgets*): o bundle inicial gera aviso acima de 600 kB (o CSS dos 35 temas pesa cerca de 130 kB, 18 kB comprimido) e derruba o build acima de 1 MB.
 - Todas as features carregadas sob demanda (`loadChildren`).
 
 ## 11. Pendências deste documento

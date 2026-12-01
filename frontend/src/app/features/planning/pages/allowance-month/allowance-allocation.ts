@@ -70,7 +70,9 @@ import { ConfirmService } from '../../../../ui/confirm-dialog/confirm.service';
               <app-money-input inputId="allocation-amount" [(value)]="amountCents" />
             </label>
             <div class="flex gap-2 sm:col-span-2">
-              <button class="btn" type="submit" [disabled]="busy()">Destinar</button>
+              <button class="btn btn-primary btn-sm" type="submit" [disabled]="busy()">
+                Destinar
+              </button>
               <button class="btn btn-ghost btn-sm" type="button" (click)="open.set(false)">
                 Cancelar
               </button>
@@ -92,7 +94,7 @@ import { ConfirmService } from '../../../../ui/confirm-dialog/confirm.service';
                 {{ allocation.reserveName }}
               </span>
               <span class="flex items-center gap-3">
-                <span class="tabular-nums">{{ allocation.amountCents | money }}</span>
+                <span class="money">{{ allocation.amountCents | money }}</span>
                 <button
                   class="link link-hover link-primary text-xs"
                   type="button"
