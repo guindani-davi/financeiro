@@ -55,7 +55,6 @@ export class TransactionsController extends ITransactionsController {
       .status(200)
       .setHeader('Content-Type', 'text/csv; charset=utf-8')
       .setHeader('Content-Disposition', `attachment; filename="lancamentos-${period}.csv"`)
-      .setHeader('Cache-Control', 'no-store')
       .send(csv);
   }
 

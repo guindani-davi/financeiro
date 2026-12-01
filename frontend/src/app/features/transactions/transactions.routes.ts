@@ -1,4 +1,5 @@
 import type { Routes } from '@angular/router';
+import { refreshOnEnter } from '../../core/state/refresh-on-enter';
 import { ITransactionsApi } from './data/i.transactions.api';
 import { TransactionsHttpApi } from './data/implementations/transactions.http-api';
 import { TransactionsStore } from './state/transactions.store';
@@ -7,6 +8,9 @@ export const TRANSACTIONS_ROUTES: Routes = [
   {
     path: '',
     providers: [{ provide: ITransactionsApi, useClass: TransactionsHttpApi }, TransactionsStore],
+    // A cada tela da área: contas, categorias e pessoas mudam em outras telas.
+    canActivate: [refreshOnEnter(TransactionsStore)],
+    runGuardsAndResolvers: 'always',
     children: [
       {
         path: '',

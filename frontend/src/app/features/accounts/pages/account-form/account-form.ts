@@ -132,7 +132,7 @@ export class AccountForm {
     if (error instanceof ApiError && error.is(DomainExceptionCode.CONCURRENT_MODIFICATION)) {
       // Traz a versão do outro usuário; o formulário é preenchido de novo com ela.
       this.loadedId = null;
-      this.store.reload();
+      this.store.refresh();
     }
   }
 }

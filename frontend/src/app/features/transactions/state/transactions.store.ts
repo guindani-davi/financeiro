@@ -95,6 +95,17 @@ export class TransactionsStore {
     return this.reload();
   }
 
+  /**
+   * Busca de novo os dados de apoio (contas, categorias, usuários, pessoas), que outras telas
+   * podem ter mudado. A lista de lançamentos recarrega na própria página.
+   */
+  public refresh(): void {
+    this.accountsResource.reload();
+    this.categoriesResource.reload();
+    this.usersResource.reload();
+    this.peopleResource.reload();
+  }
+
   /** Recarrega a primeira página com os filtros atuais. */
   public async reload(): Promise<void> {
     await this.fetch(1, false);

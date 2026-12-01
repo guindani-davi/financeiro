@@ -133,7 +133,8 @@ export class CategoriesStore {
     return result.moved;
   }
 
-  public reload(): void {
+  /** Busca de novo tudo o que o store mostra (ao entrar na tela; veja `refreshOnEnter`). */
+  public refresh(): void {
     this.treeResource.reload();
   }
 }

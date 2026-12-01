@@ -34,7 +34,8 @@ export class AllowanceStore {
     await firstValueFrom(this.api.saveAllowance({ userId, kind, validFrom, amountCents }));
   }
 
-  public reload(): void {
+  /** Busca de novo tudo o que o store mostra (ao entrar na tela; veja `refreshOnEnter`). */
+  public refresh(): void {
     this.resource.reload();
   }
 }

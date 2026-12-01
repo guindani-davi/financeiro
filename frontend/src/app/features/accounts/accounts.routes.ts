@@ -1,4 +1,5 @@
 import type { Routes } from '@angular/router';
+import { refreshOnEnter } from '../../core/state/refresh-on-enter';
 import { IAccountsApi } from './data/i.accounts.api';
 import { AccountsHttpApi } from './data/implementations/accounts.http-api';
 import { AccountsStore } from './state/accounts.store';
@@ -7,6 +8,9 @@ export const ACCOUNTS_ROUTES: Routes = [
   {
     path: '',
     providers: [{ provide: IAccountsApi, useClass: AccountsHttpApi }, AccountsStore],
+    // A cada tela da área (inclusive entre as filhas): os saldos mudam em Lançamentos.
+    canActivate: [refreshOnEnter(AccountsStore)],
+    runGuardsAndResolvers: 'always',
     children: [
       {
         path: '',

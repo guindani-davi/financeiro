@@ -198,6 +198,7 @@ export class AccountsStore {
 ```
 
 - Estado gravável é **privado**. Para fora saem só signals somente leitura e `computed`.
+- **O store vive a sessão inteira.** Ele fica nos `providers` da rota da feature, e o injetor de uma rota só morre quando a página é recarregada. O `rxResource` não busca de novo sozinho. Por isso todo store tem `refresh()`, que chama `reload()` em todos os seus resources. A rota usa o guard `refreshOnEnter(Store)` (`core/state/refresh-on-enter.ts`), que roda a cada entrada na tela. Assim, o que outra tela gravou (uma conta nova, um lançamento) aparece sem recarregar. Na rota pai, o guard leva `runGuardsAndResolvers: 'always'` para valer também entre as telas filhas. Enquanto busca, o valor antigo continua na tela.
 - Leituras: `rxResource` (recarrega sozinho quando os parâmetros mudam).
 - Escritas: métodos `async` que chamam a API e depois `reload()`. Sem atualização otimista por enquanto (a fonte da verdade é o back-end, e são só dois usuários).
 - **Dados do outro usuário:** não há tempo real. Os stores recarregam ao voltar para a aba (`visibilitychange`) e ao navegar para a tela.

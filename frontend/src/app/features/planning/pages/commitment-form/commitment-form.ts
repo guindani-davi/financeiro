@@ -205,7 +205,7 @@ export class CommitmentForm {
       this.error.set(errorMessageOf(error));
       if (error instanceof ApiError && error.is(DomainExceptionCode.CONCURRENT_MODIFICATION)) {
         this.loadedId = null;
-        this.store.reload();
+        this.store.refresh();
       }
     } finally {
       this.busy.set(false);

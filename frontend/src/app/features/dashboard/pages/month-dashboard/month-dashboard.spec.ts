@@ -166,4 +166,12 @@ describe('MonthDashboardPage', () => {
     expect(api.months).toHaveLength(2);
     expect(api.months[1]! < api.months[0]!).toBe(true);
   });
+
+  it('refresh() busca o mesmo mês de novo (ao voltar ao Início depois de lançar)', async () => {
+    await render();
+    TestBed.inject(DashboardStore).refresh();
+    await settle();
+    expect(api.months).toHaveLength(2);
+    expect(api.months[1]).toBe(api.months[0]);
+  });
 });
