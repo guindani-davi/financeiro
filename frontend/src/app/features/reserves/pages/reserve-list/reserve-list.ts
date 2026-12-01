@@ -2,6 +2,7 @@ import { Component, computed, inject, type OnInit, signal } from '@angular/core'
 import { RouterLink } from '@angular/router';
 import type { ReserveSummary } from '@financeiro/shared';
 import { firstValueFrom } from 'rxjs';
+import { LucidePlus } from '@lucide/angular';
 import { MoneyPipe } from '../../../../core/formatting/money.pipe';
 import { errorMessageOf } from '../../../../core/http/api-error';
 import { WealthNav } from '../../../../layout/wealth-nav/wealth-nav';
@@ -12,7 +13,7 @@ import { projectionLabel } from '../../reserve-labels';
 /** Patrimônio › Reservas (UC-53): saldo, % do alvo e projeção de cada reserva. */
 @Component({
   selector: 'app-reserve-list',
-  imports: [RouterLink, MoneyPipe, MoneyInput, WealthNav],
+  imports: [LucidePlus, RouterLink, MoneyPipe, MoneyInput, WealthNav],
   templateUrl: './reserve-list.html',
 })
 export class ReserveListPage implements OnInit {

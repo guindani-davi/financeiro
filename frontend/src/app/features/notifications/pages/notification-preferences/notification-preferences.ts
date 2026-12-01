@@ -34,8 +34,8 @@ const LABELS: Record<NotificationType, { title: string; hint: string }> = {
   imports: [SettingsNav],
   template: `
     <app-settings-nav />
-    <h1 class="text-xl font-semibold">Avisos</h1>
-    <p class="mt-1 text-sm text-muted">
+    <h1 class="text-2xl font-medium">Avisos</h1>
+    <p class="text-secondary-ink mt-2 max-w-prose text-sm">
       Todo dia de manhã o app gera os avisos e manda um e-mail-resumo só com os tipos marcados. Na
       central (o sino no topo), aparecem todos.
     </p>
@@ -44,18 +44,18 @@ const LABELS: Record<NotificationType, { title: string; hint: string }> = {
       <p class="alert alert-error alert-soft mt-4" role="alert">{{ message }}</p>
     }
     @if (saved()) {
-      <p class="mt-4 text-sm text-primary" role="status">Preferências salvas.</p>
+      <p class="alert alert-success alert-soft mt-6" role="status">Preferências salvas</p>
     }
 
     <form
-      class="card bg-base-100 border border-base-300 mt-4 grid gap-3 p-4"
+      class="card bg-base-100 border border-base-300 mt-6 grid gap-3 p-5 max-w-3xl"
       (submit)="$event.preventDefault(); save()"
     >
       @for (preference of preferences(); track preference.type) {
         <label class="flex items-start gap-3">
           <input
             type="checkbox"
-            class="mt-1 size-4 accent-primary"
+            class="checkbox checkbox-sm"
             [checked]="preference.email"
             (change)="toggle(preference.type, $any($event.target).checked)"
           />

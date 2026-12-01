@@ -19,6 +19,10 @@ erDiagram
         text name
         text email UK
         text hashed_password "omitida do audit_log"
+        text theme_mode "auto | fixed"
+        text theme_light "tema do DaisyUI (sistema claro)"
+        text theme_dark "tema do DaisyUI (sistema escuro)"
+        text theme_fixed "tema do DaisyUI (modo fixo)"
         timestamptz archived_at
     }
     refresh_tokens {

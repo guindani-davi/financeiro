@@ -10,11 +10,13 @@ import {
   type OccurrenceSuggestion,
   type Transaction,
 } from '@financeiro/shared';
+import { LucidePlus } from '@lucide/angular';
+import { MoneyValue } from '../../../../ui/money/money';
+import { MonthSwitcher } from '../../../../ui/month-switcher/month-switcher';
 import { MoneyPipe } from '../../../../core/formatting/money.pipe';
 import { ApiError, errorMessageOf } from '../../../../core/http/api-error';
 import { PlanningNav } from '../../../../layout/planning-nav/planning-nav';
 import { MoneyInput } from '../../../../ui/money-input/money-input';
-import { LucideChevronLeft, LucideChevronRight } from '@lucide/angular';
 import {
   AMOUNT_TYPE_LABELS,
   dayMonth,
@@ -31,7 +33,7 @@ type Panel =
 /** Planejamento › Contas da casa: o mês por vencimento (UC-30 a UC-32). */
 @Component({
   selector: 'app-commitments-month',
-  imports: [LucideChevronLeft, LucideChevronRight, PlanningNav, RouterLink, MoneyPipe, MoneyInput],
+  imports: [LucidePlus, MonthSwitcher, MoneyValue, PlanningNav, RouterLink, MoneyPipe, MoneyInput],
   templateUrl: './commitments-month.html',
 })
 export class CommitmentsMonth {

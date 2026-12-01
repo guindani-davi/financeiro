@@ -851,6 +851,8 @@ Migration `manual_cards`:
 | 13 | Início com as faturas de cartão (UC-60), aviso `investment_snapshot_missing` (UC-64) e PWA | valor novo em `notification_type` (`add_snapshot_notice`) |
 | 14 | Reset da produção para o estado de instalação (21.5) | `reset_to_fresh` |
 | 15 | Pente fino: o que sobrou da importação (21.6) | `cleanup_leftovers` |
+| 16 | Interface com DaisyUI e aparência por usuário (UC-65, 21.7) | colunas `theme_*` em `users` (`add_user_appearance`) |
+| 17–18 | Passes do unslop nas telas (só front-end) | — |
 
 ### 21.2 Funções
 
@@ -891,3 +893,15 @@ Migration `cleanup_leftovers`, decidida pelo Davi depois do reset. Tira o que s�
 - **`transactions_type_not_legacy_check`**: nenhum lançamento novo usa `card_bill_payment`. O valor fica no enum (o Postgres não remove valor de enum). O pagamento da fatura é uma transferência comum (`transfer`) para o cartão.
 - **`get_card_months`** redefinida: os pagamentos do cartão são só as pontas de `transfer` que entram nele.
 - **`private.check_transaction_integrity`**: só o comentário muda (não fala mais dos importados).
+
+### 21.7 Aparência por usuário (2026-12-01)
+
+Migration `add_user_appearance`. Cada usuário escolhe o tema do DaisyUI em Configurações › Aparência (UC-65):
+
+- **`users.theme_mode`** (`auto` ou `fixed`, check `users_theme_mode_check`, padrão `auto`).
+- **`users.theme_light`** e **`users.theme_dark`** (padrão `light` e `dark`): os temas do modo automático, um para o sistema claro e outro para o escuro.
+- **`users.theme_fixed`** (padrão `light`): o tema do modo fixo.
+- O nome do tema fica como texto (só não pode ser vazio). Quem valida é o back-end, contra a lista gerada do pacote (`DAISY_THEME_NAMES`), para um tema novo do DaisyUI não pedir migration.
+- Rotas `GET` e `PUT /users/me/appearance`; tema inexistente → `VALIDATION_FAILED`.
+- Teste pgTAP `124_user_appearance` (padrão e checks).
+

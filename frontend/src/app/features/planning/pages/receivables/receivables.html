@@ -1,15 +1,15 @@
 <app-planning-nav />
-<h1 class="text-xl font-semibold">A receber</h1>
-<p class="mt-1 text-sm text-muted">
+<h1 class="text-2xl font-medium">A receber</h1>
+<p class="text-secondary-ink mt-2 max-w-prose text-sm">
   Partes de gastos divididos que as pessoas ainda não devolveram, menos o crédito delas.
 </p>
 
 @if (store.error(); as error) {
   <p class="alert alert-error alert-soft mt-6" role="alert">{{ errorMessageOf(error) }}</p>
 } @else if (store.summary(); as summary) {
-  <section class="card bg-base-100 border border-base-300 mt-4 p-4">
+  <section class="card bg-base-100 border border-base-300 mt-6 p-5">
     <p class="text-sm text-muted">Total em aberto</p>
-    <p class="mt-1 text-2xl font-semibold tabular-nums">{{ summary.totalOpenCents | money }}</p>
+    <p class="mt-1 text-2xl font-medium money">{{ summary.totalOpenCents | money }}</p>
   </section>
 
   @if (summary.people.length === 0) {
@@ -19,11 +19,11 @@
       @for (item of summary.people; track item.person.id) {
         <li>
           <a
-            class="card bg-base-100 border border-base-300 flex items-center justify-between gap-3 p-4"
+            class="card bg-base-100 border border-base-300 flex items-center justify-between gap-3 p-5"
             [routerLink]="[item.person.id]"
           >
             <span>
-              <span class="font-medium">{{ item.person.name }}</span>
+              <span>{{ item.person.name }}</span>
               <span class="block text-xs text-muted">
                 esperado {{ item.expectedAmountCents | money }} · recebido
                 {{ item.receivedAmountCents | money }}
@@ -34,12 +34,10 @@
             </span>
             <span class="text-right">
               @if (item.openAmountCents > 0) {
-                <span class="block font-semibold tabular-nums">{{
-                  item.openAmountCents | money
-                }}</span>
+                <span class="block money">{{ item.openAmountCents | money }}</span>
                 <span class="text-xs text-muted">em aberto</span>
               } @else {
-                <span class="block font-semibold tabular-nums text-success">
+                <span class="block money">
                   {{ abs(item.openAmountCents) | money }}
                 </span>
                 <span class="text-xs text-muted">de crédito</span>
@@ -51,5 +49,9 @@
     </ul>
   }
 } @else {
-  <p class="mt-6 text-sm text-muted">Carregando…</p>
+  <div
+    class="mt-6 text-sm text-muted skeleton h-32 w-full"
+    aria-busy="true"
+    aria-label="Carregando"
+  ></div>
 }

@@ -1,6 +1,6 @@
 # Especificação — Controle Financeiro do Casal
 
-> Versão 0.8 — 2026-12-01 · Status: **vigente; fases 0 a 6 em produção, tudo lançado à mão**
+> Versão 0.9 — 2026-12-01 · Status: **vigente; fases 0 a 6 em produção, tudo lançado à mão**
 >
 > - 0.2: rateio de um gasto entre várias pessoas (seção 5.12).
 > - 0.3: decisões da revisão: privacidade da mesada só pelo total mensal, e-mail como canal externo, ambientes local + produção, backups, domínio da Vercel, código e banco em inglês, autenticação no modelo do `base-saas` (2FA adiado), bcrypt + pepper, sem ESLint.
@@ -10,6 +10,7 @@
 > - 0.6 (2026-11-29, início da fase 5): uma conta de investimento por caixinha (a Turbo é o dinheiro da fatura; a comum, a reserva de emergência); caixinhas novas aparecem para vincular; a conexão da Josy no Pluggy (Reserva Itaú) fica por último; financiamento da Caixa ativo, lançado à mão; sobra da mesada destinada a uma reserva ligada a um aporte real.
 > - 0.7 (2026-11-30, a virada para o manual): **a integração com o Pluggy/Open Finance foi abandonada** (seção 6). Tudo é lançado à mão. Os poucos lançamentos importados são arquivados e as contas viram manuais. Saem a caixa "A revisar", as regras automáticas (sem substituto) e as sugestões que dependiam dos dados do banco. Cartões ganham dia de fechamento e de vencimento, com a fatura calculada pelo app e a compra parcelada no lançamento. A sugestão "isto paga a conta da casa?" passa para o formulário. Investimentos só com retrato de saldo e movimentos manuais.
 > - 0.8 (2026-12-01, pente fino): produção zerada para o estado de instalação (as contas são criadas de novo à mão); saem o CPF/CNPJ das pessoas, a descrição original das transações, a tela "Minhas sessões" (nunca construída) e a estimativa pelo CDI dos investimentos; o pagamento da fatura é uma transferência comum para o cartão.
+> - 0.9 (2026-12-01, interface): a interface passa a usar o DaisyUI; cada um escolhe o tema em Configurações › Aparência (automático, seguindo o claro/escuro do sistema, ou fixo), entre todos os temas do pacote. Sai a paleta verde própria.
 >
 > Decisões ainda em aberto aparecem como **⚠️ Pendência** ao longo do texto e estão reunidas na [seção 13](#13-pendências-e-decisões).
 
@@ -334,7 +335,7 @@ Exemplos de receita: salários (estimado), venda de VA (fixo), aulas (fixo, mas 
 ### 7.1 Stack
 | Camada | Tecnologia |
 |---|---|
-| Front-end | **Angular 22** (TypeScript 6, zoneless, signals, Signal Forms), Tailwind CSS 4 + Angular Aria, mobile-first, responsivo |
+| Front-end | **Angular 22** (TypeScript 6, zoneless, signals, Signal Forms), Tailwind CSS 4 + DaisyUI 5 (todos os temas, escolhidos por usuário), ícones lucide, mobile-first, responsivo |
 | Back-end | **NestJS** (TypeScript), API REST |
 | Banco de dados | **Supabase Postgres** |
 | Acesso ao banco | **supabase-js** encapsulado em repositórios no Nest, sem ORM; tipos gerados com `supabase gen types` |
@@ -504,7 +505,7 @@ Convenções:
 12. Reservas
 13. Financiamento
 14. Relatórios
-15. Configurações: categorias, pessoas e avisos. As mesadas ficam em Planejamento; não há tela de usuários nem de sessões; a auditoria é o "Histórico" de cada registro
+15. Configurações: categorias, pessoas, avisos e aparência (o tema do DaisyUI de cada um). As mesadas ficam em Planejamento; não há tela de usuários nem de sessões; a auditoria é o "Histórico" de cada registro
 
 ---
 

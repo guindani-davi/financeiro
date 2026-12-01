@@ -3,10 +3,14 @@
   routerLink="/planning/commitments"
   ><svg lucideChevronLeft class="-ml-1"></svg>Contas da casa</a
 >
-<h1 class="text-xl font-semibold">{{ isEdit() ? 'Editar compromisso' : 'Novo compromisso' }}</h1>
+<h1 class="text-2xl font-medium">{{ isEdit() ? 'Editar compromisso' : 'Novo compromisso' }}</h1>
 
 @if (isEdit() && !current()) {
-  <p class="mt-6 text-sm text-muted">Carregando…</p>
+  <div
+    class="mt-6 text-sm text-muted skeleton h-32 w-full"
+    aria-busy="true"
+    aria-label="Carregando"
+  ></div>
 } @else {
   <form class="mt-4 grid gap-4" (submit)="$event.preventDefault(); save()">
     <div class="grid gap-4 sm:grid-cols-[1fr_10rem]">
@@ -67,8 +71,8 @@
       </label>
     </div>
 
-    <fieldset class="card bg-base-100 border border-base-300 grid gap-3 p-4 sm:grid-cols-2">
-      <legend class="px-1 text-sm font-semibold">Valor</legend>
+    <fieldset class="card bg-base-100 border border-base-300 grid gap-3 p-5 sm:grid-cols-2">
+      <legend class="px-1 text-sm font-medium">Valor</legend>
       <label class="block sm:col-span-2">
         <span class="field-label">Como é o valor</span>
         <select
@@ -90,7 +94,7 @@
             @for (version of commitment.amounts; track version.validFrom) {
               <li>
                 A partir de {{ toMonthInput(version.validFrom) }}:
-                <span class="tabular-nums">{{ version.amountCents | money }}</span>
+                <span class="money">{{ version.amountCents | money }}</span>
               </li>
             }
           </ul>
@@ -136,8 +140,8 @@
       }
     </fieldset>
 
-    <fieldset class="card bg-base-100 border border-base-300 grid gap-3 p-4 sm:grid-cols-2">
-      <legend class="px-1 text-sm font-semibold">Pagamento</legend>
+    <fieldset class="card bg-base-100 border border-base-300 grid gap-3 p-5 sm:grid-cols-2">
+      <legend class="px-1 text-sm font-medium">Pagamento</legend>
       <label class="block">
         <span class="field-label">Responsável</span>
         <select
@@ -194,6 +198,7 @@
       </label>
       <label class="flex items-center gap-2 text-sm sm:col-span-2">
         <input
+          class="checkbox checkbox-sm"
           type="checkbox"
           [checked]="isEssential()"
           (change)="isEssential.set($any($event.target).checked)"

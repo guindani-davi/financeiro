@@ -10,7 +10,7 @@ import { NotificationsStore } from '../../state/notifications.store';
   imports: [RouterLink],
   template: `
     <div class="flex flex-wrap items-center justify-between gap-3">
-      <h1 class="text-xl font-semibold">Avisos</h1>
+      <h1 class="text-2xl font-medium">Avisos</h1>
       <div class="flex gap-2">
         <a class="btn btn-ghost btn-sm" routerLink="/settings/notifications">Preferências</a>
         @if (store.unreadCount() > 0) {
@@ -30,7 +30,7 @@ import { NotificationsStore } from '../../state/notifications.store';
         <li>
           <button
             type="button"
-            class="card bg-base-100 border border-base-300 block w-full p-4 text-left"
+            class="card bg-base-100 border border-base-300 block w-full p-5 text-left"
             [class.opacity-60]="!isOpen(item)"
             (click)="open(item)"
           >
@@ -38,7 +38,7 @@ import { NotificationsStore } from '../../state/notifications.store';
               @if (isOpen(item)) {
                 <span class="size-2 rounded-full bg-primary" aria-label="não lido"></span>
               }
-              <span class="font-medium">{{ item.title }}</span>
+              <span>{{ item.title }}</span>
               @if (item.resolvedAt) {
                 <span class="badge badge-ghost badge-sm">resolvido</span>
               }
@@ -51,7 +51,7 @@ import { NotificationsStore } from '../../state/notifications.store';
         </li>
       } @empty {
         <li
-          class="rounded-xl border border-dashed border-base-300 p-6 text-center text-sm text-muted"
+          class="rounded-box border border-dashed border-base-300 p-6 text-center text-sm text-muted"
         >
           Nenhum aviso. Eles chegam toda manhã: contas da casa a vencer ou atrasadas, faturas a
           vencer e, no fim do mês, o saldo das caixinhas a registrar.

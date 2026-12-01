@@ -6,7 +6,8 @@ import {
   BudgetScope,
   BudgetSource,
 } from '@financeiro/shared';
-import { LucideChevronLeft, LucideChevronRight } from '@lucide/angular';
+import { MoneyValue } from '../../../../ui/money/money';
+import { MonthSwitcher } from '../../../../ui/month-switcher/month-switcher';
 import { MoneyPipe } from '../../../../core/formatting/money.pipe';
 import { errorMessageOf } from '../../../../core/http/api-error';
 import { PlanningNav } from '../../../../layout/planning-nav/planning-nav';
@@ -26,7 +27,7 @@ interface Editing {
 /** Planejamento › Orçamento: previsto × realizado do mês (UC-33 a UC-35). */
 @Component({
   selector: 'app-budget-month',
-  imports: [LucideChevronLeft, LucideChevronRight, PlanningNav, RouterLink, MoneyPipe, MoneyInput],
+  imports: [MonthSwitcher, MoneyValue, PlanningNav, RouterLink, MoneyPipe, MoneyInput],
   templateUrl: './budget-month.html',
 })
 export class BudgetMonthPage {

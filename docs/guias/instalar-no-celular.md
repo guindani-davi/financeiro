@@ -1,6 +1,6 @@
 # Instalar no celular
 
-O app pode ficar na tela inicial do celular, com o ícone "R$" verde, abrindo em tela cheia (sem a barra do navegador). Não funciona sem internet: os dados vêm sempre do servidor.
+O app pode ficar na tela inicial do celular, com o ícone "R$" em grafite, abrindo em tela cheia (sem a barra do navegador). Não funciona sem internet: os dados vêm sempre do servidor.
 
 ## Android (Chrome)
 

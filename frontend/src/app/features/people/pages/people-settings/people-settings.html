@@ -1,11 +1,12 @@
 <app-settings-nav />
 <div class="flex flex-wrap items-center justify-between gap-3">
-  <h1 class="text-xl font-semibold">Pessoas</h1>
+  <h1 class="text-2xl font-medium">Pessoas</h1>
   <button class="btn btn-primary" type="button" [disabled]="busy()" (click)="startNew()">
+    <svg lucidePlus></svg>
     Nova pessoa
   </button>
 </div>
-<p class="mt-1 text-sm text-muted">
+<p class="text-secondary-ink mt-2 max-w-prose text-sm">
   Com quem vocês dividem gastos (pai, mãe, amigos). No lançamento, “Dividir com pessoas” separa a
   parte de cada uma; só a parte do casal conta no orçamento e no painel.
 </p>
@@ -16,7 +17,7 @@
 
 @if (draft(); as edit) {
   <form
-    class="card bg-base-100 border border-base-300 mt-4 grid gap-3 p-4 sm:grid-cols-2"
+    class="card bg-base-100 border border-base-300 mt-6 grid gap-3 p-5 sm:grid-cols-2 max-w-3xl"
     (submit)="$event.preventDefault(); save()"
   >
     <label class="block">
@@ -50,7 +51,7 @@
       />
     </label>
     <div class="flex flex-wrap gap-2 sm:col-span-2">
-      <button class="btn" type="submit" [disabled]="busy()">Salvar</button>
+      <button class="btn btn-primary btn-sm" type="submit" [disabled]="busy()">Salvar</button>
       <button class="btn btn-ghost btn-sm" type="button" (click)="draft.set(null)">Cancelar</button>
     </div>
   </form>
@@ -62,7 +63,7 @@
       class="card bg-base-100 border border-base-300 flex flex-wrap items-center justify-between gap-2 p-3"
     >
       <span>
-        <span class="font-medium">{{ person.name }}</span>
+        <span>{{ person.name }}</span>
       </span>
       <span class="flex gap-2">
         <button
@@ -84,8 +85,8 @@
       </span>
     </li>
   } @empty {
-    <li class="rounded-xl border border-dashed border-base-300 p-6 text-center text-sm text-muted">
-      Nenhuma pessoa ainda.
+    <li class="rounded-box border border-dashed border-base-300 p-6 text-center text-sm text-muted">
+      Nenhuma pessoa ainda
     </li>
   }
 </ul>
