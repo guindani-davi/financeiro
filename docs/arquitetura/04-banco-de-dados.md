@@ -868,3 +868,12 @@ Migration `manual_cards`:
 
 - `123_record_history`: o registro e os filhos (inclusive o excluído) na ordem; o limite; só a tabela pedida.
 - `122_report_totals`: intervalo de competências; parte do casal líquida (divisão, reembolso, baixa); arquivados e transferências fora; conta e dono em cada linha.
+
+### 21.5 Reset da produção (2026-12-01)
+
+A pedido do Davi, a migration `reset_to_fresh` volta os dados ao estado de instalação, para o casal começar como usuários novos:
+
+- **Ficam**: os dois usuários (mesmo e-mail e senha) e a carga inicial (categorias, subcategorias e instituições com `created_by` nulo; em produção não tinham sido editadas).
+- **Saem** (`TRUNCATE ... RESTART IDENTITY`): contas, lançamentos (inclusive os 120 importados do Pluggy, arquivados na virada), itens, anexos, compromissos, orçamento, mesadas, pessoas, divisões, reembolsos, baixas, investimentos, reservas, destinações, financiamento, avisos e preferências, tokens de sessão e de redefinição, tentativas de login, as categorias e instituições criadas pelas pessoas e, por último, o `audit_logs`.
+- O `TRUNCATE` não dispara os triggers de auditoria (são por linha) e recusa se faltar na lista uma tabela que referencia outra truncada. Num banco novo (CI, restauração de backup posterior) não faz nada.
+- O estado anterior fica no backup: o diário de 30/11 (30 dias) e, se o merge for depois do backup do dia 1º, o mensal de 2026-12 (para sempre). Restaurar é pelo fluxo de restauração do backup.
