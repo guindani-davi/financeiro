@@ -12,9 +12,9 @@ import { NotificationsStore } from '../../state/notifications.store';
     <div class="flex flex-wrap items-center justify-between gap-3">
       <h1 class="text-xl font-semibold">Avisos</h1>
       <div class="flex gap-2">
-        <a class="btn-ghost" routerLink="/settings/notifications">Preferências</a>
+        <a class="btn btn-ghost btn-sm" routerLink="/settings/notifications">Preferências</a>
         @if (store.unreadCount() > 0) {
-          <button class="btn-secondary" type="button" [disabled]="busy()" (click)="markAll()">
+          <button class="btn" type="button" [disabled]="busy()" (click)="markAll()">
             Marcar todos como lidos
           </button>
         }
@@ -22,7 +22,7 @@ import { NotificationsStore } from '../../state/notifications.store';
     </div>
 
     @if (error(); as message) {
-      <p class="alert-error mt-4" role="alert">{{ message }}</p>
+      <p class="alert alert-error alert-soft mt-4" role="alert">{{ message }}</p>
     }
 
     <ul class="mt-4 grid gap-2">
@@ -30,30 +30,28 @@ import { NotificationsStore } from '../../state/notifications.store';
         <li>
           <button
             type="button"
-            class="card block w-full p-4 text-left"
+            class="card bg-base-100 border border-base-300 block w-full p-4 text-left"
             [class.opacity-60]="!isOpen(item)"
             (click)="open(item)"
           >
             <span class="flex flex-wrap items-center gap-2">
               @if (isOpen(item)) {
-                <span class="size-2 rounded-full bg-brand-600" aria-label="não lido"></span>
+                <span class="size-2 rounded-full bg-primary" aria-label="não lido"></span>
               }
               <span class="font-medium">{{ item.title }}</span>
               @if (item.resolvedAt) {
-                <span class="badge-muted">resolvido</span>
+                <span class="badge badge-ghost badge-sm">resolvido</span>
               }
             </span>
             @if (item.body) {
-              <span class="mt-1 block text-sm text-slate-600 dark:text-slate-300">{{
-                item.body
-              }}</span>
+              <span class="mt-1 block text-sm text-secondary-ink">{{ item.body }}</span>
             }
-            <span class="mt-1 block text-xs text-slate-500">{{ when(item.createdAt) }}</span>
+            <span class="mt-1 block text-xs text-muted">{{ when(item.createdAt) }}</span>
           </button>
         </li>
       } @empty {
         <li
-          class="rounded-xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500 dark:border-slate-700"
+          class="rounded-xl border border-dashed border-base-300 p-6 text-center text-sm text-muted"
         >
           Nenhum aviso. Eles chegam toda manhã: contas da casa a vencer ou atrasadas, faturas a
           vencer e, no fim do mês, o saldo das caixinhas a registrar.

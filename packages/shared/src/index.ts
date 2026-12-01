@@ -244,3 +244,13 @@ export { WRITE_OFF_REASON_MAX_LENGTH } from './receivables/dtos/receivable.dto.j
 export type { ApplyCreditResponse, CreateWriteOffBody } from './receivables/dtos/receivable.dto.js';
 
 export { BudgetScope } from './budget/models/budget.model.js';
+
+export { DAISY_THEME_NAMES, DAISY_THEMES } from './appearance/daisy-themes.js';
+export type { DaisyTheme, ThemeColorScheme } from './appearance/daisy-themes.js';
+export {
+  DEFAULT_APPEARANCE,
+  findDaisyTheme,
+  resolveTheme,
+  ThemeMode,
+} from './appearance/appearance.js';
+export type { Appearance, SaveAppearanceBody } from './appearance/appearance.js';

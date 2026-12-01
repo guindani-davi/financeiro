@@ -1,20 +1,25 @@
 import { Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { DomainExceptionCode, type Institution } from '@financeiro/shared';
+import { LucideChevronLeft } from '@lucide/angular';
 import { ApiError, errorMessageOf } from '../../../../core/http/api-error';
 import { AccountsStore } from '../../state/accounts.store';
 
 /** Lista de instituições: criar, renomear, arquivar e reativar. */
 @Component({
   selector: 'app-institution-list',
-  imports: [RouterLink],
+  imports: [LucideChevronLeft, RouterLink],
   template: `
-    <a class="link text-sm" routerLink="/accounts">← Contas</a>
+    <a
+      class="link link-hover link-primary text-sm inline-flex items-center gap-1"
+      routerLink="/accounts"
+      ><svg lucideChevronLeft class="-ml-1"></svg>Contas</a
+    >
     <h1 class="mt-2 text-xl font-semibold">Instituições</h1>
 
     <form class="mt-4 flex gap-2" (submit)="$event.preventDefault(); add()">
       <input
-        class="field-input"
+        class="input w-full"
         type="text"
         maxlength="60"
         placeholder="Nova instituição"
@@ -22,21 +27,19 @@ import { AccountsStore } from '../../state/accounts.store';
         [value]="newName()"
         (input)="newName.set($any($event.target).value)"
       />
-      <button class="btn-primary w-auto shrink-0" type="submit" [disabled]="busy()">
-        Adicionar
-      </button>
+      <button class="btn btn-primary shrink-0" type="submit" [disabled]="busy()">Adicionar</button>
     </form>
 
     @if (error(); as message) {
-      <p class="alert-error mt-4" role="alert">{{ message }}</p>
+      <p class="alert alert-error alert-soft mt-4" role="alert">{{ message }}</p>
     }
 
-    <ul class="card mt-4 divide-y divide-slate-200 dark:divide-slate-800">
+    <ul class="card bg-base-100 border border-base-300 mt-4 divide-y divide-base-300">
       @for (institution of store.institutions(); track institution.id) {
         <li class="flex items-center gap-2 px-4 py-2" [class.opacity-60]="!institution.isActive()">
           @if (editingId() === institution.id) {
             <input
-              class="field-input"
+              class="input w-full"
               type="text"
               maxlength="60"
               aria-label="Novo nome"
@@ -45,20 +48,24 @@ import { AccountsStore } from '../../state/accounts.store';
               (keydown.enter)="rename(institution)"
               (keydown.escape)="editingId.set(null)"
             />
-            <button class="btn-ghost" type="button" (click)="rename(institution)">Salvar</button>
-            <button class="btn-ghost" type="button" (click)="editingId.set(null)">Cancelar</button>
+            <button class="btn btn-ghost btn-sm" type="button" (click)="rename(institution)">
+              Salvar
+            </button>
+            <button class="btn btn-ghost btn-sm" type="button" (click)="editingId.set(null)">
+              Cancelar
+            </button>
           } @else {
             <span class="flex-1">
               {{ institution.name }}
               @if (!institution.isActive()) {
-                <span class="text-xs text-slate-500">(arquivada)</span>
+                <span class="text-xs text-muted">(arquivada)</span>
               }
             </span>
-            <button class="btn-ghost" type="button" (click)="startEdit(institution)">
+            <button class="btn btn-ghost btn-sm" type="button" (click)="startEdit(institution)">
               Renomear
             </button>
             <button
-              class="btn-ghost"
+              class="btn btn-ghost btn-sm"
               type="button"
               [disabled]="busy()"
               (click)="setArchived(institution, institution.isActive())"
@@ -68,10 +75,10 @@ import { AccountsStore } from '../../state/accounts.store';
           }
         </li>
       } @empty {
-        <li class="px-4 py-3 text-sm text-slate-500">Carregando…</li>
+        <li class="px-4 py-3 text-sm text-muted">Carregando…</li>
       }
     </ul>
-    <p class="mt-2 text-xs text-slate-500">
+    <p class="mt-2 text-xs text-muted">
       Arquivar só esconde a instituição na hora de cadastrar contas; as contas existentes continuam.
     </p>
   `,

@@ -81,6 +81,14 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'settings/appearance',
+        title: 'Aparência · Financeiro',
+        loadComponent: () =>
+          import('./features/appearance/pages/appearance-settings/appearance-settings').then(
+            (m) => m.AppearanceSettings,
+          ),
+      },
+      {
         path: 'settings/categories',
         loadChildren: () =>
           import('./features/categories/categories.routes').then((m) => m.CATEGORIES_ROUTES),

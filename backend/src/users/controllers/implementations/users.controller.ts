@@ -1,7 +1,8 @@
-import type { SafeUser } from '@financeiro/shared';
-import { Controller, Get } from '@nestjs/common';
+import type { Appearance, SafeUser } from '@financeiro/shared';
+import { Body, Controller, Get, Put } from '@nestjs/common';
 import { CurrentUser } from '../../../auth/decorators/current-user/current-user.decorator.js';
 import { RequestContext } from '../../../auth/models/request-context.js';
+import { SaveAppearanceBodyDTO } from '../../dtos/appearance.dtos.js';
 import { IUsersService } from '../../services/i.users.service.js';
 import { IUsersController } from '../i.users.controller.js';
 
@@ -22,5 +23,18 @@ export class UsersController extends IUsersController {
   @Get('me')
   public getMe(@CurrentUser() context: RequestContext): Promise<SafeUser> {
     return this.usersService.getSafeById(context.userId);
+  }
+
+  @Get('me/appearance')
+  public getMyAppearance(@CurrentUser() context: RequestContext): Promise<Appearance> {
+    return this.usersService.getAppearance(context.userId);
+  }
+
+  @Put('me/appearance')
+  public saveMyAppearance(
+    @CurrentUser() context: RequestContext,
+    @Body() body: SaveAppearanceBodyDTO,
+  ): Promise<Appearance> {
+    return this.usersService.saveAppearance(context.userId, body);
   }
 }

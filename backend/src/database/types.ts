@@ -2151,6 +2151,10 @@ export type Database = {
           hashed_password: string;
           id: string;
           name: string;
+          theme_dark: string;
+          theme_fixed: string;
+          theme_light: string;
+          theme_mode: string;
           updated_at: string;
           updated_by: string | null;
         };
@@ -2163,6 +2167,10 @@ export type Database = {
           hashed_password: string;
           id: string;
           name: string;
+          theme_dark?: string;
+          theme_fixed?: string;
+          theme_light?: string;
+          theme_mode?: string;
           updated_at: string;
           updated_by?: string | null;
         };
@@ -2174,6 +2182,10 @@ export type Database = {
           hashed_password?: string;
           id?: string;
           name?: string;
+          theme_dark?: string;
+          theme_fixed?: string;
+          theme_light?: string;
+          theme_mode?: string;
           updated_at?: string;
           updated_by?: string | null;
         };

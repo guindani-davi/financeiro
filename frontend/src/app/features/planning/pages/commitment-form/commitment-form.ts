@@ -9,11 +9,13 @@ import {
   PaymentMethod,
   ReferenceMonth,
 } from '@financeiro/shared';
+import { LucideChevronLeft } from '@lucide/angular';
 import { MoneyPipe } from '../../../../core/formatting/money.pipe';
 import { ApiError, errorMessageOf } from '../../../../core/http/api-error';
 import { MoneyInput } from '../../../../ui/money-input/money-input';
 import { AMOUNT_TYPE_LABELS, PAYMENT_METHOD_LABELS } from '../../planning-labels';
 import { CommitmentsStore } from '../../state/commitments.store';
+import { ConfirmService } from '../../../../ui/confirm-dialog/confirm.service';
 
 /** `AAAA-MM` do `<input type="month">` ↔ `AAAA-MM-01`. */
 const toMonthInput = (isoDate: string) => isoDate.slice(0, 7);
@@ -22,10 +24,11 @@ const fromMonthInput = (value: string) => (value ? `${value}-01` : '');
 /** Novo compromisso (rota `new`) e edição (`:commitmentId`) (UC-30). */
 @Component({
   selector: 'app-commitment-form',
-  imports: [RouterLink, MoneyInput, MoneyPipe],
+  imports: [LucideChevronLeft, RouterLink, MoneyInput, MoneyPipe],
   templateUrl: './commitment-form.html',
 })
 export class CommitmentForm {
+  private readonly confirm = inject(ConfirmService);
   private readonly router = inject(Router);
   protected readonly store = inject(CommitmentsStore);
   protected readonly Kind = CategoryKind;
@@ -157,12 +160,15 @@ export class CommitmentForm {
     });
   }
 
-  protected setArchived(archived: boolean): Promise<void> {
+  protected async setArchived(archived: boolean): Promise<void> {
     const current = this.current();
     if (!current) return Promise.resolve();
     if (
       archived &&
-      !window.confirm(`Arquivar "${current.name}"? Os próximos meses deixam de ter esta conta.`)
+      !(await this.confirm.ask(
+        `Arquivar "${current.name}"? Os próximos meses deixam de ter esta conta.`,
+        'Arquivar',
+      ))
     ) {
       return Promise.resolve();
     }

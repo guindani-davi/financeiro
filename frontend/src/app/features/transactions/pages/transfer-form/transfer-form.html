@@ -1,21 +1,29 @@
-<a class="link text-sm" routerLink="/transactions">← Lançamentos</a>
+<a
+  class="link link-hover link-primary text-sm inline-flex items-center gap-1"
+  routerLink="/transactions"
+  ><svg lucideChevronLeft class="-ml-1"></svg>Lançamentos</a
+>
 <h1 class="mt-2 text-xl font-semibold">
   {{ isEdit() ? 'Transferência' : 'Nova transferência' }}
 </h1>
-<p class="mt-1 text-sm text-slate-500">
+<p class="mt-1 text-sm text-muted">
   O dinheiro sai de uma conta e entra na outra. Não conta como receita nem despesa.
 </p>
 
 @if (loadError(); as message) {
-  <p class="alert-error mt-6" role="alert">{{ message }}</p>
+  <p class="alert alert-error alert-soft mt-6" role="alert">{{ message }}</p>
 } @else if (isEdit() && !original()) {
-  <p class="mt-6 text-sm text-slate-500">Carregando…</p>
+  <p class="mt-6 text-sm text-muted">Carregando…</p>
 } @else {
-  <form [formRoot]="transferForm" class="card mt-4 space-y-4 p-4 sm:p-6" novalidate>
+  <form
+    [formRoot]="transferForm"
+    class="card bg-base-100 border border-base-300 mt-4 space-y-4 p-4 sm:p-6"
+    novalidate
+  >
     <div class="grid items-end gap-2 sm:grid-cols-[1fr_auto_1fr]">
       <div>
         <label class="field-label" for="from">De</label>
-        <select id="from" class="field-input" [formField]="transferForm.fromAccountId">
+        <select id="from" class="select w-full" [formField]="transferForm.fromAccountId">
           <option value="" disabled>Escolha…</option>
           @for (account of accountOptions(); track account.id) {
             <option [value]="account.id">{{ store.accountLabel(account.id) }}</option>
@@ -23,16 +31,16 @@
         </select>
       </div>
       <button
-        class="btn-ghost justify-self-center"
+        class="btn btn-ghost btn-sm justify-self-center"
         type="button"
         aria-label="Inverter origem e destino"
         (click)="swapAccounts()"
       >
-        ⇄
+        <svg lucideArrowLeftRight></svg>
       </button>
       <div>
         <label class="field-label" for="to">Para</label>
-        <select id="to" class="field-input" [formField]="transferForm.toAccountId">
+        <select id="to" class="select w-full" [formField]="transferForm.toAccountId">
           <option value="" disabled>Escolha…</option>
           @for (account of accountOptions(); track account.id) {
             <option [value]="account.id">{{ store.accountLabel(account.id) }}</option>
@@ -53,7 +61,7 @@
       <label class="field-label" for="description">Descrição</label>
       <input
         id="description"
-        class="field-input"
+        class="input w-full"
         type="text"
         [formField]="transferForm.description"
       />
@@ -65,7 +73,7 @@
         <label class="field-label" for="date">Data</label>
         <input
           id="date"
-          class="field-input"
+          class="input w-full"
           type="date"
           [formField]="transferForm.transactionDate"
         />
@@ -75,7 +83,7 @@
         <label class="field-label" for="month">Competência</label>
         <input
           id="month"
-          class="field-input"
+          class="input w-full"
           type="month"
           [formField]="transferForm.referenceMonth"
         />
@@ -84,20 +92,25 @@
     </div>
 
     @if (serverError(); as message) {
-      <p class="alert-error" role="alert">{{ message }}</p>
+      <p class="alert alert-error alert-soft" role="alert">{{ message }}</p>
     }
 
     <div class="flex flex-col gap-2 sm:flex-row-reverse">
       <button
-        class="btn-primary sm:w-auto"
+        class="btn btn-primary w-full sm:w-auto"
         type="submit"
         [disabled]="transferForm().submitting() || busy()"
       >
         {{ transferForm().submitting() ? 'Salvando…' : 'Salvar' }}
       </button>
-      <a class="btn-secondary" routerLink="/transactions">Cancelar</a>
+      <a class="btn" routerLink="/transactions">Cancelar</a>
       @if (original()) {
-        <button class="btn-ghost sm:mr-auto" type="button" [disabled]="busy()" (click)="archive()">
+        <button
+          class="btn btn-ghost btn-sm sm:mr-auto"
+          type="button"
+          [disabled]="busy()"
+          (click)="archive()"
+        >
           Excluir transferência
         </button>
       }

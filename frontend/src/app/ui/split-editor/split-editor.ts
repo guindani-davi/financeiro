@@ -1,5 +1,6 @@
 import { Component, computed, input, output } from '@angular/core';
 import type { Person, SplitShare } from '@financeiro/shared';
+import { LucideX } from '@lucide/angular';
 import { MoneyPipe } from '../../core/formatting/money.pipe';
 import { MoneyInput } from '../money-input/money-input';
 
@@ -33,11 +34,11 @@ export function sharesProblem(
  */
 @Component({
   selector: 'app-split-editor',
-  imports: [MoneyInput, MoneyPipe],
+  imports: [LucideX, MoneyInput, MoneyPipe],
   template: `
     @if (shares().length === 0) {
       <button
-        class="link text-sm"
+        class="link link-hover link-primary text-sm"
         type="button"
         [disabled]="people().length === 0"
         (click)="start()"
@@ -45,16 +46,14 @@ export function sharesProblem(
         Dividir com pessoas
       </button>
       @if (people().length === 0) {
-        <span class="ml-2 text-xs text-slate-500"
-          >Cadastre pessoas em Configurações › Pessoas.</span
-        >
+        <span class="ml-2 text-xs text-muted">Cadastre pessoas em Configurações › Pessoas.</span>
       }
     } @else {
-      <div class="grid gap-2 rounded-lg bg-slate-50 p-2 dark:bg-slate-800/50">
+      <div class="grid gap-2 rounded-lg bg-base-200 p-2">
         @for (share of shares(); track $index; let index = $index) {
           <div class="grid grid-cols-[1fr_9rem_auto] items-center gap-2">
             <select
-              class="field-input"
+              class="select w-full"
               [attr.aria-label]="'Pessoa da parte ' + (index + 1)"
               [value]="share.personId"
               (change)="update(index, { personId: $any($event.target).value })"
@@ -72,32 +71,36 @@ export function sharesProblem(
               (valueChange)="update(index, { expectedAmountCents: $event ?? 0 })"
             />
             <button
-              class="btn-ghost"
+              class="btn btn-ghost btn-sm"
               type="button"
               [attr.aria-label]="'Remover parte ' + (index + 1)"
               (click)="remove(index)"
             >
-              ✕
+              <svg lucideX></svg>
             </button>
           </div>
         }
         <div class="flex flex-wrap items-center gap-3 text-sm">
-          <button class="link" type="button" (click)="add()">+ pessoa</button>
-          <button class="link" type="button" (click)="splitEqually()">Dividir igualmente</button>
+          <button class="link link-hover link-primary" type="button" (click)="add()">
+            + pessoa
+          </button>
+          <button class="link link-hover link-primary" type="button" (click)="splitEqually()">
+            Dividir igualmente
+          </button>
           <button
-            class="link"
+            class="link link-hover link-primary"
             type="button"
             [disabled]="shares().length !== 1"
             (click)="allToOne()"
           >
             Tudo para a pessoa
           </button>
-          <span class="ml-auto text-slate-600 dark:text-slate-300">
+          <span class="ml-auto text-secondary-ink">
             Casal: <span class="tabular-nums">{{ coupleCents() | money }}</span>
           </span>
         </div>
         @if (problem(); as message) {
-          <p class="text-sm text-red-600 dark:text-red-400" role="alert">{{ message }}</p>
+          <p class="text-sm text-error" role="alert">{{ message }}</p>
         }
       </div>
     }

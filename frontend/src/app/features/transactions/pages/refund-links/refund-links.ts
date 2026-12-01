@@ -10,6 +10,7 @@ import {
   type RefundPurchaseItem,
   TransactionType,
 } from '@financeiro/shared';
+import { LucideChevronLeft } from '@lucide/angular';
 import { MoneyPipe } from '../../../../core/formatting/money.pipe';
 import { ApiError, errorMessageOf } from '../../../../core/http/api-error';
 import { MoneyInput } from '../../../../ui/money-input/money-input';
@@ -41,7 +42,7 @@ function brDate(date: string): string {
  */
 @Component({
   selector: 'app-refund-links',
-  imports: [RouterLink, MoneyPipe, MoneyInput],
+  imports: [LucideChevronLeft, RouterLink, MoneyPipe, MoneyInput],
   templateUrl: './refund-links.html',
 })
 export class RefundLinks {

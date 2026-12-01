@@ -6,6 +6,7 @@ import { ApiError, errorMessageOf } from '../../../../core/http/api-error';
 import { FieldError } from '../../../../ui/field-error/field-error';
 import { MoneyInput } from '../../../../ui/money-input/money-input';
 import { ACCOUNT_TYPE_OPTIONS, SHARED_OWNER } from '../../account-labels';
+import { LucideChevronLeft } from '@lucide/angular';
 import {
   type AccountFormModel,
   accountToForm,
@@ -24,7 +25,15 @@ function todayInSaoPaulo(): string {
 /** Cadastro (rota `new`) e edição (rota `:accountId`) de conta. */
 @Component({
   selector: 'app-account-form',
-  imports: [RecordHistory, FormField, FormRoot, RouterLink, FieldError, MoneyInput],
+  imports: [
+    LucideChevronLeft,
+    RecordHistory,
+    FormField,
+    FormRoot,
+    RouterLink,
+    FieldError,
+    MoneyInput,
+  ],
   templateUrl: './account-form.html',
 })
 export class AccountForm {

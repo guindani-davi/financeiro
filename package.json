@@ -26,6 +26,7 @@
     "db:new": "supabase migration new",
     "db:test": "supabase test db",
     "db:types": "node scripts/generate-db-types.mjs",
+    "themes:generate": "node scripts/generate-daisy-themes.mjs && prettier --write packages/shared/src/appearance/daisy-themes.ts",
     "prepare": "node .husky/install.mjs"
   },
   "lint-staged": {

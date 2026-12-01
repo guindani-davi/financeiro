@@ -1,4 +1,4 @@
-import type { PlainPassword, SafeUser } from '@financeiro/shared';
+import type { Appearance, PlainPassword, SafeUser } from '@financeiro/shared';
 import type { User } from '../models/user.model.js';
 
 export interface CreateUserInput {
@@ -21,4 +21,10 @@ export abstract class IUsersService {
 
   /** `actorId` nulo só no cadastro inicial por script. */
   public abstract create(input: CreateUserInput, actorId: string | null): Promise<SafeUser>;
+
+  /** Aparência do usuário ativo. Lança `EntityNotFoundException`. */
+  public abstract getAppearance(id: User['id']): Promise<Appearance>;
+
+  /** Salva a aparência; os temas precisam existir no DaisyUI. Lança `ValidationFailedException`. */
+  public abstract saveAppearance(id: User['id'], appearance: Appearance): Promise<Appearance>;
 }

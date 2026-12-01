@@ -1,12 +1,20 @@
-<a class="link text-sm" routerLink="/transactions">← Lançamentos</a>
+<a
+  class="link link-hover link-primary text-sm inline-flex items-center gap-1"
+  routerLink="/transactions"
+  ><svg lucideChevronLeft class="-ml-1"></svg>Lançamentos</a
+>
 <h1 class="mt-2 text-xl font-semibold">Lançamento rápido</h1>
 
-<form class="card mt-4 space-y-4 p-4" novalidate (submit)="$event.preventDefault(); save()">
+<form
+  class="card bg-base-100 border border-base-300 mt-4 space-y-4 p-4"
+  novalidate
+  (submit)="$event.preventDefault(); save()"
+>
   <div>
     <label class="field-label" for="quick-account">Conta</label>
     <select
       id="quick-account"
-      class="field-input"
+      class="select w-full"
       (change)="selectAccount($any($event.target).value)"
     >
       @for (item of accounts(); track item.id) {
@@ -33,10 +41,10 @@
         <button
           type="button"
           class="rounded-full border px-3 py-1.5 text-sm"
-          [class.border-brand-600]="option.subcategory.id === subcategoryId()"
-          [class.bg-brand-600]="option.subcategory.id === subcategoryId()"
-          [class.text-white]="option.subcategory.id === subcategoryId()"
-          [class.border-slate-300]="option.subcategory.id !== subcategoryId()"
+          [class.border-primary]="option.subcategory.id === subcategoryId()"
+          [class.bg-primary]="option.subcategory.id === subcategoryId()"
+          [class.text-primary-content]="option.subcategory.id === subcategoryId()"
+          [class.border-base-300]="option.subcategory.id !== subcategoryId()"
           [attr.aria-pressed]="option.subcategory.id === subcategoryId()"
           (click)="subcategoryId.set(option.subcategory.id)"
         >
@@ -45,7 +53,7 @@
       }
     </div>
     <select
-      class="field-input mt-2"
+      class="select w-full mt-2"
       aria-label="Outra subcategoria"
       (change)="subcategoryId.set($any($event.target).value)"
     >
@@ -66,7 +74,7 @@
       <label class="field-label" for="quick-date">Data</label>
       <input
         id="quick-date"
-        class="field-input"
+        class="input w-full"
         type="date"
         [value]="date()"
         (input)="date.set($any($event.target).value)"
@@ -76,7 +84,7 @@
       <label class="field-label" for="quick-description">Descrição (opcional)</label>
       <input
         id="quick-description"
-        class="field-input"
+        class="input w-full"
         maxlength="200"
         [placeholder]="selectedLabel() || 'Ex.: Padaria'"
         [value]="description()"
@@ -86,16 +94,16 @@
   </div>
 
   @if (error(); as message) {
-    <p class="alert-error" role="alert">{{ message }}</p>
+    <p class="alert alert-error alert-soft" role="alert">{{ message }}</p>
   }
   @if (notice(); as message) {
-    <p class="text-sm text-emerald-700 dark:text-emerald-300" role="status">{{ message }}</p>
+    <p class="text-sm text-success" role="status">{{ message }}</p>
   }
 
-  <button class="btn-primary" type="submit" [disabled]="busy() || problem() !== null">
+  <button class="btn btn-primary w-full" type="submit" [disabled]="busy() || problem() !== null">
     {{ busy() ? 'Salvando…' : 'Salvar despesa' }}
   </button>
   @if (problem(); as message) {
-    <p class="text-center text-xs text-slate-500">{{ message }}</p>
+    <p class="text-center text-xs text-muted">{{ message }}</p>
   }
 </form>

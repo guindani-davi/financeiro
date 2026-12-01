@@ -1,5 +1,12 @@
 /** Implementações falsas dos contratos, para testes unitários (não entram no build). */
-import { Account, type Institution, type PlainPassword, type SafeUser } from '@financeiro/shared';
+import {
+  Account,
+  type Appearance,
+  DEFAULT_APPEARANCE,
+  type Institution,
+  type PlainPassword,
+  type SafeUser,
+} from '@financeiro/shared';
 import type { AccountChanges, NewAccountData } from '../accounts/mappers/account.mapper.js';
 import { IAccountsRepository } from '../accounts/repositories/i.accounts.repository.js';
 import {
@@ -113,6 +120,15 @@ export class FakeUsersService extends IUsersService {
     );
     this.users.push(user);
     return Promise.resolve(user.toSafe());
+  }
+
+  public getAppearance(id: string): Promise<Appearance> {
+    const user = this.users.find((candidate) => candidate.id === id);
+    return Promise.resolve(user?.appearance ?? DEFAULT_APPEARANCE);
+  }
+
+  public saveAppearance(_id: string, appearance: Appearance): Promise<Appearance> {
+    return Promise.resolve(appearance);
   }
 }
 

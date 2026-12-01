@@ -19,6 +19,7 @@ import { MoneyInput } from '../../../../ui/money-input/money-input';
 import { todayInSaoPaulo } from '../../../investments/investment-labels';
 import { FinancingApi } from '../../data/financing.api';
 import { RecordHistory } from '../../../history/record-history';
+import { ConfirmService } from '../../../../ui/confirm-dialog/confirm.service';
 
 type Panel = 'contract' | 'installment' | 'prepayment' | null;
 
@@ -44,6 +45,7 @@ export function parseRate(text: string): number | null {
   templateUrl: './financing-page.html',
 })
 export class FinancingPage implements OnInit {
+  private readonly confirm = inject(ConfirmService);
   protected readonly HistoryKind = HistoryKind;
   private readonly api = inject(FinancingApi);
   protected readonly Mode = FinancingPrepaymentMode;
@@ -237,8 +239,9 @@ export class FinancingPage implements OnInit {
     });
   }
 
-  protected deleteInstallment(installment: FinancingInstallment): Promise<void> {
-    if (!window.confirm(`Excluir a parcela ${installment.number}?`)) return Promise.resolve();
+  protected async deleteInstallment(installment: FinancingInstallment): Promise<void> {
+    if (!(await this.confirm.ask(`Excluir a parcela ${installment.number}?`, 'Excluir')))
+      return Promise.resolve();
     return this.run(async () => {
       await firstValueFrom(this.api.deleteInstallment(this.accountId(), installment.id));
       this.data.set(await firstValueFrom(this.api.summary(this.accountId())));
@@ -273,8 +276,13 @@ export class FinancingPage implements OnInit {
     });
   }
 
-  protected archivePrepayment(prepayment: FinancingPrepayment): Promise<void> {
-    if (!window.confirm('Excluir a amortização extra? A transferência também sai.')) {
+  protected async archivePrepayment(prepayment: FinancingPrepayment): Promise<void> {
+    if (
+      !(await this.confirm.ask(
+        'Excluir a amortização extra? A transferência também sai.',
+        'Excluir',
+      ))
+    ) {
       return Promise.resolve();
     }
     return this.run(async () => {

@@ -1,15 +1,18 @@
 <h1 class="text-xl font-semibold">Relatórios</h1>
-<p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
+<p class="mt-1 text-sm text-muted">
   Pela competência, com a parte do casal (depois das divisões, reembolsos e baixas). A mesada de
   quem não é você aparece numa linha só.
 </p>
 
-<form class="card mt-4 grid gap-3 p-4 sm:grid-cols-4" aria-label="Filtros do relatório">
+<form
+  class="card bg-base-100 border border-base-300 mt-4 grid gap-3 p-4 sm:grid-cols-4"
+  aria-label="Filtros do relatório"
+>
   <label class="block">
     <span class="field-label">De</span>
     <input
       id="report-from"
-      class="field-input"
+      class="input w-full"
       type="month"
       [value]="from()"
       (change)="from.set($any($event.target).value)"
@@ -19,7 +22,7 @@
     <span class="field-label">Até</span>
     <input
       id="report-to"
-      class="field-input"
+      class="input w-full"
       type="month"
       [value]="to()"
       (change)="to.set($any($event.target).value)"
@@ -27,7 +30,11 @@
   </label>
   <label class="block">
     <span class="field-label">Pessoa (dono da conta)</span>
-    <select id="report-owner" class="field-input" (change)="ownerId.set($any($event.target).value)">
+    <select
+      id="report-owner"
+      class="select w-full"
+      (change)="ownerId.set($any($event.target).value)"
+    >
       <option value="" [selected]="ownerId() === ''">Todos</option>
       @for (user of users(); track user.id) {
         <option [value]="user.id" [selected]="ownerId() === user.id">{{ userName(user) }}</option>
@@ -39,7 +46,7 @@
     <span class="field-label">Conta</span>
     <select
       id="report-account"
-      class="field-input"
+      class="select w-full"
       (change)="accountId.set($any($event.target).value)"
     >
       <option value="" [selected]="accountId() === ''">Todas</option>
@@ -52,10 +59,7 @@
   </label>
 </form>
 
-<nav
-  class="mt-4 flex gap-1 border-b border-slate-200 dark:border-slate-800"
-  aria-label="Relatórios"
->
+<nav class="mt-4 flex gap-1 border-b border-base-300" aria-label="Relatórios">
   @for (
     item of [
       { key: 'expenses', label: 'Despesas por categoria' },
@@ -67,10 +71,10 @@
     <button
       type="button"
       class="-mb-px border-b-2 px-3 py-2 text-sm font-medium"
-      [class.border-brand-600]="tab() === item.key"
-      [class.text-brand-700]="tab() === item.key"
+      [class.border-primary]="tab() === item.key"
+      [class.text-primary]="tab() === item.key"
       [class.border-transparent]="tab() !== item.key"
-      [class.text-slate-500]="tab() !== item.key"
+      [class.text-muted]="tab() !== item.key"
       [attr.aria-pressed]="tab() === item.key"
       (click)="tab.set($any(item.key))"
     >
@@ -80,17 +84,17 @@
 </nav>
 
 @if (error(); as message) {
-  <p class="alert-error mt-4" role="alert">{{ message }}</p>
+  <p class="alert alert-error alert-soft mt-4" role="alert">{{ message }}</p>
 }
 
 @if (data(); as report) {
   @if (tab() === 'expenses') {
     <section class="mt-4" aria-label="Despesas por categoria">
-      <p class="text-sm text-slate-500">
+      <p class="text-sm text-muted">
         Total no período: <strong class="tabular-nums">{{ expenseTotal() | money }}</strong> · média
         por mês {{ average(expenseTotal()) | money }}
       </p>
-      <ul class="card mt-2 divide-y divide-slate-200 dark:divide-slate-800">
+      <ul class="card bg-base-100 border border-base-300 mt-2 divide-y divide-base-300">
         @for (category of report.expenseCategories; track category.name) {
           <li class="px-4 py-3">
             @if (category.subcategories.length > 0) {
@@ -99,7 +103,7 @@
                   <span class="font-medium">{{ category.name }}</span>
                   <span class="text-right tabular-nums">
                     {{ category.totalCents | money }}
-                    <span class="text-xs text-slate-500">
+                    <span class="text-xs text-muted">
                       {{ percentOf(category.totalCents, expenseTotal()) }}% · média
                       {{ average(category.totalCents) | money }}
                     </span>
@@ -119,7 +123,7 @@
                 <span class="font-medium">{{ category.name }}</span>
                 <span class="text-right tabular-nums">
                   {{ category.totalCents | money }}
-                  <span class="text-xs text-slate-500">
+                  <span class="text-xs text-muted">
                     {{ percentOf(category.totalCents, expenseTotal()) }}%
                   </span>
                 </span>
@@ -127,7 +131,7 @@
             }
           </li>
         } @empty {
-          <li class="px-4 py-3 text-sm text-slate-500">Nenhuma despesa no período.</li>
+          <li class="px-4 py-3 text-sm text-muted">Nenhuma despesa no período.</li>
         }
       </ul>
     </section>
@@ -135,9 +139,9 @@
 
   @if (tab() === 'evolution') {
     <section class="mt-4" aria-label="Evolução">
-      <div class="card overflow-x-auto">
+      <div class="card bg-base-100 border border-base-300 overflow-x-auto">
         <table class="w-full text-sm">
-          <thead class="text-left text-slate-500">
+          <thead class="text-left text-muted">
             <tr>
               <th class="px-4 py-2 font-medium">Mês</th>
               <th class="px-4 py-2 text-right font-medium">Receitas</th>
@@ -146,7 +150,7 @@
               <th class="hidden px-4 py-2 font-medium sm:table-cell" aria-hidden="true"></th>
             </tr>
           </thead>
-          <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
+          <tbody class="divide-y divide-base-300">
             @for (month of report.totals; track month.referenceMonth) {
               <tr>
                 <td class="px-4 py-2 first-letter:uppercase">
@@ -156,17 +160,17 @@
                 <td class="px-4 py-2 text-right tabular-nums">{{ month.expenseCents | money }}</td>
                 <td
                   class="px-4 py-2 text-right tabular-nums"
-                  [class.amount-negative]="month.balanceCents < 0"
+                  [class.text-error]="month.balanceCents < 0"
                 >
                   {{ month.balanceCents | money }}
                 </td>
                 <td class="hidden w-40 px-4 py-2 sm:table-cell" aria-hidden="true">
                   <div
-                    class="h-1.5 rounded-full bg-emerald-500"
+                    class="h-1.5 rounded-full bg-success"
                     [style.width.%]="(month.incomeCents * 100) / maxMonth()"
                   ></div>
                   <div
-                    class="mt-1 h-1.5 rounded-full bg-rose-500"
+                    class="mt-1 h-1.5 rounded-full bg-error"
                     [style.width.%]="(month.expenseCents * 100) / maxMonth()"
                   ></div>
                 </td>
@@ -181,7 +185,7 @@
           <span class="field-label">Uma categoria ao longo dos meses</span>
           <select
             id="report-series"
-            class="field-input"
+            class="select w-full"
             (change)="seriesKey.set($any($event.target).value)"
           >
             @for (series of report.expenseSeries; track series.key) {
@@ -192,10 +196,12 @@
           </select>
         </label>
         @if (selectedSeries(); as series) {
-          <ul class="card mt-2 grid grid-cols-3 gap-2 p-4 text-sm sm:grid-cols-6">
+          <ul
+            class="card bg-base-100 border border-base-300 mt-2 grid grid-cols-3 gap-2 p-4 text-sm sm:grid-cols-6"
+          >
             @for (value of series.monthly; track $index) {
               <li>
-                <span class="block text-xs text-slate-500">{{
+                <span class="block text-xs text-muted">{{
                   shortMonth(report.months[$index]!)
                 }}</span>
                 <span class="tabular-nums">{{ value | money }}</span>
@@ -209,11 +215,11 @@
 
   @if (tab() === 'income') {
     <section class="mt-4" aria-label="Receitas por fonte">
-      <p class="text-sm text-slate-500">
+      <p class="text-sm text-muted">
         Total no período: <strong class="tabular-nums">{{ incomeTotal() | money }}</strong> · média
         por mês {{ average(incomeTotal()) | money }}
       </p>
-      <ul class="card mt-2 divide-y divide-slate-200 dark:divide-slate-800">
+      <ul class="card bg-base-100 border border-base-300 mt-2 divide-y divide-base-300">
         @for (source of report.incomeSources; track source.key) {
           <li class="px-4 py-3">
             <details>
@@ -221,12 +227,14 @@
                 <span class="font-medium">
                   {{ source.name }}
                   @if (source.benefitCents > 0) {
-                    <span class="badge-muted ml-1 rounded-full px-2 py-0.5 text-xs">benefício</span>
+                    <span class="badge badge-ghost badge-sm ml-1 rounded-full px-2 py-0.5 text-xs"
+                      >benefício</span
+                    >
                   }
                 </span>
                 <span class="text-right tabular-nums">
                   {{ source.totalCents | money }}
-                  <span class="text-xs text-slate-500">
+                  <span class="text-xs text-muted">
                     {{ percentOf(source.totalCents, incomeTotal()) }}%
                   </span>
                 </span>
@@ -234,7 +242,7 @@
               <ul class="mt-2 grid grid-cols-3 gap-2 text-sm sm:grid-cols-6">
                 @for (value of source.monthly; track $index) {
                   <li>
-                    <span class="block text-xs text-slate-500">{{
+                    <span class="block text-xs text-muted">{{
                       shortMonth(report.months[$index]!)
                     }}</span>
                     <span class="tabular-nums">{{ value | money }}</span>
@@ -244,11 +252,11 @@
             </details>
           </li>
         } @empty {
-          <li class="px-4 py-3 text-sm text-slate-500">Nenhuma receita no período.</li>
+          <li class="px-4 py-3 text-sm text-muted">Nenhuma receita no período.</li>
         }
       </ul>
     </section>
   }
 } @else if (loading()) {
-  <p class="mt-6 text-sm text-slate-500">Carregando…</p>
+  <p class="mt-6 text-sm text-muted">Carregando…</p>
 }

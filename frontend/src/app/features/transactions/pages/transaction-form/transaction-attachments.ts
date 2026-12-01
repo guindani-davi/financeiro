@@ -3,6 +3,7 @@ import { ATTACHMENT_MIME_TYPES, type Attachment } from '@financeiro/shared';
 import { prepareUpload, UploadTooLargeError } from '../../../../core/files/prepare-upload';
 import { errorMessageOf } from '../../../../core/http/api-error';
 import { TransactionsStore } from '../../state/transactions.store';
+import { ConfirmService } from '../../../../ui/confirm-dialog/confirm.service';
 
 const SIZE_FORMATTER = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 });
 
@@ -10,11 +11,14 @@ const SIZE_FORMATTER = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1
 @Component({
   selector: 'app-transaction-attachments',
   template: `
-    <section class="card mt-4 p-4 sm:p-6" aria-labelledby="attachments-title">
+    <section
+      class="card bg-base-100 border border-base-300 mt-4 p-4 sm:p-6"
+      aria-labelledby="attachments-title"
+    >
       <div class="flex items-center justify-between gap-2">
         <h2 id="attachments-title" class="font-semibold">Comprovantes</h2>
         @if (canWrite()) {
-          <label class="btn-secondary cursor-pointer" [class.opacity-60]="busy()">
+          <label class="btn cursor-pointer" [class.opacity-60]="busy()">
             {{ busy() ? 'Enviando…' : 'Anexar' }}
             <input
               class="sr-only"
@@ -28,23 +32,23 @@ const SIZE_FORMATTER = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1
       </div>
 
       @if (error(); as message) {
-        <p class="alert-error mt-3" role="alert">{{ message }}</p>
+        <p class="alert alert-error alert-soft mt-3" role="alert">{{ message }}</p>
       }
 
-      <ul class="mt-3 divide-y divide-slate-200 dark:divide-slate-800">
+      <ul class="mt-3 divide-y divide-base-300">
         @for (attachment of attachments(); track attachment.id) {
           <li class="flex items-center gap-2 py-2">
             <button
-              class="link min-w-0 flex-1 truncate text-left"
+              class="link link-hover link-primary min-w-0 flex-1 truncate text-left"
               type="button"
               (click)="download(attachment)"
             >
               {{ attachment.fileName }}
             </button>
-            <span class="shrink-0 text-xs text-slate-500">{{ size(attachment) }}</span>
+            <span class="shrink-0 text-xs text-muted">{{ size(attachment) }}</span>
             @if (canWrite()) {
               <button
-                class="btn-ghost shrink-0"
+                class="btn btn-ghost btn-sm shrink-0"
                 type="button"
                 [disabled]="busy()"
                 (click)="remove(attachment)"
@@ -54,11 +58,11 @@ const SIZE_FORMATTER = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1
             }
           </li>
         } @empty {
-          <li class="py-2 text-sm text-slate-500">Nenhum comprovante.</li>
+          <li class="py-2 text-sm text-muted">Nenhum comprovante.</li>
         }
       </ul>
       @if (canWrite()) {
-        <p class="mt-2 text-xs text-slate-500">
+        <p class="mt-2 text-xs text-muted">
           PDF ou foto (JPG, PNG, HEIC), até 4 MB. Fotos grandes são reduzidas antes do envio.
         </p>
       }
@@ -66,6 +70,7 @@ const SIZE_FORMATTER = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1
   `,
 })
 export class TransactionAttachments {
+  private readonly confirm = inject(ConfirmService);
   private readonly store = inject(TransactionsStore);
 
   public readonly transactionId = input.required<string>();
@@ -113,7 +118,8 @@ export class TransactionAttachments {
   }
 
   protected async remove(attachment: Attachment): Promise<void> {
-    if (!window.confirm(`Excluir o comprovante "${attachment.fileName}"?`)) return;
+    if (!(await this.confirm.ask(`Excluir o comprovante "${attachment.fileName}"?`, 'Excluir')))
+      return;
     await this.run(async () => {
       await this.store.archiveAttachment(attachment);
       await this.load(this.transactionId());

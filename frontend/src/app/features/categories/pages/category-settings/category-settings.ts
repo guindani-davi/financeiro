@@ -5,19 +5,22 @@ import {
   DomainExceptionCode,
   type Subcategory,
 } from '@financeiro/shared';
+import { LucideArrowDown, LucideArrowUp } from '@lucide/angular';
 import { ApiError, errorMessageOf } from '../../../../core/http/api-error';
 import { SettingsNav } from '../../../../layout/settings-nav/settings-nav';
 import { CategoriesStore } from '../../state/categories.store';
+import { ConfirmService } from '../../../../ui/confirm-dialog/confirm.service';
 
 type Editing = { readonly kind: 'category' | 'subcategory'; readonly id: string } | null;
 
 /** Configurações › Categorias: as duas árvores, com criação, edição, ordem e arquivamento. */
 @Component({
   selector: 'app-category-settings',
-  imports: [SettingsNav],
+  imports: [LucideArrowDown, LucideArrowUp, SettingsNav],
   templateUrl: './category-settings.html',
 })
 export class CategorySettings {
+  private readonly confirm = inject(ConfirmService);
   protected readonly store = inject(CategoriesStore);
   protected readonly kinds = [
     { value: CategoryKind.EXPENSE, label: 'Despesas' },
@@ -105,7 +108,7 @@ export class CategorySettings {
   }
 
   /** Mudar a privacidade vale para os lançamentos antigos: pede confirmação antes. */
-  protected setPrivate(
+  protected async setPrivate(
     subcategory: Subcategory,
     isPrivate: boolean,
     input: HTMLInputElement,
@@ -113,7 +116,7 @@ export class CategorySettings {
     const message = isPrivate
       ? `Tornar "${subcategory.name}" privada? Os lançamentos dela, inclusive os antigos, deixam de aparecer para o outro usuário (ele verá só o total do mês).`
       : `Tornar "${subcategory.name}" visível? Os lançamentos dela, inclusive os antigos, passam a aparecer para o outro usuário.`;
-    if (!window.confirm(message)) {
+    if (!(await this.confirm.ask(message, isPrivate ? 'Tornar privada' : 'Tornar visível'))) {
       input.checked = !isPrivate;
       return Promise.resolve();
     }
@@ -125,14 +128,15 @@ export class CategorySettings {
     this.reclassifyingId.set(subcategory.id);
   }
 
-  protected reclassify(subcategory: Subcategory): Promise<void> {
+  protected async reclassify(subcategory: Subcategory): Promise<void> {
     const targetId = this.reclassifyTarget();
     if (!targetId) return Promise.resolve();
     const scope = subcategory.isPrivate ? ' das suas contas' : '';
     if (
-      !window.confirm(
+      !(await this.confirm.ask(
         `Mover todos os lançamentos${scope} de "${subcategory.name}" para a subcategoria escolhida? Os lançamentos antigos passam a aparecer na nova.`,
-      )
+        'Mover',
+      ))
     ) {
       return Promise.resolve();
     }

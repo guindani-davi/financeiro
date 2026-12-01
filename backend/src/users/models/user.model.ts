@@ -1,4 +1,4 @@
-import { SafeUser } from '@financeiro/shared';
+import { type Appearance, DEFAULT_APPEARANCE, SafeUser } from '@financeiro/shared';
 
 /** Usuário completo, só para uso interno do back-end (tem o hash da senha). */
 export class User {
@@ -8,6 +8,7 @@ export class User {
     public readonly email: string,
     public readonly hashedPassword: string,
     public readonly archivedAt: Date | null,
+    public readonly appearance: Appearance = DEFAULT_APPEARANCE,
   ) {}
 
   public isActive(): boolean {

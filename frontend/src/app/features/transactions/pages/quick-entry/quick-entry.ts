@@ -8,6 +8,7 @@ import {
   TransactionType,
 } from '@financeiro/shared';
 import { firstValueFrom } from 'rxjs';
+import { LucideChevronLeft } from '@lucide/angular';
 import { errorMessageOf } from '../../../../core/http/api-error';
 import { SessionStore } from '../../../../core/session/session.store';
 import { MoneyInput } from '../../../../ui/money-input/money-input';
@@ -37,7 +38,7 @@ function readLastAccount(): string {
  */
 @Component({
   selector: 'app-quick-entry',
-  imports: [RouterLink, MoneyInput],
+  imports: [LucideChevronLeft, RouterLink, MoneyInput],
   templateUrl: './quick-entry.html',
 })
 export class QuickEntry {
