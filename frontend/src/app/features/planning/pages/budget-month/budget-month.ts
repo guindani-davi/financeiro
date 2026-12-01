@@ -6,11 +6,13 @@ import {
   BudgetScope,
   BudgetSource,
 } from '@financeiro/shared';
+import { LucideChevronLeft, LucideChevronRight } from '@lucide/angular';
 import { MoneyPipe } from '../../../../core/formatting/money.pipe';
 import { errorMessageOf } from '../../../../core/http/api-error';
 import { PlanningNav } from '../../../../layout/planning-nav/planning-nav';
 import { MoneyInput } from '../../../../ui/money-input/money-input';
 import { BudgetStore } from '../../state/budget.store';
+import { ConfirmService } from '../../../../ui/confirm-dialog/confirm.service';
 
 /** Edição aberta de uma categoria. */
 interface Editing {
@@ -24,10 +26,11 @@ interface Editing {
 /** Planejamento › Orçamento: previsto × realizado do mês (UC-33 a UC-35). */
 @Component({
   selector: 'app-budget-month',
-  imports: [PlanningNav, RouterLink, MoneyPipe, MoneyInput],
+  imports: [LucideChevronLeft, LucideChevronRight, PlanningNav, RouterLink, MoneyPipe, MoneyInput],
   templateUrl: './budget-month.html',
 })
 export class BudgetMonthPage {
+  private readonly confirm = inject(ConfirmService);
   protected readonly store = inject(BudgetStore);
   protected readonly Mode = BudgetMode;
   protected readonly Scope = BudgetScope;
@@ -98,8 +101,13 @@ export class BudgetMonthPage {
   }
 
   /** Sem orçamento a partir deste mês (versão nula). */
-  protected end(category: BudgetCategoryMonth): Promise<void> {
-    if (!window.confirm(`Tirar o orçamento de "${category.name}" a partir deste mês?`)) {
+  protected async end(category: BudgetCategoryMonth): Promise<void> {
+    if (
+      !(await this.confirm.ask(
+        `Tirar o orçamento de "${category.name}" a partir deste mês?`,
+        'Tirar orçamento',
+      ))
+    ) {
       return Promise.resolve();
     }
     return this.run(() =>

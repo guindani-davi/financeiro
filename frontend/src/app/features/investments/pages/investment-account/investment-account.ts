@@ -13,6 +13,7 @@ import {
   ReferenceMonth,
 } from '@financeiro/shared';
 import { firstValueFrom } from 'rxjs';
+import { LucideChevronLeft } from '@lucide/angular';
 import { MoneyPipe } from '../../../../core/formatting/money.pipe';
 import { WealthNav } from '../../../../layout/wealth-nav/wealth-nav';
 import { errorMessageOf } from '../../../../core/http/api-error';
@@ -20,6 +21,7 @@ import { MoneyInput } from '../../../../ui/money-input/money-input';
 import { InvestmentsApi } from '../../data/investments.api';
 import { MOVEMENT_KIND_LABELS, todayInSaoPaulo } from '../../investment-labels';
 import { RecordHistory } from '../../../history/record-history';
+import { ConfirmService } from '../../../../ui/confirm-dialog/confirm.service';
 
 type Panel = 'snapshot' | 'movement' | null;
 
@@ -29,10 +31,19 @@ type Panel = 'snapshot' | 'movement' | null;
  */
 @Component({
   selector: 'app-investment-account',
-  imports: [RecordHistory, WealthNav, RouterLink, MoneyPipe, MoneyInput, DatePipe],
+  imports: [
+    LucideChevronLeft,
+    RecordHistory,
+    WealthNav,
+    RouterLink,
+    MoneyPipe,
+    MoneyInput,
+    DatePipe,
+  ],
   templateUrl: './investment-account.html',
 })
 export class InvestmentAccountPage {
+  private readonly confirm = inject(ConfirmService);
   protected readonly HistoryKind = HistoryKind;
   private readonly api = inject(InvestmentsApi);
   protected readonly Kind = InvestmentMovementKind;
@@ -159,14 +170,15 @@ export class InvestmentAccountPage {
     });
   }
 
-  protected deleteMovement(movement: InvestmentMovement): Promise<void> {
+  protected async deleteMovement(movement: InvestmentMovement): Promise<void> {
     const label = this.kindLabels[movement.kind].toLowerCase();
     if (
-      !window.confirm(
+      !(await this.confirm.ask(
         movement.counterpartAccountId
           ? `Excluir o ${label}? O lançamento na conta corrente também sai.`
           : `Excluir o ${label}?`,
-      )
+        'Excluir',
+      ))
     ) {
       return Promise.resolve();
     }
@@ -175,8 +187,8 @@ export class InvestmentAccountPage {
     });
   }
 
-  protected deleteSnapshot(snapshot: InvestmentSnapshot): Promise<void> {
-    if (!window.confirm('Excluir este retrato?')) return Promise.resolve();
+  protected async deleteSnapshot(snapshot: InvestmentSnapshot): Promise<void> {
+    if (!(await this.confirm.ask('Excluir este retrato?', 'Excluir'))) return Promise.resolve();
     return this.run(async () => {
       await firstValueFrom(this.api.deleteSnapshot(this.accountId(), snapshot.id));
     });

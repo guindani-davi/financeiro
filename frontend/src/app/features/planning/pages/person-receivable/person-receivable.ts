@@ -7,10 +7,12 @@ import {
   ReferenceMonth,
   type RefundWriteOff,
 } from '@financeiro/shared';
+import { LucideChevronLeft } from '@lucide/angular';
 import { MoneyPipe } from '../../../../core/formatting/money.pipe';
 import { ApiError, errorMessageOf } from '../../../../core/http/api-error';
 import { MoneyInput } from '../../../../ui/money-input/money-input';
 import { ReceivablesStore } from '../../state/receivables.store';
+import { ConfirmService } from '../../../../ui/confirm-dialog/confirm.service';
 
 /** Baixa em edição numa parte. */
 interface WriteOffDraft {
@@ -32,10 +34,11 @@ const DATE = new Intl.DateTimeFormat('pt-BR', {
 /** Uma pessoa em A receber: partes em aberto, baixas, reembolsos e o crédito (UC-43, UC-44). */
 @Component({
   selector: 'app-person-receivable',
-  imports: [RouterLink, MoneyPipe, MoneyInput],
+  imports: [LucideChevronLeft, RouterLink, MoneyPipe, MoneyInput],
   templateUrl: './person-receivable.html',
 })
 export class PersonReceivablePage {
+  private readonly confirm = inject(ConfirmService);
   protected readonly store = inject(ReceivablesStore);
 
   /** Parâmetro da rota. */
@@ -105,7 +108,10 @@ export class PersonReceivablePage {
   }
 
   protected async undo(writeOff: RefundWriteOff): Promise<void> {
-    if (!window.confirm('Desfazer esta baixa? A parte volta a ficar em aberto.')) return;
+    if (
+      !(await this.confirm.ask('Desfazer esta baixa? A parte volta a ficar em aberto.', 'Desfazer'))
+    )
+      return;
     await this.run(async () => {
       await this.store.undoWriteOff(writeOff);
       await this.load(this.personId());

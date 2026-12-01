@@ -19,6 +19,7 @@ import { SessionStore } from '../../../../core/session/session.store';
 import { FieldError } from '../../../../ui/field-error/field-error';
 import { MoneyInput } from '../../../../ui/money-input/money-input';
 import { SplitEditor } from '../../../../ui/split-editor/split-editor';
+import { LucideChevronLeft } from '@lucide/angular';
 import {
   createTransactionForm,
   emptyTransactionForm,
@@ -33,6 +34,7 @@ import { TRANSACTION_TYPE_LABELS } from '../../transaction-labels';
 import { TransactionsStore } from '../../state/transactions.store';
 import { TransactionAttachments } from './transaction-attachments';
 import { RecordHistory } from '../../../history/record-history';
+import { ConfirmService } from '../../../../ui/confirm-dialog/confirm.service';
 
 function todayInSaoPaulo(): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
@@ -42,6 +44,7 @@ function todayInSaoPaulo(): string {
 @Component({
   selector: 'app-transaction-form',
   imports: [
+    LucideChevronLeft,
     RecordHistory,
     FormField,
     FormRoot,
@@ -54,6 +57,7 @@ function todayInSaoPaulo(): string {
   templateUrl: './transaction-form.html',
 })
 export class TransactionForm {
+  private readonly confirm = inject(ConfirmService);
   protected readonly HistoryKind = HistoryKind;
   private readonly router = inject(Router);
   private readonly session = inject(SessionStore);
@@ -246,7 +250,7 @@ export class TransactionForm {
 
   protected async archive(): Promise<void> {
     const original = this.original();
-    if (!original || !window.confirm('Excluir este lançamento?')) return;
+    if (!original || !(await this.confirm.ask('Excluir este lançamento?', 'Excluir'))) return;
     this.busy.set(true);
     this.serverError.set(null);
     try {

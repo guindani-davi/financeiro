@@ -4,7 +4,7 @@
       <label class="field-label" for="email">E-mail</label>
       <input
         id="email"
-        class="field-input"
+        class="input w-full"
         type="email"
         autocomplete="username"
         inputmode="email"
@@ -17,7 +17,7 @@
       <label class="field-label" for="password">Senha</label>
       <input
         id="password"
-        class="field-input"
+        class="input w-full"
         type="password"
         autocomplete="current-password"
         [formField]="loginForm.password"
@@ -26,20 +26,17 @@
     </div>
 
     @if (serverError(); as message) {
-      <p
-        class="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950 dark:text-red-300"
-        role="alert"
-      >
+      <p class="rounded-lg bg-error/10 px-3 py-2 text-sm text-error" role="alert">
         {{ message }}
       </p>
     }
 
-    <button class="btn-primary" type="submit" [disabled]="loginForm().submitting()">
+    <button class="btn btn-primary w-full" type="submit" [disabled]="loginForm().submitting()">
       {{ loginForm().submitting() ? 'Entrando…' : 'Entrar' }}
     </button>
 
     <p class="text-center text-sm">
-      <a class="link" routerLink="/forgot-password">Esqueci a senha</a>
+      <a class="link link-hover link-primary" routerLink="/forgot-password">Esqueci a senha</a>
     </p>
   </form>
 </app-auth-layout>

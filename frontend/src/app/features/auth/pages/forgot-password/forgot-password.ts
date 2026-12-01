@@ -12,7 +12,7 @@ import { AuthLayout } from '../../components/auth-layout/auth-layout';
   template: `
     <app-auth-layout title="Redefinir a senha">
       @if (sent()) {
-        <p class="text-sm text-slate-600 dark:text-slate-300" role="status">
+        <p class="text-sm text-secondary-ink" role="status">
           Se o e-mail estiver cadastrado, você vai receber um link para criar uma nova senha. O link
           vale por 1 hora.
         </p>
@@ -22,7 +22,7 @@ import { AuthLayout } from '../../components/auth-layout/auth-layout';
             <label class="field-label" for="email">E-mail</label>
             <input
               id="email"
-              class="field-input"
+              class="input w-full"
               type="email"
               autocomplete="username"
               inputmode="email"
@@ -31,15 +31,19 @@ import { AuthLayout } from '../../components/auth-layout/auth-layout';
             <app-field-error [field]="requestForm.email" />
           </div>
           @if (serverError(); as message) {
-            <p class="text-sm text-red-600 dark:text-red-400" role="alert">{{ message }}</p>
+            <p class="text-sm text-error" role="alert">{{ message }}</p>
           }
-          <button class="btn-primary" type="submit" [disabled]="requestForm().submitting()">
+          <button
+            class="btn btn-primary w-full"
+            type="submit"
+            [disabled]="requestForm().submitting()"
+          >
             Enviar link
           </button>
         </form>
       }
       <p class="mt-4 text-center text-sm">
-        <a class="link" routerLink="/login">Voltar ao login</a>
+        <a class="link link-hover link-primary" routerLink="/login">Voltar ao login</a>
       </p>
     </app-auth-layout>
   `,

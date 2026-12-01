@@ -3,6 +3,7 @@ import { Component, computed, inject, input } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { CardBillStatus, ReferenceMonth } from '@financeiro/shared';
+import { LucideChevronLeft } from '@lucide/angular';
 import { MoneyPipe } from '../../../../core/formatting/money.pipe';
 import { errorMessageOf } from '../../../../core/http/api-error';
 import { IAccountsApi } from '../../data/i.accounts.api';
@@ -22,7 +23,7 @@ const STATUS_LABELS: Readonly<Record<CardBillStatus, string>> = {
  */
 @Component({
   selector: 'app-card-summary',
-  imports: [RouterLink, MoneyPipe, DatePipe],
+  imports: [LucideChevronLeft, RouterLink, MoneyPipe, DatePipe],
   templateUrl: './card-summary.html',
 })
 export class CardSummaryPage {

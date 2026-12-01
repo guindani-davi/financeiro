@@ -11,6 +11,7 @@ import {
   type ReserveSummary,
 } from '@financeiro/shared';
 import { firstValueFrom } from 'rxjs';
+import { LucideChevronLeft } from '@lucide/angular';
 import { MoneyPipe } from '../../../../core/formatting/money.pipe';
 import { errorMessageOf } from '../../../../core/http/api-error';
 import { WealthNav } from '../../../../layout/wealth-nav/wealth-nav';
@@ -26,7 +27,15 @@ import { RecordHistory } from '../../../history/record-history';
  */
 @Component({
   selector: 'app-reserve-detail',
-  imports: [RecordHistory, RouterLink, MoneyPipe, MoneyInput, DatePipe, WealthNav],
+  imports: [
+    LucideChevronLeft,
+    RecordHistory,
+    RouterLink,
+    MoneyPipe,
+    MoneyInput,
+    DatePipe,
+    WealthNav,
+  ],
   templateUrl: './reserve-detail.html',
 })
 export class ReserveDetailPage {

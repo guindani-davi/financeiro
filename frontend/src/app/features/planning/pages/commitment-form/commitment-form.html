@@ -1,15 +1,19 @@
-<a class="link text-sm" routerLink="/planning/commitments">← Contas da casa</a>
+<a
+  class="link link-hover link-primary text-sm inline-flex items-center gap-1"
+  routerLink="/planning/commitments"
+  ><svg lucideChevronLeft class="-ml-1"></svg>Contas da casa</a
+>
 <h1 class="text-xl font-semibold">{{ isEdit() ? 'Editar compromisso' : 'Novo compromisso' }}</h1>
 
 @if (isEdit() && !current()) {
-  <p class="mt-6 text-sm text-slate-500">Carregando…</p>
+  <p class="mt-6 text-sm text-muted">Carregando…</p>
 } @else {
   <form class="mt-4 grid gap-4" (submit)="$event.preventDefault(); save()">
     <div class="grid gap-4 sm:grid-cols-[1fr_10rem]">
       <label class="block">
         <span class="field-label">Nome</span>
         <input
-          class="field-input"
+          class="input w-full"
           type="text"
           maxlength="80"
           placeholder="ex.: Conta de luz"
@@ -20,7 +24,7 @@
       <label class="block">
         <span class="field-label">Tipo</span>
         <select
-          class="field-input"
+          class="select w-full"
           [disabled]="isEdit()"
           [value]="kind()"
           (change)="setKind($any($event.target).value)"
@@ -35,7 +39,7 @@
       <label class="block">
         <span class="field-label">Subcategoria</span>
         <select
-          class="field-input"
+          class="select w-full"
           [value]="subcategoryId()"
           (change)="setSubcategory($any($event.target).value)"
         >
@@ -53,7 +57,7 @@
       <label class="block">
         <span class="field-label">Vence no dia</span>
         <input
-          class="field-input"
+          class="input w-full"
           type="number"
           min="1"
           max="31"
@@ -63,12 +67,12 @@
       </label>
     </div>
 
-    <fieldset class="card grid gap-3 p-4 sm:grid-cols-2">
+    <fieldset class="card bg-base-100 border border-base-300 grid gap-3 p-4 sm:grid-cols-2">
       <legend class="px-1 text-sm font-semibold">Valor</legend>
       <label class="block sm:col-span-2">
         <span class="field-label">Como é o valor</span>
         <select
-          class="field-input"
+          class="select w-full"
           [value]="amountType()"
           (change)="amountType.set($any($event.target).value)"
         >
@@ -82,7 +86,7 @@
 
       @if (current(); as commitment) {
         @if (commitment.amounts.length > 0) {
-          <ul class="text-sm text-slate-600 sm:col-span-2 dark:text-slate-300">
+          <ul class="text-sm text-secondary-ink sm:col-span-2">
             @for (version of commitment.amounts; track version.validFrom) {
               <li>
                 A partir de {{ toMonthInput(version.validFrom) }}:
@@ -106,7 +110,7 @@
           <label class="block">
             <span class="field-label">Vale a partir de</span>
             <input
-              class="field-input"
+              class="input w-full"
               type="month"
               [value]="toMonthInput(newAmountFrom())"
               (change)="setNewAmountFrom($any($event.target).value)"
@@ -114,7 +118,7 @@
           </label>
         }
       } @else {
-        <p class="text-sm text-slate-500 sm:col-span-2">
+        <p class="text-sm text-muted sm:col-span-2">
           Cada mês aparece como “a informar” até alguém digitar o valor.
         </p>
       }
@@ -123,7 +127,7 @@
         <label class="block">
           <span class="field-label">Começa em</span>
           <input
-            class="field-input"
+            class="input w-full"
             type="month"
             [value]="toMonthInput(startMonth())"
             (change)="setStartMonth($any($event.target).value)"
@@ -132,12 +136,12 @@
       }
     </fieldset>
 
-    <fieldset class="card grid gap-3 p-4 sm:grid-cols-2">
+    <fieldset class="card bg-base-100 border border-base-300 grid gap-3 p-4 sm:grid-cols-2">
       <legend class="px-1 text-sm font-semibold">Pagamento</legend>
       <label class="block">
         <span class="field-label">Responsável</span>
         <select
-          class="field-input"
+          class="select w-full"
           [value]="payerId()"
           (change)="payerId.set($any($event.target).value)"
         >
@@ -150,7 +154,7 @@
       <label class="block">
         <span class="field-label">Conta habitual</span>
         <select
-          class="field-input"
+          class="select w-full"
           [value]="defaultAccountId()"
           (change)="defaultAccountId.set($any($event.target).value)"
         >
@@ -165,7 +169,7 @@
       <label class="block">
         <span class="field-label">Meio de pagamento</span>
         <select
-          class="field-input"
+          class="select w-full"
           [value]="paymentMethod()"
           (change)="paymentMethod.set($any($event.target).value)"
         >
@@ -180,7 +184,7 @@
       <label class="block">
         <span class="field-label">Lembrar quantos dias antes</span>
         <input
-          class="field-input"
+          class="input w-full"
           type="number"
           min="0"
           max="30"
@@ -199,23 +203,23 @@
     </fieldset>
 
     @if (error(); as message) {
-      <p class="alert-error" role="alert">{{ message }}</p>
+      <p class="alert alert-error alert-soft" role="alert">{{ message }}</p>
     }
 
     <div class="flex flex-wrap gap-2">
-      <button class="btn-primary w-auto" type="submit" [disabled]="busy()">Salvar</button>
+      <button class="btn btn-primary" type="submit" [disabled]="busy()">Salvar</button>
       @if (current(); as commitment) {
         @if (commitment.archived) {
-          <button
-            class="btn-secondary"
-            type="button"
-            [disabled]="busy()"
-            (click)="setArchived(false)"
-          >
+          <button class="btn" type="button" [disabled]="busy()" (click)="setArchived(false)">
             Reativar
           </button>
         } @else {
-          <button class="btn-ghost" type="button" [disabled]="busy()" (click)="setArchived(true)">
+          <button
+            class="btn btn-ghost btn-sm"
+            type="button"
+            [disabled]="busy()"
+            (click)="setArchived(true)"
+          >
             Arquivar
           </button>
         }

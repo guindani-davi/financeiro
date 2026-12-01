@@ -1,46 +1,50 @@
-<a class="link text-sm" routerLink="/transactions">← Lançamentos</a>
+<a
+  class="link link-hover link-primary text-sm inline-flex items-center gap-1"
+  routerLink="/transactions"
+  ><svg lucideChevronLeft class="-ml-1"></svg>Lançamentos</a
+>
 <h1 class="mt-2 text-xl font-semibold">Distribuir reembolso</h1>
 
 @if (loadError(); as message) {
-  <p class="alert-error mt-6" role="alert">{{ message }}</p>
+  <p class="alert alert-error alert-soft mt-6" role="alert">{{ message }}</p>
 } @else if (!transaction()) {
-  <p class="mt-6 text-sm text-slate-500">Carregando…</p>
+  <p class="mt-6 text-sm text-muted">Carregando…</p>
 } @else if (transaction(); as refund) {
-  <section class="card mt-4 p-4">
+  <section class="card bg-base-100 border border-base-300 mt-4 p-4">
     <div class="flex flex-wrap items-baseline justify-between gap-2">
       <span class="font-medium">{{ refund.description }}</span>
       <span class="tabular-nums font-semibold">{{ refund.amountCents | money }}</span>
     </div>
-    <p class="mt-1 text-sm text-slate-500">
+    <p class="mt-1 text-sm text-muted">
       {{ typeLabels[refund.type] }} · {{ formatDay(refund.transactionDate) }} ·
       {{ store.accountLabel(refund.accountId) }}
     </p>
   </section>
 
   @if (!isRefund()) {
-    <section class="card mt-4 space-y-3 p-4">
+    <section class="card bg-base-100 border border-base-300 mt-4 space-y-3 p-4">
       <p class="text-sm">
         Só um reembolso tem vínculos. Este lançamento é
         {{ typeLabels[refund.type].toLowerCase() }}.
       </p>
     </section>
   } @else {
-    <section class="card mt-4 p-4" aria-labelledby="links-title">
+    <section class="card bg-base-100 border border-base-300 mt-4 p-4" aria-labelledby="links-title">
       <div class="flex flex-wrap items-baseline justify-between gap-2">
         <h2 id="links-title" class="text-sm font-semibold">Para onde vai o valor</h2>
-        <span class="text-sm text-slate-500">
+        <span class="text-sm text-muted">
           Distribuído {{ distributed() | money }} ·
-          <span [class.amount-negative]="remaining() < 0">falta {{ remaining() | money }}</span>
+          <span [class.text-error]="remaining() < 0">falta {{ remaining() | money }}</span>
         </span>
       </div>
 
       @if (links().length === 0) {
-        <p class="mt-3 text-sm text-slate-500">
+        <p class="mt-3 text-sm text-muted">
           Nada vinculado ainda. Escolha abaixo as partes de uma pessoa, os itens de uma compra ou o
           destino do excedente.
         </p>
       } @else {
-        <ul class="mt-3 divide-y divide-slate-100 dark:divide-slate-800">
+        <ul class="mt-3 divide-y divide-base-300">
           @for (link of links(); track link.key) {
             <li class="flex flex-wrap items-center gap-2 py-2">
               <span class="min-w-0 flex-1 text-sm">{{ link.label }}</span>
@@ -53,7 +57,7 @@
                 />
               </div>
               @if (canEdit()) {
-                <button class="btn-ghost" type="button" (click)="removeLink(link.key)">
+                <button class="btn btn-ghost btn-sm" type="button" (click)="removeLink(link.key)">
                   Remover
                 </button>
               }
@@ -62,15 +66,18 @@
         </ul>
       }
       @if (problem(); as message) {
-        <p class="alert-error mt-3" role="alert">{{ message }}</p>
+        <p class="alert alert-error alert-soft mt-3" role="alert">{{ message }}</p>
       }
     </section>
 
     @if (canEdit()) {
-      <section class="card mt-4 space-y-3 p-4" aria-labelledby="people-title">
+      <section
+        class="card bg-base-100 border border-base-300 mt-4 space-y-3 p-4"
+        aria-labelledby="people-title"
+      >
         <h2 id="people-title" class="text-sm font-semibold">Partes de uma pessoa</h2>
         <select
-          class="field-input"
+          class="select w-full"
           aria-label="Pessoa"
           [value]="personId()"
           (change)="selectPerson($any($event.target).value)"
@@ -82,21 +89,21 @@
         </select>
         @if (person(); as selected) {
           @if (openShares().length === 0) {
-            <p class="text-sm text-slate-500">{{ selected.name }} não tem partes em aberto.</p>
+            <p class="text-sm text-muted">{{ selected.name }} não tem partes em aberto.</p>
           } @else {
-            <ul class="divide-y divide-slate-100 dark:divide-slate-800">
+            <ul class="divide-y divide-base-300">
               @for (share of openShares(); track share.splitShareId) {
                 <li class="flex flex-wrap items-center gap-2 py-2 text-sm">
                   <span class="min-w-0 flex-1">
                     {{ formatDay(share.transactionDate) }} · {{ share.description }} ·
                     {{ share.subcategoryName }}
-                    <span class="block text-xs text-slate-500">
+                    <span class="block text-xs text-muted">
                       esperado {{ share.expectedAmountCents | money }} · em aberto
                       {{ shareOpen(share) | money }}
                     </span>
                   </span>
                   <button
-                    class="btn-secondary w-auto"
+                    class="btn w-auto"
                     type="button"
                     [disabled]="shareOpen(share) <= 0 || remaining() <= 0"
                     (click)="addShare(share)"
@@ -107,7 +114,7 @@
               }
             </ul>
             <button
-              class="btn-secondary w-auto"
+              class="btn w-auto"
               type="button"
               [disabled]="remaining() <= 0"
               (click)="fillOldest()"
@@ -118,28 +125,31 @@
         }
       </section>
 
-      <section class="card mt-4 space-y-3 p-4" aria-labelledby="purchase-title">
+      <section
+        class="card bg-base-100 border border-base-300 mt-4 space-y-3 p-4"
+        aria-labelledby="purchase-title"
+      >
         <h2 id="purchase-title" class="text-sm font-semibold">Estorno de uma compra</h2>
-        <p class="text-xs text-slate-500">
+        <p class="text-xs text-muted">
           Sem pessoa: abate a despesa no mês da compra. Compras dos últimos 90 dias.
         </p>
         @if (purchaseItems(); as items) {
           @if (items.length === 0) {
-            <p class="text-sm text-slate-500">Nenhuma compra para abater.</p>
+            <p class="text-sm text-muted">Nenhuma compra para abater.</p>
           } @else {
-            <ul class="max-h-80 divide-y divide-slate-100 overflow-y-auto dark:divide-slate-800">
+            <ul class="max-h-80 divide-y divide-base-300 overflow-y-auto">
               @for (item of items; track item.transactionItemId) {
                 <li class="flex flex-wrap items-center gap-2 py-2 text-sm">
                   <span class="min-w-0 flex-1">
                     {{ formatDay(item.transactionDate) }} · {{ item.description }} ·
                     {{ item.subcategoryName }}
-                    <span class="block text-xs text-slate-500">
+                    <span class="block text-xs text-muted">
                       compra {{ item.transactionAmountCents | money }} · do casal
                       {{ itemOpen(item) | money }}
                     </span>
                   </span>
                   <button
-                    class="btn-secondary w-auto"
+                    class="btn w-auto"
                     type="button"
                     [disabled]="itemOpen(item) <= 0 || remaining() <= 0"
                     (click)="addItem(item)"
@@ -151,20 +161,23 @@
             </ul>
           }
         } @else {
-          <button class="btn-secondary w-auto" type="button" (click)="showPurchases()">
+          <button class="btn w-auto" type="button" (click)="showPurchases()">
             Escolher a compra
           </button>
         }
       </section>
 
-      <section class="card mt-4 space-y-3 p-4" aria-labelledby="excess-title">
+      <section
+        class="card bg-base-100 border border-base-300 mt-4 space-y-3 p-4"
+        aria-labelledby="excess-title"
+      >
         <h2 id="excess-title" class="text-sm font-semibold">Excedente</h2>
-        <p class="text-xs text-slate-500">
+        <p class="text-xs text-muted">
           O que sobrar vira crédito da pessoa (abate os próximos valores dela) ou receita.
         </p>
         <div class="flex flex-wrap items-center gap-2">
           <button
-            class="btn-secondary w-auto"
+            class="btn w-auto"
             type="button"
             [disabled]="!person() || remaining() <= 0"
             (click)="addCredit()"
@@ -174,7 +187,7 @@
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <select
-            class="field-input min-w-0 flex-1"
+            class="select w-full min-w-0 flex-1"
             aria-label="Subcategoria da receita"
             [value]="incomeSubcategoryId()"
             (change)="incomeSubcategoryId.set($any($event.target).value)"
@@ -189,7 +202,7 @@
             }
           </select>
           <button
-            class="btn-secondary w-auto"
+            class="btn w-auto"
             type="button"
             [disabled]="remaining() <= 0"
             (click)="addIncome()"
@@ -202,23 +215,23 @@
   }
 
   @if (error(); as message) {
-    <p class="alert-error mt-4" role="alert">{{ message }}</p>
+    <p class="alert alert-error alert-soft mt-4" role="alert">{{ message }}</p>
   }
   @if (notice(); as message) {
-    <p class="mt-4 text-sm text-emerald-700 dark:text-emerald-300" role="status">{{ message }}</p>
+    <p class="mt-4 text-sm text-success" role="status">{{ message }}</p>
   }
 
   @if (isRefund() && canEdit()) {
     <div class="mt-4 flex flex-col gap-2 sm:flex-row-reverse">
       <button
-        class="btn-primary sm:w-auto"
+        class="btn btn-primary w-full sm:w-auto"
         type="button"
         [disabled]="busy() || problem() !== null"
         (click)="save()"
       >
         {{ busy() ? 'Salvando…' : 'Salvar distribuição' }}
       </button>
-      <button class="btn-secondary sm:w-auto" type="button" (click)="done()">Voltar</button>
+      <button class="btn sm:w-auto" type="button" (click)="done()">Voltar</button>
     </div>
   }
 }

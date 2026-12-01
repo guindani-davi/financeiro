@@ -1,6 +1,7 @@
 import { Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { AccountBalance } from '@financeiro/shared';
+import { LucideChevronLeft, LucideChevronRight } from '@lucide/angular';
 import { MoneyPipe } from '../../../../core/formatting/money.pipe';
 import { errorMessageOf } from '../../../../core/http/api-error';
 import { SessionStore } from '../../../../core/session/session.store';
@@ -10,7 +11,7 @@ import { DashboardStore } from '../../state/dashboard.store';
 /** Início: painel do mês por competência (UC-60, versão simples). */
 @Component({
   selector: 'app-month-dashboard',
-  imports: [RouterLink, MoneyPipe],
+  imports: [LucideChevronLeft, LucideChevronRight, RouterLink, MoneyPipe],
   templateUrl: './month-dashboard.html',
 })
 export class MonthDashboardPage {

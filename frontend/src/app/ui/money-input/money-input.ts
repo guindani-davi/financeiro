@@ -10,11 +10,11 @@ import { Money } from '@financeiro/shared';
   selector: 'app-money-input',
   template: `
     <div class="relative">
-      <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-slate-500"
+      <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-muted"
         >R$</span
       >
       <input
-        class="field-input pl-10 text-right tabular-nums"
+        class="input w-full pl-10 text-right tabular-nums"
         type="text"
         inputmode="decimal"
         autocomplete="off"

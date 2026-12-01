@@ -6,7 +6,7 @@ import type { FieldTree } from '@angular/forms/signals';
   selector: 'app-field-error',
   template: `
     @if (message(); as text) {
-      <p class="mt-1 text-sm text-red-600 dark:text-red-400" role="alert">{{ text }}</p>
+      <p class="mt-1 text-sm text-error" role="alert">{{ text }}</p>
     }
   `,
 })

@@ -5,6 +5,7 @@ import { AccountType, DomainExceptionCode, HistoryKind, type Transfer } from '@f
 import { ApiError, errorMessageOf } from '../../../../core/http/api-error';
 import { FieldError } from '../../../../ui/field-error/field-error';
 import { MoneyInput } from '../../../../ui/money-input/money-input';
+import { LucideArrowLeftRight, LucideChevronLeft } from '@lucide/angular';
 import {
   createTransferForm,
   emptyTransferForm,
@@ -14,6 +15,7 @@ import {
 } from '../../forms/transfer.form';
 import { TransactionsStore } from '../../state/transactions.store';
 import { RecordHistory } from '../../../history/record-history';
+import { ConfirmService } from '../../../../ui/confirm-dialog/confirm.service';
 
 function todayInSaoPaulo(): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
@@ -25,10 +27,20 @@ function todayInSaoPaulo(): string {
  */
 @Component({
   selector: 'app-transfer-form',
-  imports: [RecordHistory, FormField, FormRoot, RouterLink, FieldError, MoneyInput],
+  imports: [
+    LucideArrowLeftRight,
+    LucideChevronLeft,
+    RecordHistory,
+    FormField,
+    FormRoot,
+    RouterLink,
+    FieldError,
+    MoneyInput,
+  ],
   templateUrl: './transfer-form.html',
 })
 export class TransferForm {
+  private readonly confirm = inject(ConfirmService);
   protected readonly HistoryKind = HistoryKind;
   private readonly router = inject(Router);
   protected readonly store = inject(TransactionsStore);
@@ -100,7 +112,11 @@ export class TransferForm {
 
   protected async archive(): Promise<void> {
     const original = this.original();
-    if (!original || !window.confirm('Excluir esta transferência (as duas pontas)?')) return;
+    if (
+      !original ||
+      !(await this.confirm.ask('Excluir esta transferência (as duas pontas)?', 'Excluir'))
+    )
+      return;
     this.busy.set(true);
     this.serverError.set(null);
     try {

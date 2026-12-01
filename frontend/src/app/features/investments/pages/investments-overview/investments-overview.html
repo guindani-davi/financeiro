@@ -1,29 +1,33 @@
 <app-wealth-nav />
 <h1 class="text-xl font-semibold">Investimentos</h1>
-<p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
+<p class="mt-1 text-sm text-muted">
   Uma conta de investimento por caixinha. O saldo é o último retrato que você registrou (o valor do
   app do banco) mais os aportes e resgates depois dele.
 </p>
 
 @if (error(); as message) {
-  <p class="alert-error mt-4" role="alert">{{ message }}</p>
+  <p class="alert alert-error alert-soft mt-4" role="alert">{{ message }}</p>
 } @else if (data()) {
   @if (boxes().length === 0) {
-    <p class="alert-warning mt-4">
+    <p class="alert alert-warning alert-soft mt-4">
       Nenhuma conta de investimento ainda. Crie uma por caixinha em
-      <a class="link" routerLink="/accounts/new">Contas › Nova conta</a> (tipo Investimento).
+      <a class="link link-hover link-primary" routerLink="/accounts/new">Contas › Nova conta</a>
+      (tipo Investimento).
     </p>
   } @else {
     <section class="mt-4 grid gap-3 sm:grid-cols-2" aria-label="Caixinhas">
-      <div class="card p-4 sm:col-span-2">
-        <p class="text-sm text-slate-500">Total investido</p>
+      <div class="card bg-base-100 border border-base-300 p-4 sm:col-span-2">
+        <p class="text-sm text-muted">Total investido</p>
         <p class="mt-1 text-2xl font-semibold tabular-nums">{{ totalCents() | money }}</p>
       </div>
       @for (box of boxes(); track box.accountId) {
-        <a class="card block p-4 hover:border-slate-400" [routerLink]="[box.accountId]">
+        <a
+          class="card bg-base-100 border border-base-300 block p-4 hover:border-base-content/30"
+          [routerLink]="[box.accountId]"
+        >
           <p class="font-medium">{{ box.nickname }}</p>
           <p class="mt-1 text-xl font-semibold tabular-nums">{{ box.balanceCents | money }}</p>
-          <p class="text-sm text-slate-500">
+          <p class="text-sm text-muted">
             @if (box.snapshotDate) {
               retrato de {{ box.snapshotDate | date: 'dd/MM/yyyy' : 'UTC' }}
             } @else {
@@ -35,10 +39,10 @@
     </section>
 
     <section class="mt-6" aria-labelledby="months-title">
-      <h2 id="months-title" class="mb-2 text-sm font-semibold text-slate-500">Mês a mês</h2>
-      <div class="card overflow-x-auto">
+      <h2 id="months-title" class="mb-2 text-sm font-semibold text-muted">Mês a mês</h2>
+      <div class="card bg-base-100 border border-base-300 overflow-x-auto">
         <table class="w-full text-sm">
-          <thead class="text-left text-slate-500">
+          <thead class="text-left text-muted">
             <tr>
               <th class="px-4 py-2 font-medium">Mês</th>
               <th class="px-4 py-2 text-right font-medium">Saldo no fim</th>
@@ -48,7 +52,7 @@
               <th class="px-4 py-2 text-right font-medium">Rendimento</th>
             </tr>
           </thead>
-          <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
+          <tbody class="divide-y divide-base-300">
             @for (month of months(); track month.referenceMonth) {
               <tr>
                 <td class="px-4 py-2 first-letter:uppercase">
@@ -62,7 +66,7 @@
                 <td class="px-4 py-2 text-right tabular-nums">{{ month.taxesCents | money }}</td>
                 <td class="px-4 py-2 text-right tabular-nums">
                   @if (month.yieldCents === null) {
-                    <span class="text-slate-500">sem dados</span>
+                    <span class="text-muted">sem dados</span>
                   } @else {
                     {{ month.yieldCents | money }}
                   }
@@ -72,12 +76,12 @@
           </tbody>
         </table>
       </div>
-      <p class="mt-2 text-xs text-slate-500">
+      <p class="mt-2 text-xs text-muted">
         O rendimento de um mês só aparece quando há retrato nele (o ideal é um no fim de cada mês).
         Sem retrato, o que rendeu entra no próximo mês que tiver.
       </p>
     </section>
   }
 } @else {
-  <p class="mt-6 text-sm text-slate-500">Carregando…</p>
+  <p class="mt-6 text-sm text-muted">Carregando…</p>
 }

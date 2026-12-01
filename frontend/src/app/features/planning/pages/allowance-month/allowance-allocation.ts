@@ -6,6 +6,7 @@ import { MoneyPipe } from '../../../../core/formatting/money.pipe';
 import { errorMessageOf } from '../../../../core/http/api-error';
 import { MoneyInput } from '../../../../ui/money-input/money-input';
 import { ReservesApi } from '../../../reserves/data/reserves.api';
+import { ConfirmService } from '../../../../ui/confirm-dialog/confirm.service';
 
 /**
  * Destinar a sobra da mesada a uma reserva (UC-37): escolhe um aporte real dos últimos 60 dias
@@ -15,9 +16,9 @@ import { ReservesApi } from '../../../reserves/data/reserves.api';
   selector: 'app-allowance-allocation',
   imports: [MoneyPipe, MoneyInput, DatePipe],
   template: `
-    <div class="mt-3 border-t border-slate-200 pt-3 text-sm dark:border-slate-800">
+    <div class="mt-3 border-t border-base-300 pt-3 text-sm">
       @if (error(); as message) {
-        <p class="alert-error mb-2" role="alert">{{ message }}</p>
+        <p class="alert alert-error alert-soft mb-2" role="alert">{{ message }}</p>
       }
       @if (open()) {
         <form
@@ -26,7 +27,7 @@ import { ReservesApi } from '../../../reserves/data/reserves.api';
           (submit)="$event.preventDefault(); allocate()"
         >
           @if (candidates().length === 0) {
-            <p class="text-slate-500 sm:col-span-2">
+            <p class="text-muted sm:col-span-2">
               Nenhum aporte dos últimos 60 dias numa caixinha vinculada a uma reserva. Faça o aporte
               em Patrimônio › Investimentos e volte aqui.
             </p>
@@ -35,7 +36,7 @@ import { ReservesApi } from '../../../reserves/data/reserves.api';
               <span class="field-label">Aporte</span>
               <select
                 id="allocation-movement"
-                class="field-input"
+                class="select w-full"
                 (change)="pick($any($event.target).value)"
               >
                 @for (candidate of candidates(); track candidate.investmentMovementId) {
@@ -54,7 +55,7 @@ import { ReservesApi } from '../../../reserves/data/reserves.api';
               <span class="field-label">Reserva</span>
               <select
                 id="allocation-reserve"
-                class="field-input"
+                class="select w-full"
                 (change)="reserveId.set($any($event.target).value)"
               >
                 @for (reserve of selected()?.reserves ?? []; track reserve.id) {
@@ -69,13 +70,17 @@ import { ReservesApi } from '../../../reserves/data/reserves.api';
               <app-money-input inputId="allocation-amount" [(value)]="amountCents" />
             </label>
             <div class="flex gap-2 sm:col-span-2">
-              <button class="btn-secondary" type="submit" [disabled]="busy()">Destinar</button>
-              <button class="btn-ghost" type="button" (click)="open.set(false)">Cancelar</button>
+              <button class="btn" type="submit" [disabled]="busy()">Destinar</button>
+              <button class="btn btn-ghost btn-sm" type="button" (click)="open.set(false)">
+                Cancelar
+              </button>
             </div>
           }
         </form>
       } @else if (person().accumulatedCents > 0) {
-        <button class="btn-ghost" type="button" (click)="start()">Destinar a uma reserva</button>
+        <button class="btn btn-ghost btn-sm" type="button" (click)="start()">
+          Destinar a uma reserva
+        </button>
       }
 
       @if (person().allocations.length > 0) {
@@ -89,7 +94,7 @@ import { ReservesApi } from '../../../reserves/data/reserves.api';
               <span class="flex items-center gap-3">
                 <span class="tabular-nums">{{ allocation.amountCents | money }}</span>
                 <button
-                  class="link text-xs"
+                  class="link link-hover link-primary text-xs"
                   type="button"
                   [disabled]="busy()"
                   (click)="undo(allocation.id)"
@@ -105,6 +110,7 @@ import { ReservesApi } from '../../../reserves/data/reserves.api';
   `,
 })
 export class AllowanceAllocation {
+  private readonly confirm = inject(ConfirmService);
   private readonly api = inject(ReservesApi);
   public readonly person = input.required<PersonAllowance>();
   /** Avisa para recarregar a mesada (o acumulado mudou). */
@@ -161,8 +167,10 @@ export class AllowanceAllocation {
     });
   }
 
-  protected undo(id: string): Promise<void> {
-    if (!window.confirm('Desfazer a destinação? O valor volta ao acumulado.')) {
+  protected async undo(id: string): Promise<void> {
+    if (
+      !(await this.confirm.ask('Desfazer a destinação? O valor volta ao acumulado.', 'Desfazer'))
+    ) {
       return Promise.resolve();
     }
     return this.run(async () => {

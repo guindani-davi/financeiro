@@ -1,3 +1,4 @@
+import type { Appearance } from '@financeiro/shared';
 import type { NewUserData } from '../mappers/user.mapper.js';
 import type { User } from '../models/user.model.js';
 
@@ -11,4 +12,7 @@ export abstract class IUsersRepository {
 
   /** `actorId` nulo só no cadastro inicial por script. */
   public abstract create(data: NewUserData, actorId: string | null): Promise<User>;
+
+  /** Grava a aparência do próprio usuário. */
+  public abstract updateAppearance(id: User['id'], appearance: Appearance): Promise<User>;
 }

@@ -1,59 +1,65 @@
 <app-wealth-nav />
-<a class="link text-sm" routerLink="/wealth/reserves">← Reservas</a>
+<a
+  class="link link-hover link-primary text-sm inline-flex items-center gap-1"
+  routerLink="/wealth/reserves"
+  ><svg lucideChevronLeft class="-ml-1"></svg>Reservas</a
+>
 
 @if (error(); as message) {
-  <p class="alert-error mt-4" role="alert">{{ message }}</p>
+  <p class="alert alert-error alert-soft mt-4" role="alert">{{ message }}</p>
 } @else if (data(); as item) {
   <div class="mt-2 flex flex-wrap items-center justify-between gap-2">
     <h1 class="text-xl font-semibold">
       {{ item.reserve.name }}
       @if (item.reserve.archived) {
-        <span class="badge-muted ml-2 rounded-full px-2 py-0.5 text-xs">arquivada</span>
+        <span class="badge badge-ghost badge-sm ml-2 rounded-full px-2 py-0.5 text-xs"
+          >arquivada</span
+        >
       }
     </h1>
     <div class="flex gap-2">
-      <button class="btn-secondary" type="button" (click)="startEdit()">Editar</button>
+      <button class="btn" type="button" (click)="startEdit()">Editar</button>
       @if (!item.reserve.archived) {
-        <button class="btn-primary w-auto" type="button" (click)="openLinkForm()">
+        <button class="btn btn-primary" type="button" (click)="openLinkForm()">
           Vincular caixinha
         </button>
       }
     </div>
   </div>
   @if (item.reserve.description) {
-    <p class="mt-1 text-sm text-slate-500">{{ item.reserve.description }}</p>
+    <p class="mt-1 text-sm text-muted">{{ item.reserve.description }}</p>
   }
 
-  <div class="card mt-4 p-4">
-    <p class="text-sm text-slate-500">Saldo hoje</p>
+  <div class="card bg-base-100 border border-base-300 mt-4 p-4">
+    <p class="text-sm text-muted">Saldo hoje</p>
     <p class="mt-1 text-2xl font-semibold tabular-nums">{{ item.balanceCents | money }}</p>
     @if (item.reserve.targetCents !== null) {
-      <p class="text-sm text-slate-500">
+      <p class="text-sm text-muted">
         {{ item.percentOfTarget }}% do alvo de {{ item.reserve.targetCents | money }}
         @if (item.reserve.targetDate) {
           até {{ item.reserve.targetDate | date: 'dd/MM/yyyy' : 'UTC' }}
         }
       </p>
     }
-    <p class="mt-1 text-sm text-slate-500">
+    <p class="mt-1 text-sm text-muted">
       {{ projectionLabel(item.monthsToTarget, item.reserve.targetCents !== null) }}
     </p>
   </div>
 
   @if (formError(); as message) {
-    <p class="alert-error mt-4" role="alert">{{ message }}</p>
+    <p class="alert alert-error alert-soft mt-4" role="alert">{{ message }}</p>
   }
 
   @if (editing()) {
     <form
-      class="card mt-4 grid gap-3 p-4 sm:grid-cols-2"
+      class="card bg-base-100 border border-base-300 mt-4 grid gap-3 p-4 sm:grid-cols-2"
       aria-label="Editar reserva"
       (submit)="$event.preventDefault(); save()"
     >
       <label class="block">
         <span class="field-label">Nome</span>
         <input
-          class="field-input"
+          class="input w-full"
           type="text"
           maxlength="80"
           [value]="name()"
@@ -63,7 +69,7 @@
       <label class="block">
         <span class="field-label">Prioridade (0 = mais importante)</span>
         <input
-          class="field-input"
+          class="input w-full"
           type="number"
           [value]="priority()"
           (input)="priority.set(+$any($event.target).value || 0)"
@@ -76,7 +82,7 @@
       <label class="block">
         <span class="field-label">Data do alvo (opcional)</span>
         <input
-          class="field-input"
+          class="input w-full"
           type="date"
           [value]="targetDate()"
           (input)="targetDate.set($any($event.target).value)"
@@ -85,7 +91,7 @@
       <label class="block sm:col-span-2">
         <span class="field-label">Descrição (opcional)</span>
         <input
-          class="field-input"
+          class="input w-full"
           type="text"
           maxlength="500"
           [value]="description()"
@@ -93,10 +99,10 @@
         />
       </label>
       <div class="flex flex-wrap gap-2 sm:col-span-2">
-        <button class="btn-primary w-auto" type="submit" [disabled]="busy()">Salvar</button>
-        <button class="btn-secondary" type="button" (click)="editing.set(false)">Cancelar</button>
+        <button class="btn btn-primary" type="submit" [disabled]="busy()">Salvar</button>
+        <button class="btn" type="button" (click)="editing.set(false)">Cancelar</button>
         <button
-          class="btn-ghost"
+          class="btn btn-ghost btn-sm"
           type="button"
           [disabled]="busy()"
           (click)="save(!item.reserve.archived)"
@@ -109,21 +115,22 @@
 
   @if (linking()) {
     <form
-      class="card mt-4 grid gap-3 p-4 sm:grid-cols-2"
+      class="card bg-base-100 border border-base-300 mt-4 grid gap-3 p-4 sm:grid-cols-2"
       aria-label="Vincular caixinha"
       (submit)="$event.preventDefault(); addLink()"
     >
       @if (boxes().length === 0) {
         <p class="text-sm sm:col-span-2">
           Nenhuma conta de investimento. Crie uma em
-          <a class="link" routerLink="/accounts/new">Contas › Nova conta</a>.
+          <a class="link link-hover link-primary" routerLink="/accounts/new">Contas › Nova conta</a
+          >.
         </p>
       }
       <label class="block">
         <span class="field-label">Caixinha</span>
         <select
           id="link-account"
-          class="field-input"
+          class="select w-full"
           (change)="linkAccountId.set($any($event.target).value)"
         >
           @for (box of boxes(); track box.id) {
@@ -137,7 +144,7 @@
         <span class="field-label">A partir de</span>
         <input
           id="link-from"
-          class="field-input"
+          class="input w-full"
           type="date"
           [value]="linkFrom()"
           (input)="linkFrom.set($any($event.target).value)"
@@ -147,7 +154,7 @@
         <span class="field-label">Quanto dela</span>
         <select
           id="link-kind"
-          class="field-input"
+          class="select w-full"
           (change)="linkKind.set($any($event.target).value)"
         >
           <option [value]="Kind.FULL" [selected]="linkKind() === Kind.FULL">
@@ -166,7 +173,7 @@
           <span class="field-label">Percentual (%)</span>
           <input
             id="link-percent"
-            class="field-input"
+            class="input w-full"
             type="text"
             inputmode="decimal"
             [value]="linkPercent()"
@@ -179,31 +186,33 @@
           <app-money-input inputId="link-amount" [(value)]="linkAmountCents" />
         </label>
       }
-      <p class="text-xs text-slate-500 sm:col-span-2">
+      <p class="text-xs text-muted sm:col-span-2">
         Somando as reservas, uma caixinha não passa de 100% no mesmo dia; a inteira não se divide
         com outra reserva. Para mudar a parte, encerre o vínculo atual e vincule de novo.
       </p>
       <div class="flex gap-2 sm:col-span-2">
-        <button class="btn-primary w-auto" type="submit" [disabled]="busy()">Vincular</button>
-        <button class="btn-secondary" type="button" (click)="linking.set(false)">Cancelar</button>
+        <button class="btn btn-primary" type="submit" [disabled]="busy()">Vincular</button>
+        <button class="btn" type="button" (click)="linking.set(false)">Cancelar</button>
       </div>
     </form>
   }
 
   <section class="mt-6" aria-labelledby="links-title">
-    <h2 id="links-title" class="mb-2 text-sm font-semibold text-slate-500">Caixinhas vinculadas</h2>
-    <ul class="card divide-y divide-slate-200 dark:divide-slate-800">
+    <h2 id="links-title" class="mb-2 text-sm font-semibold text-muted">Caixinhas vinculadas</h2>
+    <ul class="card bg-base-100 border border-base-300 divide-y divide-base-300">
       @for (link of item.links; track link.id) {
         <li class="px-4 py-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="min-w-0">
               <p class="font-medium">
-                <a class="link" [routerLink]="['/wealth/investments', link.accountId]">{{
-                  accountName(link.accountId)
-                }}</a>
+                <a
+                  class="link link-hover link-primary"
+                  [routerLink]="['/wealth/investments', link.accountId]"
+                  >{{ accountName(link.accountId) }}</a
+                >
                 · {{ shareLabel(link) }}
               </p>
-              <p class="text-sm text-slate-500">
+              <p class="text-sm text-muted">
                 desde {{ link.validFrom | date: 'dd/MM/yyyy' : 'UTC' }}
                 @if (link.validTo) {
                   · até {{ link.validTo | date: 'dd/MM/yyyy' : 'UTC' }} (exclusive)
@@ -214,7 +223,7 @@
             </div>
             @if (link.validTo === null && !item.reserve.archived) {
               <button
-                class="link text-sm"
+                class="link link-hover link-primary text-sm"
                 type="button"
                 (click)="ending.set({ linkId: link.id, validTo: '' })"
               >
@@ -232,17 +241,19 @@
                 <span class="field-label">Deixa de valer em</span>
                 <input
                   id="end-date"
-                  class="field-input"
+                  class="input w-full"
                   type="date"
                   [value]="ending()!.validTo"
                   (input)="ending.set({ linkId: link.id, validTo: $any($event.target).value })"
                 />
               </label>
-              <button class="btn-secondary" type="submit" [disabled]="busy() || !ending()!.validTo">
+              <button class="btn" type="submit" [disabled]="busy() || !ending()!.validTo">
                 Encerrar
               </button>
-              <button class="btn-ghost" type="button" (click)="ending.set(null)">Cancelar</button>
-              <p class="w-full text-xs text-slate-500">
+              <button class="btn btn-ghost btn-sm" type="button" (click)="ending.set(null)">
+                Cancelar
+              </button>
+              <p class="w-full text-xs text-muted">
                 O histórico antes da data continua com este vínculo. Encerrar no próprio dia em que
                 começa remove o vínculo.
               </p>
@@ -250,7 +261,7 @@
           }
         </li>
       } @empty {
-        <li class="px-4 py-3 text-sm text-slate-500">
+        <li class="px-4 py-3 text-sm text-muted">
           Nenhuma caixinha vinculada: o saldo fica em zero.
         </li>
       }
@@ -258,20 +269,20 @@
   </section>
 
   <section class="mt-6" aria-labelledby="months-title">
-    <h2 id="months-title" class="mb-2 text-sm font-semibold text-slate-500">Mês a mês</h2>
-    <ul class="card divide-y divide-slate-200 text-sm dark:divide-slate-800">
+    <h2 id="months-title" class="mb-2 text-sm font-semibold text-muted">Mês a mês</h2>
+    <ul class="card bg-base-100 border border-base-300 divide-y divide-base-300 text-sm">
       @for (month of months(); track month.referenceMonth) {
         <li class="flex justify-between gap-3 px-4 py-2">
           <span class="first-letter:uppercase">{{ monthLabel(month.referenceMonth) }}</span>
           <span class="tabular-nums">{{ month.balanceCents | money }}</span>
         </li>
       } @empty {
-        <li class="px-4 py-2 text-slate-500">Sem dados ainda.</li>
+        <li class="px-4 py-2 text-muted">Sem dados ainda.</li>
       }
     </ul>
   </section>
 } @else {
-  <p class="mt-6 text-sm text-slate-500">Carregando…</p>
+  <p class="mt-6 text-sm text-muted">Carregando…</p>
 }
 
 @if (data(); as current) {

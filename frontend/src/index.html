@@ -8,12 +8,29 @@
     <link rel="icon" type="image/x-icon" href="favicon.ico" />
     <!-- PWA (fase 6): instalável no celular, sem offline. -->
     <link rel="manifest" href="manifest.webmanifest" />
-    <meta name="theme-color" content="#00845d" />
+    <meta name="theme-color" content="#ffffff" />
     <link rel="apple-touch-icon" href="apple-touch-icon.png" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Financeiro" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <!-- Aplica o tema guardado no aparelho antes do app subir (sem piscar). Mesma chave e regra
+         do ThemeService; a escolha da conta chega depois do login. -->
+    <script>
+      (function () {
+        var theme = 'light';
+        var dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        try {
+          var saved = JSON.parse(localStorage.getItem('financeiro.appearance') || 'null');
+          if (saved && saved.mode === 'fixed') theme = saved.fixedTheme;
+          else if (saved) theme = dark ? saved.darkTheme : saved.lightTheme;
+          else theme = dark ? 'dark' : 'light';
+        } catch (e) {
+          theme = dark ? 'dark' : 'light';
+        }
+        document.documentElement.setAttribute('data-theme', theme);
+      })();
+    </script>
   </head>
   <body>
     <app-root></app-root>

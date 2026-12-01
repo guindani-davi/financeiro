@@ -1,22 +1,22 @@
 <app-wealth-nav />
 <div class="flex flex-wrap items-center justify-between gap-3">
   <h1 class="text-xl font-semibold">Reservas</h1>
-  <button class="btn-primary w-auto" type="button" (click)="creating.set(!creating())">
+  <button class="btn btn-primary" type="button" (click)="creating.set(!creating())">
     Nova reserva
   </button>
 </div>
-<p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
+<p class="mt-1 text-sm text-muted">
   Uma reserva é o dinheiro guardado para um fim (emergência, amortização, viagem). O saldo vem das
   caixinhas vinculadas a ela: a caixinha inteira, um valor fixo ou um percentual.
 </p>
 
 @if (error(); as message) {
-  <p class="alert-error mt-4" role="alert">{{ message }}</p>
+  <p class="alert alert-error alert-soft mt-4" role="alert">{{ message }}</p>
 }
 
 @if (creating()) {
   <form
-    class="card mt-4 grid gap-3 p-4 sm:grid-cols-3"
+    class="card bg-base-100 border border-base-300 mt-4 grid gap-3 p-4 sm:grid-cols-3"
     aria-label="Nova reserva"
     (submit)="$event.preventDefault(); create()"
   >
@@ -24,7 +24,7 @@
       <span class="field-label">Nome</span>
       <input
         id="reserve-name"
-        class="field-input"
+        class="input w-full"
         type="text"
         maxlength="80"
         [value]="name()"
@@ -39,41 +39,44 @@
       <span class="field-label">Prioridade (0 = mais importante)</span>
       <input
         id="reserve-priority"
-        class="field-input"
+        class="input w-full"
         type="number"
         [value]="priority()"
         (input)="priority.set(+$any($event.target).value || 0)"
       />
     </label>
     <div class="flex gap-2 sm:col-span-3">
-      <button class="btn-primary w-auto" type="submit" [disabled]="busy()">Criar</button>
-      <button class="btn-secondary" type="button" (click)="creating.set(false)">Cancelar</button>
+      <button class="btn btn-primary" type="submit" [disabled]="busy()">Criar</button>
+      <button class="btn" type="button" (click)="creating.set(false)">Cancelar</button>
     </div>
   </form>
 }
 
 @if (reserves(); as list) {
   @if (active().length === 0) {
-    <p class="mt-6 text-sm text-slate-500">
+    <p class="mt-6 text-sm text-muted">
       Nenhuma reserva ainda. Comece pela de emergência e vincule a caixinha dela.
     </p>
   } @else {
-    <p class="mt-4 text-sm text-slate-500">
+    <p class="mt-4 text-sm text-muted">
       Total nas reservas: <strong class="tabular-nums">{{ totalCents() | money }}</strong>
     </p>
     <section class="mt-2 grid gap-3 sm:grid-cols-2" aria-label="Reservas">
       @for (item of active(); track item.reserve.id) {
-        <a class="card block p-4 hover:border-slate-400" [routerLink]="[item.reserve.id]">
+        <a
+          class="card bg-base-100 border border-base-300 block p-4 hover:border-base-content/30"
+          [routerLink]="[item.reserve.id]"
+        >
           <div class="flex items-baseline justify-between gap-2">
             <p class="font-medium">{{ item.reserve.name }}</p>
             @if (item.percentOfTarget !== null) {
-              <span class="text-sm text-slate-500">{{ item.percentOfTarget }}%</span>
+              <span class="text-sm text-muted">{{ item.percentOfTarget }}%</span>
             }
           </div>
           <p class="mt-1 text-xl font-semibold tabular-nums">{{ item.balanceCents | money }}</p>
           @if (item.reserve.targetCents !== null) {
             <div
-              class="mt-2 h-2 rounded-full bg-slate-200 dark:bg-slate-800"
+              class="mt-2 h-2 rounded-full bg-base-300"
               role="progressbar"
               [attr.aria-valuenow]="item.percentOfTarget"
               aria-valuemin="0"
@@ -81,19 +84,17 @@
               [attr.aria-label]="'Progresso de ' + item.reserve.name"
             >
               <div
-                class="h-2 rounded-full bg-brand-600"
+                class="h-2 rounded-full bg-primary"
                 [style.width.%]="item.percentOfTarget! > 100 ? 100 : item.percentOfTarget"
               ></div>
             </div>
-            <p class="mt-1 text-xs text-slate-500">alvo {{ item.reserve.targetCents | money }}</p>
+            <p class="mt-1 text-xs text-muted">alvo {{ item.reserve.targetCents | money }}</p>
           }
-          <p class="mt-1 text-xs text-slate-500">
+          <p class="mt-1 text-xs text-muted">
             {{ projectionLabel(item.monthsToTarget, item.reserve.targetCents !== null) }}
           </p>
           @if (item.links.length === 0) {
-            <p class="mt-1 text-xs text-amber-700 dark:text-amber-400">
-              Nenhuma caixinha vinculada ainda.
-            </p>
+            <p class="mt-1 text-xs text-warning">Nenhuma caixinha vinculada ainda.</p>
           }
         </a>
       }
@@ -102,16 +103,18 @@
 
   @if (archived().length > 0) {
     <details class="mt-6 text-sm">
-      <summary class="cursor-pointer text-slate-500">Arquivadas ({{ archived().length }})</summary>
+      <summary class="cursor-pointer text-muted">Arquivadas ({{ archived().length }})</summary>
       <ul class="mt-2 grid gap-1">
         @for (item of archived(); track item.reserve.id) {
           <li>
-            <a class="link" [routerLink]="[item.reserve.id]">{{ item.reserve.name }}</a>
+            <a class="link link-hover link-primary" [routerLink]="[item.reserve.id]">{{
+              item.reserve.name
+            }}</a>
           </li>
         }
       </ul>
     </details>
   }
 } @else {
-  <p class="mt-6 text-sm text-slate-500">Carregando…</p>
+  <p class="mt-6 text-sm text-muted">Carregando…</p>
 }

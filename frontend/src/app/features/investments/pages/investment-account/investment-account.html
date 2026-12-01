@@ -1,14 +1,18 @@
 <app-wealth-nav />
-<a class="link text-sm" routerLink="/wealth/investments">← Investimentos</a>
+<a
+  class="link link-hover link-primary text-sm inline-flex items-center gap-1"
+  routerLink="/wealth/investments"
+  ><svg lucideChevronLeft class="-ml-1"></svg>Investimentos</a
+>
 
 @if (error(); as message) {
-  <p class="alert-error mt-4" role="alert">{{ message }}</p>
+  <p class="alert alert-error alert-soft mt-4" role="alert">{{ message }}</p>
 } @else if (data(); as detail) {
   <div class="mt-2 flex flex-wrap items-center justify-between gap-2">
     <h1 class="text-xl font-semibold">{{ account()?.nickname ?? 'Caixinha' }}</h1>
     <div class="flex gap-2">
       <button
-        class="btn-secondary"
+        class="btn"
         type="button"
         [attr.aria-expanded]="panel() === 'snapshot'"
         (click)="open('snapshot')"
@@ -16,7 +20,7 @@
         Registrar saldo
       </button>
       <button
-        class="btn-primary w-auto"
+        class="btn btn-primary"
         type="button"
         [attr.aria-expanded]="panel() === 'movement'"
         (click)="open('movement')"
@@ -26,12 +30,12 @@
     </div>
   </div>
 
-  <div class="card mt-4 p-4">
-    <p class="text-sm text-slate-500">Saldo</p>
+  <div class="card bg-base-100 border border-base-300 mt-4 p-4">
+    <p class="text-sm text-muted">Saldo</p>
     <p class="mt-1 text-2xl font-semibold tabular-nums">
       {{ detail.balance.balanceCents | money }}
     </p>
-    <p class="text-sm text-slate-500">
+    <p class="text-sm text-muted">
       @if (detail.balance.snapshotDate) {
         retrato de {{ detail.balance.snapshotDate | date: 'dd/MM/yyyy' : 'UTC' }}, mais os
         movimentos depois dele
@@ -42,12 +46,12 @@
   </div>
 
   @if (formError(); as message) {
-    <p class="alert-error mt-4" role="alert">{{ message }}</p>
+    <p class="alert alert-error alert-soft mt-4" role="alert">{{ message }}</p>
   }
 
   @if (panel() === 'snapshot') {
     <form
-      class="card mt-4 grid gap-3 p-4 sm:grid-cols-2"
+      class="card bg-base-100 border border-base-300 mt-4 grid gap-3 p-4 sm:grid-cols-2"
       aria-label="Registrar saldo"
       (submit)="$event.preventDefault(); saveSnapshot()"
     >
@@ -55,7 +59,7 @@
         <span class="field-label">Data</span>
         <input
           id="snapshot-date"
-          class="field-input"
+          class="input w-full"
           type="date"
           [value]="snapshotDate()"
           (input)="snapshotDate.set($any($event.target).value)"
@@ -65,20 +69,20 @@
         <span class="field-label">Saldo no app do banco</span>
         <app-money-input inputId="snapshot-value" [(value)]="snapshotCents" />
       </label>
-      <p class="text-xs text-slate-500 sm:col-span-2">
+      <p class="text-xs text-muted sm:col-span-2">
         Um retrato por dia: registrar de novo no mesmo dia substitui. O ideal é um no fim de cada
         mês.
       </p>
       <div class="flex gap-2 sm:col-span-2">
-        <button class="btn-primary w-auto" type="submit" [disabled]="busy()">Salvar saldo</button>
-        <button class="btn-secondary" type="button" (click)="panel.set(null)">Cancelar</button>
+        <button class="btn btn-primary" type="submit" [disabled]="busy()">Salvar saldo</button>
+        <button class="btn" type="button" (click)="panel.set(null)">Cancelar</button>
       </div>
     </form>
   }
 
   @if (panel() === 'movement') {
     <form
-      class="card mt-4 grid gap-3 p-4 sm:grid-cols-2"
+      class="card bg-base-100 border border-base-300 mt-4 grid gap-3 p-4 sm:grid-cols-2"
       aria-label="Aporte ou resgate"
       (submit)="$event.preventDefault(); saveMovement()"
     >
@@ -86,7 +90,7 @@
         <span class="field-label">Tipo</span>
         <select
           id="movement-kind"
-          class="field-input"
+          class="select w-full"
           (change)="kind.set($any($event.target).value)"
         >
           <option [value]="Kind.DEPOSIT" [selected]="kind() === Kind.DEPOSIT">
@@ -104,7 +108,7 @@
         <span class="field-label">Data</span>
         <input
           id="movement-date"
-          class="field-input"
+          class="input w-full"
           type="date"
           [value]="movementDate()"
           (input)="movementDate.set($any($event.target).value)"
@@ -116,7 +120,7 @@
           <span class="field-label">Conta corrente</span>
           <select
             id="movement-account"
-            class="field-input"
+            class="select w-full"
             (change)="counterpartId.set($any($event.target).value)"
           >
             @for (option of checkingAccounts(); track option.id) {
@@ -131,7 +135,7 @@
           <span class="field-label">O ajuste</span>
           <select
             id="adjustment-sign"
-            class="field-input"
+            class="select w-full"
             (change)="adjustmentSign.set(+$any($event.target).value === -1 ? -1 : 1)"
           >
             <option value="1" [selected]="adjustmentSign() === 1">aumenta o saldo</option>
@@ -163,7 +167,7 @@
         <span class="field-label">Descrição (opcional)</span>
         <input
           id="movement-description"
-          class="field-input"
+          class="input w-full"
           type="text"
           maxlength="200"
           [value]="description()"
@@ -171,22 +175,22 @@
         />
       </label>
       @if (kind() !== Kind.ADJUSTMENT) {
-        <p class="text-xs text-slate-500 sm:col-span-2">
+        <p class="text-xs text-muted sm:col-span-2">
           O app lança também a saída (ou a entrada) na conta corrente. Não é despesa nem receita.
         </p>
       }
       <div class="flex gap-2 sm:col-span-2">
-        <button class="btn-primary w-auto" type="submit" [disabled]="busy()">Salvar</button>
-        <button class="btn-secondary" type="button" (click)="panel.set(null)">Cancelar</button>
+        <button class="btn btn-primary" type="submit" [disabled]="busy()">Salvar</button>
+        <button class="btn" type="button" (click)="panel.set(null)">Cancelar</button>
       </div>
     </form>
   }
 
   <section class="mt-6" aria-labelledby="months-title">
-    <h2 id="months-title" class="mb-2 text-sm font-semibold text-slate-500">Mês a mês</h2>
-    <div class="card overflow-x-auto">
+    <h2 id="months-title" class="mb-2 text-sm font-semibold text-muted">Mês a mês</h2>
+    <div class="card bg-base-100 border border-base-300 overflow-x-auto">
       <table class="w-full text-sm">
-        <thead class="text-left text-slate-500">
+        <thead class="text-left text-muted">
           <tr>
             <th class="px-4 py-2 font-medium">Mês</th>
             <th class="px-4 py-2 text-right font-medium">Saldo no fim</th>
@@ -196,7 +200,7 @@
             <th class="px-4 py-2 text-right font-medium">Rendimento</th>
           </tr>
         </thead>
-        <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
+        <tbody class="divide-y divide-base-300">
           @for (month of months(); track month.referenceMonth) {
             <tr>
               <td class="px-4 py-2 first-letter:uppercase">
@@ -212,7 +216,7 @@
               </td>
               <td class="px-4 py-2 text-right tabular-nums">
                 @if (month.yieldCents === null) {
-                  <span class="text-slate-500">sem dados</span>
+                  <span class="text-muted">sem dados</span>
                 } @else {
                   {{ month.yieldCents | money }}
                 }
@@ -225,8 +229,8 @@
   </section>
 
   <section class="mt-6" aria-labelledby="movements-title">
-    <h2 id="movements-title" class="mb-2 text-sm font-semibold text-slate-500">Movimentos</h2>
-    <ul class="card divide-y divide-slate-200 dark:divide-slate-800">
+    <h2 id="movements-title" class="mb-2 text-sm font-semibold text-muted">Movimentos</h2>
+    <ul class="card bg-base-100 border border-base-300 divide-y divide-base-300">
       @for (movement of detail.movements; track movement.id) {
         <li class="flex items-center justify-between gap-3 px-4 py-3">
           <div class="min-w-0">
@@ -236,7 +240,7 @@
                 · {{ movement.description }}
               }
             </p>
-            <p class="text-sm text-slate-500">
+            <p class="text-sm text-muted">
               {{ movement.movementDate | date: 'dd/MM/yyyy' : 'UTC' }}
               @if (movement.counterpartAccountId) {
                 · {{ accountName(movement.counterpartAccountId) }}
@@ -255,7 +259,7 @@
               }}
             </p>
             <button
-              class="link text-sm"
+              class="link link-hover link-primary text-sm"
               type="button"
               [disabled]="busy()"
               (click)="deleteMovement(movement)"
@@ -265,21 +269,21 @@
           </div>
         </li>
       } @empty {
-        <li class="px-4 py-3 text-sm text-slate-500">Nenhum aporte ou resgate ainda.</li>
+        <li class="px-4 py-3 text-sm text-muted">Nenhum aporte ou resgate ainda.</li>
       }
     </ul>
   </section>
 
   <section class="mt-6" aria-labelledby="snapshots-title">
-    <h2 id="snapshots-title" class="mb-2 text-sm font-semibold text-slate-500">Retratos</h2>
-    <ul class="card divide-y divide-slate-200 dark:divide-slate-800">
+    <h2 id="snapshots-title" class="mb-2 text-sm font-semibold text-muted">Retratos</h2>
+    <ul class="card bg-base-100 border border-base-300 divide-y divide-base-300">
       @for (snapshot of detail.snapshots; track snapshot.id) {
         <li class="flex items-center justify-between gap-3 px-4 py-3">
           <p>{{ snapshot.snapshotDate | date: 'dd/MM/yyyy' : 'UTC' }}</p>
           <div class="flex shrink-0 items-center gap-3">
             <p class="tabular-nums">{{ snapshot.balanceCents | money }}</p>
             <button
-              class="link text-sm"
+              class="link link-hover link-primary text-sm"
               type="button"
               [disabled]="busy()"
               (click)="deleteSnapshot(snapshot)"
@@ -289,12 +293,12 @@
           </div>
         </li>
       } @empty {
-        <li class="px-4 py-3 text-sm text-slate-500">Nenhum retrato ainda.</li>
+        <li class="px-4 py-3 text-sm text-muted">Nenhum retrato ainda.</li>
       }
     </ul>
   </section>
 } @else {
-  <p class="mt-6 text-sm text-slate-500">Carregando…</p>
+  <p class="mt-6 text-sm text-muted">Carregando…</p>
 }
 
 @if (data()) {

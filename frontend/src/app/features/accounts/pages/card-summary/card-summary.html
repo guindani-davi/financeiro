@@ -1,30 +1,34 @@
-<a class="link text-sm" [routerLink]="['/accounts', accountId()]"
-  >← {{ account()?.nickname ?? 'Conta' }}</a
+<a
+  class="link link-hover link-primary text-sm inline-flex items-center gap-1"
+  [routerLink]="['/accounts', accountId()]"
+  ><svg lucideChevronLeft class="-ml-1"></svg>{{ account()?.nickname ?? 'Conta' }}</a
 >
 <h1 class="mt-2 text-xl font-semibold">Faturas e parcelas</h1>
 
 @if (summary.error(); as error) {
-  <p class="alert-error mt-4" role="alert">{{ errorMessageOf(error) }}</p>
+  <p class="alert alert-error alert-soft mt-4" role="alert">{{ errorMessageOf(error) }}</p>
 } @else if (summary.value(); as data) {
   @if (data.closingDay === null) {
-    <p class="alert-warning mt-4">
+    <p class="alert alert-warning alert-soft mt-4">
       Informe o dia do fechamento e o do vencimento na conta do cartão para o app montar as faturas.
-      <a class="link" [routerLink]="['/accounts', accountId()]">Editar o cartão</a>
+      <a class="link link-hover link-primary" [routerLink]="['/accounts', accountId()]"
+        >Editar o cartão</a
+      >
     </p>
   } @else {
-    <p class="mt-1 text-sm text-slate-500">
+    <p class="mt-1 text-sm text-muted">
       Fecha dia {{ data.closingDay }} · vence dia {{ data.dueDay }}. O pagamento da fatura é uma
       transferência da conta para o cartão.
     </p>
   }
 
   <section class="mt-4 grid gap-3 sm:grid-cols-2">
-    <div class="card p-4">
-      <p class="text-sm text-slate-500">Em aberto nas faturas fechadas</p>
+    <div class="card bg-base-100 border border-base-300 p-4">
+      <p class="text-sm text-muted">Em aberto nas faturas fechadas</p>
       <p class="mt-1 text-2xl font-semibold tabular-nums">{{ data.closedOpenCents | money }}</p>
     </div>
-    <div class="card p-4">
-      <p class="text-sm text-slate-500">Comprometido (parcelas que ainda vão cair)</p>
+    <div class="card bg-base-100 border border-base-300 p-4">
+      <p class="text-sm text-muted">Comprometido (parcelas que ainda vão cair)</p>
       <p class="mt-1 text-2xl font-semibold tabular-nums">
         {{ data.committedFutureCents | money }}
       </p>
@@ -33,22 +37,22 @@
 
   @if (data.installments.length > 0) {
     <section class="mt-6" aria-labelledby="installments-title">
-      <h2 id="installments-title" class="mb-2 text-sm font-semibold text-slate-500">
+      <h2 id="installments-title" class="mb-2 text-sm font-semibold text-muted">
         Compras parceladas
       </h2>
-      <ul class="card divide-y divide-slate-200 dark:divide-slate-800">
+      <ul class="card bg-base-100 border border-base-300 divide-y divide-base-300">
         @for (plan of data.installments; track $index) {
           <li class="flex items-center justify-between gap-3 px-4 py-3">
             <div class="min-w-0">
               <p class="truncate font-medium">{{ plan.description }}</p>
-              <p class="text-sm text-slate-500">
+              <p class="text-sm text-muted">
                 {{ plan.installmentCount }}× · total {{ plan.totalCents | money }} · compra em
                 {{ plan.purchaseDate | date: 'dd/MM/yyyy' : 'UTC' }}
               </p>
             </div>
             <div class="shrink-0 text-right">
               <p class="tabular-nums">{{ plan.remainingCents | money }}</p>
-              <p class="text-xs text-slate-500">faltam {{ plan.remainingCount }}</p>
+              <p class="text-xs text-muted">faltam {{ plan.remainingCount }}</p>
             </div>
           </li>
         }
@@ -58,15 +62,15 @@
 
   @if (data.closingDay !== null) {
     <section class="mt-6" aria-labelledby="bills-title">
-      <h2 id="bills-title" class="mb-2 text-sm font-semibold text-slate-500">Faturas</h2>
-      <ul class="card divide-y divide-slate-200 dark:divide-slate-800">
+      <h2 id="bills-title" class="mb-2 text-sm font-semibold text-muted">Faturas</h2>
+      <ul class="card bg-base-100 border border-base-300 divide-y divide-base-300">
         @for (bill of data.bills; track bill.referenceMonth) {
           <li class="flex items-center justify-between gap-3 px-4 py-3">
             <div class="min-w-0">
               <p class="font-medium first-letter:uppercase">
                 {{ monthLabel(bill.referenceMonth) }}
               </p>
-              <p class="text-sm text-slate-500">
+              <p class="text-sm text-muted">
                 fecha {{ bill.closingDate | date: 'dd/MM' : 'UTC' }} · vence
                 {{ bill.dueDate | date: 'dd/MM' : 'UTC' }}
                 @if (bill.paidCents > 0 && bill.paidCents < bill.totalCents) {
@@ -77,20 +81,20 @@
             <div class="shrink-0 text-right">
               <p class="tabular-nums">{{ bill.totalCents | money }}</p>
               <span
-                class="rounded-full px-2 py-0.5 text-xs font-medium"
-                [class.status-ok]="bill.status === Status.PAID"
-                [class.badge-muted]="bill.status === Status.OPEN"
-                [class.status-bad]="bill.status !== Status.PAID && bill.status !== Status.OPEN"
+                class="badge badge-sm badge-soft"
+                [class.badge-success]="bill.status === Status.PAID"
+                [class.badge-ghost]="bill.status === Status.OPEN"
+                [class.badge-warning]="bill.status !== Status.PAID && bill.status !== Status.OPEN"
                 >{{ statusLabels[bill.status] }}</span
               >
             </div>
           </li>
         } @empty {
-          <li class="px-4 py-3 text-sm text-slate-500">Nenhuma compra lançada neste cartão.</li>
+          <li class="px-4 py-3 text-sm text-muted">Nenhuma compra lançada neste cartão.</li>
         }
       </ul>
     </section>
   }
 } @else {
-  <p class="mt-6 text-sm text-slate-500">Carregando…</p>
+  <p class="mt-6 text-sm text-muted">Carregando…</p>
 }

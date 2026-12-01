@@ -35,37 +35,38 @@ const LABELS: Record<NotificationType, { title: string; hint: string }> = {
   template: `
     <app-settings-nav />
     <h1 class="text-xl font-semibold">Avisos</h1>
-    <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
+    <p class="mt-1 text-sm text-muted">
       Todo dia de manhã o app gera os avisos e manda um e-mail-resumo só com os tipos marcados. Na
       central (o sino no topo), aparecem todos.
     </p>
 
     @if (error(); as message) {
-      <p class="alert-error mt-4" role="alert">{{ message }}</p>
+      <p class="alert alert-error alert-soft mt-4" role="alert">{{ message }}</p>
     }
     @if (saved()) {
-      <p class="mt-4 text-sm text-brand-700 dark:text-brand-500" role="status">
-        Preferências salvas.
-      </p>
+      <p class="mt-4 text-sm text-primary" role="status">Preferências salvas.</p>
     }
 
-    <form class="card mt-4 grid gap-3 p-4" (submit)="$event.preventDefault(); save()">
+    <form
+      class="card bg-base-100 border border-base-300 mt-4 grid gap-3 p-4"
+      (submit)="$event.preventDefault(); save()"
+    >
       @for (preference of preferences(); track preference.type) {
         <label class="flex items-start gap-3">
           <input
             type="checkbox"
-            class="mt-1 size-4 accent-brand-600"
+            class="mt-1 size-4 accent-primary"
             [checked]="preference.email"
             (change)="toggle(preference.type, $any($event.target).checked)"
           />
           <span>
             <span class="block font-medium">{{ labels[preference.type].title }}</span>
-            <span class="block text-sm text-slate-500">{{ labels[preference.type].hint }}</span>
+            <span class="block text-sm text-muted">{{ labels[preference.type].hint }}</span>
           </span>
         </label>
       }
       <div>
-        <button class="btn-primary w-auto" type="submit" [disabled]="busy()">Salvar</button>
+        <button class="btn btn-primary" type="submit" [disabled]="busy()">Salvar</button>
       </div>
     </form>
   `,

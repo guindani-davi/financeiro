@@ -38,18 +38,23 @@ const WHEN = new Intl.DateTimeFormat('pt-BR', {
   selector: 'app-record-history',
   template: `
     <section class="mt-6" aria-label="Histórico">
-      <button class="btn-ghost" type="button" [attr.aria-expanded]="open()" (click)="toggle()">
+      <button
+        class="btn btn-ghost btn-sm"
+        type="button"
+        [attr.aria-expanded]="open()"
+        (click)="toggle()"
+      >
         {{ open() ? 'Esconder o histórico' : 'Histórico' }}
       </button>
       @if (open()) {
         @if (error(); as message) {
-          <p class="alert-error mt-2" role="alert">{{ message }}</p>
+          <p class="alert alert-error alert-soft mt-2" role="alert">{{ message }}</p>
         } @else if (events(); as list) {
-          <ol class="card mt-2 divide-y divide-slate-200 text-sm dark:divide-slate-800">
+          <ol class="card bg-base-100 border border-base-300 mt-2 divide-y divide-base-300 text-sm">
             @for (event of list; track $index) {
               <li class="px-4 py-3">
                 <p>
-                  <span class="text-slate-500">{{ when(event.occurredAt) }}</span> ·
+                  <span class="text-muted">{{ when(event.occurredAt) }}</span> ·
                   <strong>{{ event.userName ?? 'Sistema' }}</strong>
                   {{ actionLabels[event.action] }}
                 </p>
@@ -57,7 +62,7 @@ const WHEN = new Intl.DateTimeFormat('pt-BR', {
                   <ul class="mt-1 grid gap-0.5">
                     @for (change of event.changes; track $index) {
                       <li>
-                        <span class="text-slate-500">{{ change.subject }}: </span>
+                        <span class="text-muted">{{ change.subject }}: </span>
                         @if (change.before !== null && change.after !== null) {
                           {{ change.before }} → {{ change.after }}
                         } @else if (change.after !== null) {
@@ -71,11 +76,11 @@ const WHEN = new Intl.DateTimeFormat('pt-BR', {
                 }
               </li>
             } @empty {
-              <li class="px-4 py-3 text-slate-500">Nada registrado ainda.</li>
+              <li class="px-4 py-3 text-muted">Nada registrado ainda.</li>
             }
           </ol>
         } @else {
-          <p class="mt-2 text-sm text-slate-500">Carregando…</p>
+          <p class="mt-2 text-sm text-muted">Carregando…</p>
         }
       }
     </section>

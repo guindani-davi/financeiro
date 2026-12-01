@@ -1,4 +1,11 @@
-import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH, type SafeUser } from '@financeiro/shared';
+import {
+  type Appearance,
+  findDaisyTheme,
+  PASSWORD_MAX_LENGTH,
+  PASSWORD_MIN_LENGTH,
+  type SafeUser,
+  ThemeMode,
+} from '@financeiro/shared';
 import { Injectable } from '@nestjs/common';
 import { EntityNotFoundException } from '../../../common/exceptions/domain/implementations/entity-not-found/entity-not-found.exception.js';
 import { ValidationFailedException } from '../../../common/exceptions/domain/implementations/validation-failed/validation-failed.exception.js';
@@ -67,5 +74,36 @@ export class UsersService extends IUsersService {
       actorId,
     );
     return user.toSafe();
+  }
+
+  public async getAppearance(id: User['id']): Promise<Appearance> {
+    const user = await this.findActiveById(id);
+    if (!user) throw new EntityNotFoundException('o usuário');
+    return user.appearance;
+  }
+
+  public async saveAppearance(id: User['id'], appearance: Appearance): Promise<Appearance> {
+    const errors: string[] = [];
+    if (!Object.values(ThemeMode).includes(appearance.mode)) {
+      errors.push('mode: escolha automático ou fixo');
+    }
+    const fields = [
+      ['lightTheme', appearance.lightTheme],
+      ['darkTheme', appearance.darkTheme],
+      ['fixedTheme', appearance.fixedTheme],
+    ] as const;
+    for (const [field, name] of fields) {
+      if (!findDaisyTheme(name)) errors.push(`${field}: o tema ${name} não existe`);
+    }
+    if (errors.length > 0) throw new ValidationFailedException(errors);
+
+    if (!(await this.findActiveById(id))) throw new EntityNotFoundException('o usuário');
+    const user = await this.usersRepository.updateAppearance(id, {
+      mode: appearance.mode,
+      lightTheme: appearance.lightTheme,
+      darkTheme: appearance.darkTheme,
+      fixedTheme: appearance.fixedTheme,
+    });
+    return user.appearance;
   }
 }

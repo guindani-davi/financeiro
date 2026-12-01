@@ -1,3 +1,4 @@
+import type { Appearance } from '@financeiro/shared';
 import { Injectable } from '@nestjs/common';
 import { IClock } from '../../../clock/i.clock.js';
 import { IDatabaseClient } from '../../../database/clients/i.database.client.js';
@@ -64,5 +65,17 @@ export class UsersRepository extends IUsersRepository {
       .single();
     if (error) throw toDomainException(error, LABELS);
     return this.mapper.toModel(created);
+  }
+
+  public async updateAppearance(id: User['id'], appearance: Appearance): Promise<User> {
+    const row = this.mapper.toAppearanceUpdate(appearance, { at: this.clock.nowIso(), by: id });
+    const { data, error } = await this.database.client
+      .from('users')
+      .update(row)
+      .eq('id', id)
+      .select('*')
+      .single();
+    if (error) throw toDomainException(error, LABELS);
+    return this.mapper.toModel(data);
   }
 }

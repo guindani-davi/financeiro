@@ -1,107 +1,207 @@
-import { Component, inject } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { Component, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import {
+  LucideBell,
+  LucideCalendarCheck,
+  LucideChartColumn,
+  LucideEllipsis,
+  LucideHouse,
+  LucideList,
+  LucideLogOut,
+  LucidePiggyBank,
+  LucideSettings,
+  LucideWallet,
+} from '@lucide/angular';
 import { filter } from 'rxjs';
+import { ThemeService } from '../../core/appearance/theme.service';
 import { AuthFacade } from '../../core/session/auth.facade';
 import { SessionStore } from '../../core/session/session.store';
 import { NotificationsStore } from '../../features/notifications/state/notifications.store';
 
+type Icon = 'house' | 'list' | 'wallet' | 'calendar' | 'piggy' | 'chart' | 'settings';
+
+interface Destination {
+  readonly path: string;
+  readonly label: string;
+  readonly icon: Icon;
+  readonly exact: boolean;
+  /** Fica na barra inferior do celular; os outros vão para "Mais". */
+  readonly inDock: boolean;
+}
+
 /**
- * Casca da área logada. Desktop: navegação no cabeçalho. Celular: barra inferior fixa, com
- * os destinos ao alcance do polegar (doc 03, seção 7).
+ * Casca da área logada. Computador: barra lateral fixa. Celular: barra inferior com os destinos
+ * mais usados e "Mais", que abre a lateral (doc 03, seção 7).
  */
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [
+    NgTemplateOutlet,
+    RouterOutlet,
+    RouterLink,
+    RouterLinkActive,
+    LucideBell,
+    LucideCalendarCheck,
+    LucideChartColumn,
+    LucideEllipsis,
+    LucideHouse,
+    LucideList,
+    LucideLogOut,
+    LucidePiggyBank,
+    LucideSettings,
+    LucideWallet,
+  ],
   template: `
-    <header
-      class="sticky top-0 z-10 border-b border-slate-200 bg-white/90 backdrop-blur dark:border-slate-800 dark:bg-slate-900/90"
-    >
-      <div class="mx-auto flex h-14 max-w-5xl items-center justify-between px-4">
-        <div class="flex items-center gap-4">
+    <ng-template #icon let-name>
+      @switch (name) {
+        @case ('house') {
+          <svg lucideHouse></svg>
+        }
+        @case ('list') {
+          <svg lucideList></svg>
+        }
+        @case ('wallet') {
+          <svg lucideWallet></svg>
+        }
+        @case ('calendar') {
+          <svg lucideCalendarCheck></svg>
+        }
+        @case ('piggy') {
+          <svg lucidePiggyBank></svg>
+        }
+        @case ('chart') {
+          <svg lucideChartColumn></svg>
+        }
+        @case ('settings') {
+          <svg lucideSettings></svg>
+        }
+      }
+    </ng-template>
+
+    <div class="drawer lg:drawer-open">
+      <input
+        id="shell-drawer"
+        type="checkbox"
+        class="drawer-toggle"
+        aria-label="Abrir o menu"
+        [checked]="menuOpen()"
+        (change)="menuOpen.set($any($event.target).checked)"
+      />
+
+      <div class="drawer-content flex min-h-dvh flex-col">
+        <header
+          class="sticky top-0 z-10 flex h-14 items-center justify-between border-b border-base-300 bg-base-100 px-4 lg:hidden"
+        >
+          <a class="text-base font-medium" routerLink="/">Financeiro</a>
           <a
-            class="text-lg font-bold tracking-tight text-brand-700 dark:text-brand-500"
-            routerLink="/"
-          >
-            Financeiro
-          </a>
-          <nav class="hidden items-center gap-1 sm:flex" aria-label="Principal">
-            @for (item of navigation; track item.path) {
-              <a
-                class="btn-ghost"
-                [routerLink]="item.path"
-                routerLinkActive="bg-slate-100 text-slate-900 dark:bg-slate-800 dark:text-white"
-                [routerLinkActiveOptions]="{ exact: item.exact }"
-                >{{ item.label }}</a
-              >
-            }
-          </nav>
-        </div>
-        <div class="flex items-center gap-2">
-          <a
-            class="btn-ghost relative"
+            class="btn btn-ghost btn-sm btn-square relative"
             routerLink="/notifications"
-            [attr.aria-label]="
-              notifications.unreadCount() > 0
-                ? 'Avisos: ' + notifications.unreadCount() + ' não lidos'
-                : 'Avisos'
-            "
+            [attr.aria-label]="bellLabel()"
           >
-            <svg
-              class="size-5"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-              aria-hidden="true"
-            >
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                d="M14.857 17.082a23.848 23.848 0 0 0 5.454-1.31A8.967 8.967 0 0 1 18 9.75V9A6 6 0 0 0 6 9v.75a8.967 8.967 0 0 1-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 0 1-5.714 0m5.714 0a3 3 0 1 1-5.714 0"
-              />
-            </svg>
+            <svg lucideBell></svg>
             @if (notifications.unreadCount() > 0) {
               <span
-                class="absolute -top-0.5 -right-0.5 flex min-w-4 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-semibold text-white"
+                class="badge badge-error badge-xs absolute -top-1 -right-1"
                 aria-hidden="true"
-                >{{ notifications.unreadCount() > 9 ? '9+' : notifications.unreadCount() }}</span
+                >{{ unreadText() }}</span
               >
             }
           </a>
-          <span class="hidden text-sm text-slate-500 sm:inline">{{ user()?.name }}</span>
-          <button class="btn-ghost" type="button" (click)="logout()">Sair</button>
-        </div>
-      </div>
-    </header>
+        </header>
 
-    <main class="mx-auto max-w-5xl px-4 pt-6 pb-24 sm:pb-6">
-      <router-outlet />
-    </main>
+        <main class="mx-auto w-full max-w-[1440px] flex-1 px-4 pt-6 pb-28 lg:px-8 lg:pt-8 lg:pb-12">
+          <router-outlet />
+        </main>
 
-    <nav
-      class="fixed inset-x-0 bottom-0 z-10 grid grid-cols-5 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur sm:hidden dark:border-slate-800 dark:bg-slate-900/95"
-      aria-label="Principal"
-    >
-      @for (item of navigation; track item.path) {
-        <a
-          class="flex items-center justify-center py-3.5 text-sm font-medium text-slate-500 dark:text-slate-400"
-          [routerLink]="item.path"
-          routerLinkActive="text-brand-700 dark:text-brand-500"
-          [routerLinkActiveOptions]="{ exact: item.exact }"
+        <nav
+          class="dock dock-md border-t border-base-300 bg-base-100 lg:hidden"
+          aria-label="Principal"
         >
-          {{ item.shortLabel }}
-        </a>
-      }
-    </nav>
+          @for (item of dockItems; track item.path) {
+            <a
+              [routerLink]="item.path"
+              routerLinkActive="dock-active text-primary"
+              [routerLinkActiveOptions]="{ exact: item.exact }"
+              ariaCurrentWhenActive="page"
+            >
+              <ng-container *ngTemplateOutlet="icon; context: { $implicit: item.icon }" />
+              <span class="dock-label">{{ item.label }}</span>
+            </a>
+          }
+          <button type="button" (click)="menuOpen.set(true)">
+            <svg lucideEllipsis></svg>
+            <span class="dock-label">Mais</span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="drawer-side z-20">
+        <label for="shell-drawer" aria-label="Fechar o menu" class="drawer-overlay"></label>
+        <aside class="flex min-h-full w-64 flex-col border-r border-base-300 bg-base-100">
+          <a class="flex h-14 items-center px-6 text-base font-medium" routerLink="/">Financeiro</a>
+
+          <ul class="menu w-full gap-1 px-3" aria-label="Principal">
+            @for (item of destinations; track item.path) {
+              <li>
+                <a
+                  [routerLink]="item.path"
+                  routerLinkActive="menu-active"
+                  [routerLinkActiveOptions]="{ exact: item.exact }"
+                  ariaCurrentWhenActive="page"
+                >
+                  <ng-container *ngTemplateOutlet="icon; context: { $implicit: item.icon }" />
+                  {{ item.label }}
+                </a>
+              </li>
+            }
+          </ul>
+
+          <ul class="menu mt-auto w-full gap-1 border-t border-base-300 px-3 py-3">
+            <li>
+              <a routerLink="/notifications" routerLinkActive="menu-active">
+                <svg lucideBell></svg>
+                Avisos
+                @if (notifications.unreadCount() > 0) {
+                  <span class="badge badge-error badge-sm ml-auto">{{ unreadText() }}</span>
+                }
+              </a>
+            </li>
+            <li>
+              <button type="button" (click)="logout()">
+                <svg lucideLogOut></svg>
+                Sair
+                <span class="text-muted ml-auto truncate text-xs">{{ user()?.name }}</span>
+              </button>
+            </li>
+          </ul>
+        </aside>
+      </div>
+    </div>
   `,
 })
 export class Shell {
   private readonly auth = inject(AuthFacade);
   private readonly router = inject(Router);
   protected readonly notifications = inject(NotificationsStore);
+  protected readonly user = inject(SessionStore).currentUser;
+  protected readonly menuOpen = signal(false);
+
+  protected readonly destinations: readonly Destination[] = [
+    { path: '/', label: 'Início', icon: 'house', exact: true, inDock: true },
+    { path: '/transactions', label: 'Lançamentos', icon: 'list', exact: false, inDock: true },
+    { path: '/planning', label: 'Planejamento', icon: 'calendar', exact: false, inDock: true },
+    { path: '/accounts', label: 'Contas', icon: 'wallet', exact: false, inDock: true },
+    { path: '/wealth', label: 'Patrimônio', icon: 'piggy', exact: false, inDock: false },
+    { path: '/reports', label: 'Relatórios', icon: 'chart', exact: false, inDock: false },
+    { path: '/settings', label: 'Configurações', icon: 'settings', exact: false, inDock: false },
+  ];
+  protected readonly dockItems = this.destinations.filter((item) => item.inDock);
 
   public constructor() {
+    // A aparência da conta chega ao entrar; até lá vale a do aparelho.
+    void inject(ThemeService).load();
     // O sino se atualiza a cada troca de tela (os avisos nascem no job diário).
     void this.notifications.refresh();
     this.router.events
@@ -109,29 +209,21 @@ export class Shell {
         filter((event) => event instanceof NavigationEnd),
         takeUntilDestroyed(),
       )
-      .subscribe(() => void this.notifications.refresh());
+      .subscribe(() => {
+        this.menuOpen.set(false);
+        void this.notifications.refresh();
+      });
   }
 
-  protected readonly user = inject(SessionStore).currentUser;
-  protected readonly navigation = [
-    { path: '/', label: 'Início', shortLabel: 'Início', exact: true },
-    {
-      path: '/transactions',
-      label: 'Lançamentos',
-      shortLabel: 'Lançamentos',
-      exact: false,
-    },
-    { path: '/accounts', label: 'Contas', shortLabel: 'Contas', exact: false },
-    { path: '/planning', label: 'Planejamento', shortLabel: 'Plano', exact: false },
-    { path: '/wealth', label: 'Patrimônio', shortLabel: 'Patrim.', exact: false },
-    { path: '/reports', label: 'Relatórios', shortLabel: 'Relat.', exact: false },
-    {
-      path: '/settings',
-      label: 'Configurações',
-      shortLabel: 'Config.',
-      exact: false,
-    },
-  ];
+  protected bellLabel(): string {
+    const unread = this.notifications.unreadCount();
+    return unread > 0 ? `Avisos: ${unread} não lidos` : 'Avisos';
+  }
+
+  protected unreadText(): string {
+    const unread = this.notifications.unreadCount();
+    return unread > 9 ? '9+' : String(unread);
+  }
 
   protected async logout(): Promise<void> {
     this.notifications.clear();
