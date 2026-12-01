@@ -76,7 +76,7 @@ body {
 }
 
 @layer components {
-  .badge-review {
+  .badge-warning {
     @apply rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-950 dark:text-amber-300;
   }
 

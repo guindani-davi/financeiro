@@ -10,7 +10,7 @@ export enum BudgetSource {
   LINE = 'line',
   /** O ajuste só deste mês. */
   OVERRIDE = 'override',
-  /** Soma das mesadas (UC-36; chega no PR 5). */
+  /** Soma das mesadas (UC-36). */
   ALLOWANCES = 'allowances',
   /** Sem orçamento. */
   NONE = 'none',

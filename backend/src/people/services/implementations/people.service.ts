@@ -58,15 +58,9 @@ export class PeopleService extends IPeopleService {
     return person;
   }
 
-  /** O documento é guardado só com dígitos: CPF (11) ou CNPJ (14). */
   private toData(body: CreatePersonBody): PersonData {
-    const document = body.document?.replace(/\D/g, '') || null;
-    if (document !== null && document.length !== 11 && document.length !== 14) {
-      throw new ValidationFailedException(['document: informe um CPF (11 dígitos) ou CNPJ (14)']);
-    }
     return {
       name: body.name.trim(),
-      document,
       pixKey: body.pixKey?.trim() || null,
       notes: body.notes?.trim() || null,
     };

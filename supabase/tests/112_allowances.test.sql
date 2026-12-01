@@ -20,7 +20,7 @@ begin
     jsonb_build_object(
       'id', p_id, 'account_id', '019a0000-0000-7000-8000-000000112d01', 'transaction_date', '2030-03-10',
       'reference_month', '2030-03-01', 'amount_cents', -p_total, 'type', 'expense',
-      'original_description', 'Teste', 'description', 'Teste',
+      'description', 'Teste',
       'created_at', now(), 'created_by', '019a0000-0000-7000-8000-000000112a01',
       'updated_at', now(), 'updated_by', '019a0000-0000-7000-8000-000000112a01'),
     (select jsonb_agg(jsonb_build_object(

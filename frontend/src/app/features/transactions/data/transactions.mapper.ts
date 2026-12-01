@@ -21,7 +21,6 @@ export const TransactionsMapper = {
       json.referenceMonth,
       json.amountCents,
       json.description,
-      json.originalDescription,
       json.transferId,
       json.items.map(
         (item) =>

@@ -3,7 +3,6 @@ import type { AuditStamp } from '../../common/models/audit-stamp.js';
 
 export interface PersonData {
   readonly name: string;
-  readonly document: string | null;
   readonly pixKey: string | null;
   readonly notes: string | null;
 }

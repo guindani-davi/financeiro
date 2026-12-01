@@ -9,12 +9,11 @@ interface Draft {
   /** `null` = pessoa nova. */
   readonly id: string | null;
   readonly name: string;
-  readonly document: string;
   readonly pixKey: string;
   readonly notes: string;
 }
 
-const EMPTY: Draft = { id: null, name: '', document: '', pixKey: '', notes: '' };
+const EMPTY: Draft = { id: null, name: '', pixKey: '', notes: '' };
 
 /** Configurações › Pessoas (UC-40): com quem o casal divide gastos. */
 @Component({
@@ -46,7 +45,6 @@ export class PeopleSettings implements OnInit {
     this.draft.set({
       id: person.id,
       name: person.name,
-      document: person.document ?? '',
       pixKey: person.pixKey ?? '',
       notes: person.notes ?? '',
     });
@@ -66,7 +64,6 @@ export class PeopleSettings implements OnInit {
     }
     const body = {
       name: draft.name.trim(),
-      document: draft.document.trim() || null,
       pixKey: draft.pixKey.trim() || null,
       notes: draft.notes.trim() || null,
     };
@@ -86,7 +83,6 @@ export class PeopleSettings implements OnInit {
       await firstValueFrom(
         this.api.update(person.id, {
           name: person.name,
-          document: person.document,
           pixKey: person.pixKey,
           notes: person.notes,
           archived,

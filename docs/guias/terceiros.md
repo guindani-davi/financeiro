@@ -4,7 +4,7 @@ Para gastos divididos com outras pessoas (pai, mãe, amigos). Tudo aqui é do ca
 
 ## Pessoas
 
-Em **Configurações › Pessoas**: nome e, se quiser, CPF ou CNPJ, chave Pix e uma observação. São só para consulta. **Arquivar** tira a pessoa dos formulários; o histórico continua.
+Em **Configurações › Pessoas**: nome e, se quiser, chave Pix e uma observação. São só para consulta. **Arquivar** tira a pessoa dos formulários; o histórico continua.
 
 ## Dividir um gasto
 
@@ -31,11 +31,11 @@ Um reembolso é uma **entrada** que devolve dinheiro: o Pix do pai, o estorno da
 - **Lançar à mão**: em Novo lançamento, tipo **Reembolso** (sem itens).
 - **Distribuir** (botão *Distribuir o reembolso* no lançamento): o valor vai para
   - **partes de uma pessoa** em aberto: escolha a pessoa e vincule parte a parte ou **Quitar das mais antigas**;
-  - **itens de uma compra** (estorno sem pessoa): a tela lista as **compras candidatas** (até 90 dias antes, mesma conta e mesmo valor primeiro); abate a despesa **no mês da compra**, até a parte do casal no item;
+  - **itens de uma compra** (estorno sem pessoa): a tela lista as **compras candidatas** (de qualquer conta, até 90 dias antes; mesma conta e mesmo valor primeiro); abate a despesa **no mês da compra**, até a parte do casal no item;
   - o **excedente**: **crédito da pessoa** (abate os próximos valores dela) ou **receita** (Outras receitas › Outros, ou outra subcategoria de receita), no mês do reembolso.
 - Um reembolso cobre várias partes, e uma parte pode receber vários reembolsos parciais. A soma nunca passa do reembolso, e uma parte nunca recebe mais que o esperado.
 
-Não há sugestões automáticas: o vínculo é sempre escolhido na tela (as sugestões pelo CPF do Pix saíram na virada para o manual, em 2026-11-30).
+Não há sugestões automáticas: o vínculo é sempre escolhido na tela (as sugestões automáticas saíram na virada para o manual, em 2026-11-30).
 
 ### Editar depois
 

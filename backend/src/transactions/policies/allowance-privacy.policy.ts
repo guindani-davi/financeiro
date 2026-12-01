@@ -83,7 +83,6 @@ export class AllowancePrivacyPolicy {
       transaction.referenceMonth,
       Math.sign(transaction.amountCents) * visibleTotal,
       transaction.description,
-      transaction.originalDescription,
       transaction.transferId,
       visibleItems,
       transaction.updatedAt,

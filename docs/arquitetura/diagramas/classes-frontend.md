@@ -1,6 +1,6 @@
 # Diagramas de classes — front-end
 
-> Rascunho · 2026-11-16 · Convenções em [03-frontend.md](../03-frontend.md).
+> Vigente · 2026-11-16 · atualizado em 2026-12-01 · Convenções em [03-frontend.md](../03-frontend.md).
 > Mesma notação do [back-end](classes-backend.md): `<<abstract>>` = contrato (token de DI) · `*` = abstrato · `<|--` = herança · `..>` = dependência.
 
 ## 1. Padrão de uma feature
@@ -160,18 +160,12 @@ classDiagram
     AuthFacade ..> IAuthApi
     AuthFacade ..> SessionStore
 
-    class ToastService {
-        +success(message) void
-        +error(message) void
-    }
-
     AuthHttpApi ..> ApiClient
     TokenRefresher ..> IAuthApi
     TokenRefresher ..> SessionStore
     authInterceptor ..> SessionStore : lê o token
     authInterceptor ..> TokenRefresher : no 401
     errorInterceptor ..> ApiError : cria
-    errorInterceptor ..> ToastService
     authGuard ..> SessionStore
 ```
 

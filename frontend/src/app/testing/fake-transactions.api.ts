@@ -36,7 +36,6 @@ export const ME = new SafeUser('user-me', 'Davi', 'davi@example.com');
 export const FATHER: Person = {
   id: 'person-father',
   name: 'Pai',
-  document: null,
   pixKey: null,
   notes: null,
   archived: false,
@@ -123,8 +122,7 @@ export function sampleTransaction(
     '2026-11-20',
     '2026-11-01',
     amountCents,
-    `BANCO ${id}`,
-    `BANCO ${id}`,
+    `Lançamento ${id}`,
     null,
     [],
     `v-${id}`,
@@ -293,7 +291,6 @@ export class FakeTransactionsApi extends ITransactionsApi {
       body.transactionDate,
       body.referenceMonth,
       sign * body.amountCents,
-      body.description,
       body.description,
       null,
       body.items.map(

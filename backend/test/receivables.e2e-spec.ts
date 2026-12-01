@@ -104,7 +104,6 @@ describe('A receber e baixas (e2e)', () => {
     father = (
       await as('post', '/people').send({
         name: `Pai ${suffix}`,
-        document: null,
         pixKey: null,
         notes: null,
       })

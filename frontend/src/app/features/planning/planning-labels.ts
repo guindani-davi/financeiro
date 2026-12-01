@@ -24,7 +24,7 @@ export const OCCURRENCE_STATUS_LABELS: Record<OccurrenceDisplayStatus, string> =
 /** Classe do selo de cada status. */
 export const OCCURRENCE_STATUS_BADGES: Record<OccurrenceDisplayStatus, string> = {
   [OccurrenceDisplayStatus.EXPECTED]: 'badge-muted',
-  [OccurrenceDisplayStatus.OVERDUE]: 'badge-review',
+  [OccurrenceDisplayStatus.OVERDUE]: 'badge-warning',
   [OccurrenceDisplayStatus.SETTLED]: 'badge-muted',
   [OccurrenceDisplayStatus.SKIPPED]: 'badge-muted',
 };

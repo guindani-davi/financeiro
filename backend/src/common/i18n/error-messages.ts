@@ -58,7 +58,7 @@ export const ERROR_MESSAGES: Readonly<Record<DomainExceptionCode, MessageBuilder
   [DomainExceptionCode.ATTACHMENT_TOO_LARGE]: () =>
     'O arquivo passa de 4 MB. Reduza a foto ou envie um PDF menor.',
   [DomainExceptionCode.SUGGESTION_NOT_AVAILABLE]: () =>
-    'Esta sugestão não está mais disponível: algum dos lançamentos mudou. Recarregue a lista.',
+    'Esta sugestão não está mais disponível: o lançamento ou a conta da casa mudou. Recarregue a lista.',
   [DomainExceptionCode.COMMITMENT_SUBCATEGORY_INVALID]: () =>
     'O compromisso é do casal: escolha uma subcategoria do mesmo tipo (despesa ou receita) e que não seja privada.',
   [DomainExceptionCode.OCCURRENCE_TRANSACTION_INVALID]: () =>

@@ -71,7 +71,7 @@
               <span>
                 {{ bill.name }} · {{ dayMonth(bill.dueDate) }}
                 @if (bill.isOverdue) {
-                  <span class="badge-review">atrasada</span>
+                  <span class="badge-warning">atrasada</span>
                 }
               </span>
               <span class="tabular-nums">

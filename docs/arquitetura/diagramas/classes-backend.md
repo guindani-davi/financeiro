@@ -1,6 +1,6 @@
 # Diagramas de classes — back-end
 
-> Rascunho · 2026-11-16 · Convenções em [02-backend.md](../02-backend.md).
+> Vigente · 2026-11-16 · atualizado em 2026-12-01 · Convenções em [02-backend.md](../02-backend.md).
 > Notação: `<<abstract>>` = contrato (token de DI) · `*` após o método = abstrato · `<|--` = herança · `..>` = dependência · `-->` = associação.
 
 ## 1. Padrão de um módulo de domínio

@@ -117,7 +117,6 @@ export class InvestmentMapper {
       transaction_date: data.movementDate,
       reference_month: `${data.movementDate.slice(0, 7)}-01`,
       description: data.transfer.description,
-      original_description: data.transfer.description,
       ...stamp,
     };
     return {

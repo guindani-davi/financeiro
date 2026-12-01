@@ -6,8 +6,6 @@ export const PERSON_PIX_KEY_MAX_LENGTH = 100;
 export interface Person {
   id: string;
   name: string;
-  /** CPF ou CNPJ, só dígitos; serve às sugestões de reembolso. */
-  document: string | null;
   pixKey: string | null;
   notes: string | null;
   archived: boolean;

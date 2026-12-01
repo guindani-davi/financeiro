@@ -28,7 +28,7 @@ function randomTestIp(): string {
 /** Primeiro dia do mês `delta` meses a partir do atual, no fuso do servidor. */
 const monthStart = monthStartFromToday;
 
-describe('Investimentos manuais (e2e)', () => {
+describe('Investimentos (e2e)', () => {
   let app: NestExpressApplication;
   const suffix = randomUUID().slice(0, 8);
   let token: string;

@@ -80,7 +80,6 @@ export class PeopleRepository extends IPeopleRepository {
   private toColumns(data: PersonData) {
     return {
       name: data.name,
-      document: data.document,
       pix_key: data.pixKey,
       notes: data.notes,
     };
@@ -90,7 +89,6 @@ export class PeopleRepository extends IPeopleRepository {
     return {
       id: row.id,
       name: row.name,
-      document: row.document,
       pixKey: row.pix_key,
       notes: row.notes,
       archived: row.archived_at !== null,

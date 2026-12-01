@@ -16,10 +16,10 @@ values
    now(), '019a0000-0000-7000-8000-000000123a01', now(), '019a0000-0000-7000-8000-000000123a01');
 
 insert into public.transactions
-  (id, account_id, transaction_date, reference_month, amount_cents, type, original_description,
+  (id, account_id, transaction_date, reference_month, amount_cents, type,
    description, created_at, created_by, updated_at, updated_by)
 values ('019a0000-0000-7000-8000-000000123e01', '019a0000-0000-7000-8000-000000123c01',
-        '2035-01-05', '2035-01-01', -1000, 'expense', 'x', 'Antes',
+        '2035-01-05', '2035-01-01', -1000, 'expense', 'Antes',
         now(), '019a0000-0000-7000-8000-000000123a01', now(), '019a0000-0000-7000-8000-000000123a01');
 insert into public.transaction_items
   (id, transaction_id, subcategory_id, amount_cents, created_at, created_by, updated_at, updated_by)

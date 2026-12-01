@@ -7,8 +7,7 @@
 </div>
 <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
   Com quem vocês dividem gastos (pai, mãe, amigos). No lançamento, “Dividir com pessoas” separa a
-  parte de cada uma; só a parte do casal conta no orçamento e no painel. O CPF ajuda a reconhecer o
-  Pix de volta.
+  parte de cada uma; só a parte do casal conta no orçamento e no painel.
 </p>
 
 @if (error(); as message) {
@@ -25,17 +24,6 @@
         maxlength="80"
         [value]="edit.name"
         (input)="change({ name: $any($event.target).value })"
-      />
-    </label>
-    <label class="block">
-      <span class="field-label">CPF ou CNPJ (opcional)</span>
-      <input
-        class="field-input"
-        type="text"
-        inputmode="numeric"
-        maxlength="20"
-        [value]="edit.document"
-        (input)="change({ document: $any($event.target).value })"
       />
     </label>
     <label class="block">
@@ -70,9 +58,6 @@
     <li class="card flex flex-wrap items-center justify-between gap-2 p-3">
       <span>
         <span class="font-medium">{{ person.name }}</span>
-        @if (person.document) {
-          <span class="text-sm text-slate-500"> · documento {{ person.document }}</span>
-        }
       </span>
       <span class="flex gap-2">
         <button class="btn-ghost" type="button" [disabled]="busy()" (click)="edit(person)">

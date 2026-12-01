@@ -15,7 +15,7 @@ sequenceDiagram
     participant TH as ITokenHasher
     participant R as IAuthRepository
     participant E as IEmailService
-    participant RS as Provedor de e-mail (Mailgun)
+    participant RS as Provedor de e-mail (Resend)
 
     U->>W: informa o e-mail
     W->>C: POST /password-reset/start { email }

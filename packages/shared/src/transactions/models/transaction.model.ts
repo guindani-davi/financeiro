@@ -45,7 +45,6 @@ export class Transaction {
     /** Com sinal: positivo entra na conta, negativo sai. */
     public readonly amountCents: number,
     public readonly description: string,
-    public readonly originalDescription: string,
     /** Liga as duas pontas de uma transferência. */
     public readonly transferId: string | null,
     public readonly items: readonly TransactionItem[],

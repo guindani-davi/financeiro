@@ -31,7 +31,7 @@ interface CategoryJson {
   subcategories: { id: string; name: string }[];
 }
 
-describe('Cartões manuais (e2e)', () => {
+describe('Cartões (e2e)', () => {
   let app: NestExpressApplication;
   const suffix = randomUUID().slice(0, 8);
   let token: string;

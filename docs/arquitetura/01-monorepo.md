@@ -1,6 +1,6 @@
 # 01 — Monorepo
 
-> Rascunho · 2026-11-16
+> Vigente · 2026-11-16 · atualizado em 2026-12-01
 
 ## 1. Estrutura
 
@@ -27,7 +27,11 @@ financeiro/
 ├─ supabase/
 │  ├─ config.toml
 │  ├─ migrations/               # schema versionado
+│  ├─ tests/                    # testes pgTAP
 │  └─ seed.sql
+├─ scripts/
+│  ├─ backup/                   # backup e restauração (dump do Storage, manifesto, cifra age)
+│  └─ generate-db-types.mjs     # usado pelo `db:types`
 ├─ docs/
 ├─ .github/workflows/
 ├─ .husky/
@@ -184,7 +188,7 @@ Um **único projeto Vercel** (`financeiro`, plano Hobby) com dois **Services**, 
 
 | Onde | O quê |
 |---|---|
-| Vercel (projeto `financeiro`, ambiente Production) | `NODE_ENV`, `SUPABASE_URL`, `APP_URL`, `EMAIL_PROVIDER`, `EMAIL_FROM`, `BCRYPT_COST` e os segredos `SUPABASE_SECRET_KEY`, `PASSWORD_PEPPER`, `JWT_SECRET`, `RESEND_API_KEY`, `CRON_SECRET` (a `ENCRYPTION_KEY` da fase 2 sai depois do deploy da remoção da integração) |
+| Vercel (projeto `financeiro`, ambiente Production) | `NODE_ENV`, `SUPABASE_URL`, `APP_URL`, `EMAIL_PROVIDER`, `EMAIL_FROM`, `BCRYPT_COST` e os segredos `SUPABASE_SECRET_KEY`, `PASSWORD_PEPPER`, `JWT_SECRET`, `RESEND_API_KEY`, `CRON_SECRET` |
 | GitHub (variáveis do repositório) | `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`, `SUPABASE_PROJECT_REF`, `APP_URL` |
 | GitHub (variáveis do repositório, backup) | `BACKUP_REPO`, `BACKUP_AGE_RECIPIENT` (chave pública) |
 | GitHub (segredos do ambiente `production`) | `VERCEL_TOKEN`, `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `SUPABASE_SECRET_KEY` (backup do Storage), `BACKUP_REPO_TOKEN`, `BACKUP_AGE_IDENTITY` (chave privada, só no teste de restauração) |

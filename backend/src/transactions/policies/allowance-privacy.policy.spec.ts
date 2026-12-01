@@ -21,7 +21,6 @@ function record(
       '2026-11-01',
       amountCents,
       'Mercado',
-      'Mercado',
       null,
       items.map(
         ([amount, isPrivate], index) =>

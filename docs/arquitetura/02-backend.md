@@ -1,6 +1,6 @@
 # 02 — Back-end (NestJS 12)
 
-> Rascunho · 2026-11-16 · Baseado no padrão do [`base-saas`](../referencia-base-saas.md), com as correções e ajustes decididos.
+> Vigente · 2026-11-16 · atualizado em 2026-12-01 · Baseado no padrão do [`base-saas`](../referencia-base-saas.md), com as correções e ajustes decididos.
 > Diagramas: [classes](diagramas/classes-backend.md) · [sequência](diagramas/sequencia/README.md)
 
 ## 0. Versão
@@ -48,7 +48,7 @@ backend/src/
 ├─ email/                       # Mailgun / Resend
 ├─ clock/                       # IClock: data/hora atual (testável)
 ├─ ids/                         # IIdGenerator: UUID v7 (testável)
-├─ crypto/                      # hash de senha/token, criptografia simétrica
+├─ crypto/                      # hash de senha e de token
 ├─ auth/
 ├─ users/
 ├─ institutions/                # fase 1: um módulo por domínio da especificação
