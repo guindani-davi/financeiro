@@ -3,20 +3,24 @@
   routerLink="/transactions"
   ><svg lucideChevronLeft class="-ml-1"></svg>Lançamentos</a
 >
-<h1 class="mt-2 text-xl font-semibold">{{ isEdit() ? 'Lançamento' : 'Novo lançamento' }}</h1>
+<h1 class="mt-2 text-2xl font-medium">{{ isEdit() ? 'Lançamento' : 'Novo lançamento' }}</h1>
 
 @if (loadError(); as message) {
   <p class="alert alert-error alert-soft mt-6" role="alert">{{ message }}</p>
 } @else if (isEdit() && !original()) {
-  <p class="mt-6 text-sm text-muted">Carregando…</p>
+  <div
+    class="mt-6 text-sm text-muted skeleton h-32 w-full"
+    aria-busy="true"
+    aria-label="Carregando"
+  ></div>
 } @else if (paysBills().length > 0) {
   <section
-    class="card bg-base-100 border border-base-300 mt-4 space-y-3 p-4"
+    class="card mt-6 max-w-3xl space-y-4 border border-base-300 bg-base-100 p-5 sm:p-6"
     aria-labelledby="pays-title"
   >
     <h2 id="pays-title" class="font-medium">Lançamento salvo. Ele paga uma conta da casa?</h2>
     @for (suggestion of paysBills(); track suggestion.occurrence.id) {
-      <div class="rounded-lg border border-base-300 p-3">
+      <div class="rounded-field border border-base-300 p-3">
         <p class="text-sm">
           <span class="font-medium">{{ suggestion.occurrence.name }}</span>
           · vence {{ dueLabel(suggestion.occurrence.dueDate) }}
@@ -48,25 +52,22 @@
   </section>
 } @else {
   @if (readOnlyReason(); as reason) {
-    <p class="mt-4 rounded-lg bg-warning/10 px-3 py-2 text-sm text-warning">
-      {{ reason }}
-    </p>
+    <p class="alert alert-warning alert-soft mt-6" role="status">{{ reason }}</p>
   }
 
   <form
     [formRoot]="transactionForm"
-    class="card bg-base-100 border border-base-300 mt-4 space-y-4 p-4 sm:p-6"
+    class="card mt-6 max-w-3xl space-y-5 border border-base-300 bg-base-100 p-5 sm:p-6"
     novalidate
   >
     <fieldset [disabled]="readOnlyReason() !== null" class="space-y-4">
-      <div class="inline-flex rounded-lg border border-base-300 p-1">
+      <div class="join" role="group" aria-label="Tipo">
         @for (option of types; track option.value) {
           <button
-            class="rounded-md px-4 py-1.5 text-sm font-medium"
+            class="btn btn-sm join-item"
             type="button"
             [attr.aria-pressed]="model().type === option.value"
-            [class.bg-primary]="model().type === option.value"
-            [class.text-primary-content]="model().type === option.value"
+            [class.btn-active]="model().type === option.value"
             (click)="setType(option.value)"
           >
             {{ option.label }}
@@ -101,7 +102,7 @@
                 <input
                   type="radio"
                   name="direction"
-                  class="accent-primary"
+                  class="radio radio-sm"
                   [checked]="model().adjustmentDirection === directions.INCREASE"
                   (change)="
                     model.update((m) => ({ ...m, adjustmentDirection: directions.INCREASE }))
@@ -113,7 +114,7 @@
                 <input
                   type="radio"
                   name="direction"
-                  class="accent-primary"
+                  class="radio radio-sm"
                   [checked]="model().adjustmentDirection === directions.DECREASE"
                   (change)="
                     model.update((m) => ({ ...m, adjustmentDirection: directions.DECREASE }))
@@ -137,7 +138,7 @@
               (input)="installments.set(+$any($event.target).value || 1)"
             />
             <p class="mt-1 text-xs text-muted">
-              {{ installmentLabel() ?? 'À vista. Com mais parcelas, cada uma cai numa fatura.' }}
+              {{ installmentLabel() ?? 'À vista; com mais parcelas, cada uma cai numa fatura' }}
             </p>
           </div>
         }
@@ -183,7 +184,7 @@
           <div class="flex items-baseline justify-between">
             <h2 id="items-title" class="field-label mb-0">Itens</h2>
             @if (remainder() !== 0 && model().amountCents) {
-              <span class="text-xs text-warning">
+              <span class="badge badge-warning badge-sm">
                 {{ remainder() > 0 ? 'Faltam' : 'Sobram' }} {{ remainderLabel() }}
               </span>
             }
@@ -191,7 +192,7 @@
           <ul class="mt-2 space-y-3">
             @for (item of items(); track item.key; let index = $index) {
               <li
-                class="grid gap-2 rounded-lg border border-base-300 p-3 sm:grid-cols-[1fr_10rem_auto]"
+                class="grid gap-2 rounded-field border border-base-300 p-3 sm:grid-cols-[1fr_10rem_auto]"
               >
                 <select
                   class="select w-full"
@@ -247,12 +248,9 @@
               </li>
             }
           </ul>
-          <button
-            class="link link-hover link-primary mt-2 text-sm"
-            type="button"
-            (click)="addItem()"
-          >
-            + Dividir em mais um item
+          <button class="btn btn-ghost btn-sm mt-2" type="button" (click)="addItem()">
+            <svg lucidePlus></svg>
+            Dividir em mais um item
           </button>
           @if (showItemsProblem() && itemsMessage(); as message) {
             <p class="mt-1 text-sm text-error" role="alert">{{ message }}</p>
@@ -277,7 +275,7 @@
         <a class="btn" routerLink="/transactions">Cancelar</a>
         @if (original()) {
           <button
-            class="btn btn-ghost btn-sm sm:mr-auto"
+            class="btn btn-ghost text-error sm:mr-auto"
             type="button"
             [disabled]="busy()"
             (click)="archive()"
@@ -290,7 +288,7 @@
   </form>
 
   @if (isSavedRefund() && original(); as transaction) {
-    <a class="btn mt-4 sm:w-auto" [routerLink]="['/transactions', transaction.id, 'refund']">
+    <a class="btn mt-6 sm:w-auto" [routerLink]="['/transactions', transaction.id, 'refund']">
       Distribuir o reembolso
     </a>
   }

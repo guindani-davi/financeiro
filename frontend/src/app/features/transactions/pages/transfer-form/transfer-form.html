@@ -3,21 +3,25 @@
   routerLink="/transactions"
   ><svg lucideChevronLeft class="-ml-1"></svg>Lançamentos</a
 >
-<h1 class="mt-2 text-xl font-semibold">
+<h1 class="mt-2 text-2xl font-medium">
   {{ isEdit() ? 'Transferência' : 'Nova transferência' }}
 </h1>
-<p class="mt-1 text-sm text-muted">
+<p class="text-secondary-ink mt-2 max-w-prose text-sm">
   O dinheiro sai de uma conta e entra na outra. Não conta como receita nem despesa.
 </p>
 
 @if (loadError(); as message) {
   <p class="alert alert-error alert-soft mt-6" role="alert">{{ message }}</p>
 } @else if (isEdit() && !original()) {
-  <p class="mt-6 text-sm text-muted">Carregando…</p>
+  <div
+    class="mt-6 text-sm text-muted skeleton h-32 w-full"
+    aria-busy="true"
+    aria-label="Carregando"
+  ></div>
 } @else {
   <form
     [formRoot]="transferForm"
-    class="card bg-base-100 border border-base-300 mt-4 space-y-4 p-4 sm:p-6"
+    class="card bg-base-100 border border-base-300 mt-6 space-y-4 p-5 sm:p-6 max-w-3xl"
     novalidate
   >
     <div class="grid items-end gap-2 sm:grid-cols-[1fr_auto_1fr]">

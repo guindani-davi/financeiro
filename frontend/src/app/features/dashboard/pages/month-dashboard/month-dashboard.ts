@@ -1,22 +1,21 @@
 import { Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { AccountBalance } from '@financeiro/shared';
-import { LucideChevronLeft, LucideChevronRight } from '@lucide/angular';
+import { LucideChevronLeft, LucideChevronRight, LucidePlus } from '@lucide/angular';
 import { MoneyPipe } from '../../../../core/formatting/money.pipe';
 import { errorMessageOf } from '../../../../core/http/api-error';
-import { SessionStore } from '../../../../core/session/session.store';
+import { MoneyValue } from '../../../../ui/money/money';
 import { dayMonth } from '../../../planning/planning-labels';
 import { DashboardStore } from '../../state/dashboard.store';
 
 /** Início: painel do mês por competência (UC-60, versão simples). */
 @Component({
   selector: 'app-month-dashboard',
-  imports: [LucideChevronLeft, LucideChevronRight, RouterLink, MoneyPipe],
+  imports: [LucideChevronLeft, LucideChevronRight, LucidePlus, RouterLink, MoneyPipe, MoneyValue],
   templateUrl: './month-dashboard.html',
 })
 export class MonthDashboardPage {
   protected readonly store = inject(DashboardStore);
-  protected readonly user = inject(SessionStore).currentUser;
   protected readonly errorMessageOf = errorMessageOf;
   protected readonly dayMonth = dayMonth;
 

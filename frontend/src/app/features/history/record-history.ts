@@ -37,7 +37,7 @@ const WHEN = new Intl.DateTimeFormat('pt-BR', {
 @Component({
   selector: 'app-record-history',
   template: `
-    <section class="mt-6" aria-label="Histórico">
+    <section class="mt-6 max-w-3xl" aria-label="Histórico">
       <button
         class="btn btn-ghost btn-sm"
         type="button"
@@ -52,7 +52,7 @@ const WHEN = new Intl.DateTimeFormat('pt-BR', {
         } @else if (events(); as list) {
           <ol class="card bg-base-100 border border-base-300 mt-2 divide-y divide-base-300 text-sm">
             @for (event of list; track $index) {
-              <li class="px-4 py-3">
+              <li class="px-5 py-3">
                 <p>
                   <span class="text-muted">{{ when(event.occurredAt) }}</span> ·
                   <strong>{{ event.userName ?? 'Sistema' }}</strong>
@@ -76,11 +76,11 @@ const WHEN = new Intl.DateTimeFormat('pt-BR', {
                 }
               </li>
             } @empty {
-              <li class="px-4 py-3 text-muted">Nada registrado ainda.</li>
+              <li class="px-5 py-3 text-muted">Nada registrado ainda</li>
             }
           </ol>
         } @else {
-          <p class="mt-2 text-sm text-muted">Carregando…</p>
+          <div class="skeleton mt-2 h-24 w-full" aria-busy="true" aria-label="Carregando"></div>
         }
       }
     </section>

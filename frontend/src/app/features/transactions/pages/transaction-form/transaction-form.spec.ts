@@ -93,7 +93,7 @@ describe('TransactionForm', () => {
 
     setValue(fixture, '[aria-label="Subcategoria do item 1"]', 'sub-market');
     setValue(fixture, '#item-amount-0', '100,00');
-    clickButton(fixture, '+ Dividir em mais um item');
+    clickButton(fixture, 'Dividir em mais um item');
     await fixture.whenStable();
 
     expect(options(fixture, '[aria-label="Subcategoria do item 2"]')).toContain('sub-allowance');
@@ -130,7 +130,7 @@ describe('TransactionForm', () => {
     setValue(fixture, '#description', 'Compras');
     await fixture.whenStable();
     setValue(fixture, '[aria-label="Subcategoria do item 1"]', 'sub-market');
-    clickButton(fixture, '+ Dividir em mais um item');
+    clickButton(fixture, 'Dividir em mais um item');
     await fixture.whenStable();
     setValue(fixture, '[aria-label="Subcategoria do item 2"]', 'sub-delivery');
     setValue(fixture, '#item-amount-1', '10,00');

@@ -3,35 +3,39 @@
   routerLink="/transactions"
   ><svg lucideChevronLeft class="-ml-1"></svg>Lançamentos</a
 >
-<h1 class="mt-2 text-xl font-semibold">Distribuir reembolso</h1>
+<h1 class="mt-2 text-2xl font-medium">Distribuir reembolso</h1>
 
 @if (loadError(); as message) {
   <p class="alert alert-error alert-soft mt-6" role="alert">{{ message }}</p>
 } @else if (!transaction()) {
-  <p class="mt-6 text-sm text-muted">Carregando…</p>
+  <div
+    class="mt-6 text-sm text-muted skeleton h-32 w-full"
+    aria-busy="true"
+    aria-label="Carregando"
+  ></div>
 } @else if (transaction(); as refund) {
-  <section class="card bg-base-100 border border-base-300 mt-4 p-4">
+  <section class="card bg-base-100 border border-base-300 mt-6 p-5">
     <div class="flex flex-wrap items-baseline justify-between gap-2">
       <span class="font-medium">{{ refund.description }}</span>
-      <span class="tabular-nums font-semibold">{{ refund.amountCents | money }}</span>
+      <span class="money font-medium">{{ refund.amountCents | money }}</span>
     </div>
-    <p class="mt-1 text-sm text-muted">
+    <p class="text-secondary-ink mt-2 max-w-prose text-sm">
       {{ typeLabels[refund.type] }} · {{ formatDay(refund.transactionDate) }} ·
       {{ store.accountLabel(refund.accountId) }}
     </p>
   </section>
 
   @if (!isRefund()) {
-    <section class="card bg-base-100 border border-base-300 mt-4 space-y-3 p-4">
+    <section class="card bg-base-100 border border-base-300 mt-6 space-y-3 p-5">
       <p class="text-sm">
         Só um reembolso tem vínculos. Este lançamento é
         {{ typeLabels[refund.type].toLowerCase() }}.
       </p>
     </section>
   } @else {
-    <section class="card bg-base-100 border border-base-300 mt-4 p-4" aria-labelledby="links-title">
+    <section class="card bg-base-100 border border-base-300 mt-6 p-5" aria-labelledby="links-title">
       <div class="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="links-title" class="text-sm font-semibold">Para onde vai o valor</h2>
+        <h2 id="links-title" class="text-base font-medium">Para onde vai o valor</h2>
         <span class="text-sm text-muted">
           Distribuído {{ distributed() | money }} ·
           <span [class.text-error]="remaining() < 0">falta {{ remaining() | money }}</span>
@@ -72,10 +76,10 @@
 
     @if (canEdit()) {
       <section
-        class="card bg-base-100 border border-base-300 mt-4 space-y-3 p-4"
+        class="card bg-base-100 border border-base-300 mt-6 space-y-3 p-5"
         aria-labelledby="people-title"
       >
-        <h2 id="people-title" class="text-sm font-semibold">Partes de uma pessoa</h2>
+        <h2 id="people-title" class="text-base font-medium">Partes de uma pessoa</h2>
         <select
           class="select w-full"
           aria-label="Pessoa"
@@ -126,16 +130,16 @@
       </section>
 
       <section
-        class="card bg-base-100 border border-base-300 mt-4 space-y-3 p-4"
+        class="card bg-base-100 border border-base-300 mt-6 space-y-3 p-5"
         aria-labelledby="purchase-title"
       >
-        <h2 id="purchase-title" class="text-sm font-semibold">Estorno de uma compra</h2>
+        <h2 id="purchase-title" class="text-base font-medium">Estorno de uma compra</h2>
         <p class="text-xs text-muted">
           Sem pessoa: abate a despesa no mês da compra. Compras dos últimos 90 dias.
         </p>
         @if (purchaseItems(); as items) {
           @if (items.length === 0) {
-            <p class="text-sm text-muted">Nenhuma compra para abater.</p>
+            <p class="text-sm text-muted">Nenhuma compra para abater</p>
           } @else {
             <ul class="max-h-80 divide-y divide-base-300 overflow-y-auto">
               @for (item of items; track item.transactionItemId) {
@@ -168,12 +172,12 @@
       </section>
 
       <section
-        class="card bg-base-100 border border-base-300 mt-4 space-y-3 p-4"
+        class="card bg-base-100 border border-base-300 mt-6 space-y-3 p-5"
         aria-labelledby="excess-title"
       >
-        <h2 id="excess-title" class="text-sm font-semibold">Excedente</h2>
+        <h2 id="excess-title" class="text-base font-medium">Excedente</h2>
         <p class="text-xs text-muted">
-          O que sobrar vira crédito da pessoa (abate os próximos valores dela) ou receita.
+          O que sobrar vira crédito da pessoa (abate os próximos valores dela) ou receita
         </p>
         <div class="flex flex-wrap items-center gap-2">
           <button
@@ -218,7 +222,7 @@
     <p class="alert alert-error alert-soft mt-4" role="alert">{{ message }}</p>
   }
   @if (notice(); as message) {
-    <p class="mt-4 text-sm text-success" role="status">{{ message }}</p>
+    <p class="mt-4 alert alert-success alert-soft" role="status">{{ message }}</p>
   }
 
   @if (isRefund() && canEdit()) {

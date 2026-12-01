@@ -28,7 +28,7 @@ describe('TransactionAttachments', () => {
 
   it('envia o arquivo escolhido e mostra na lista', async () => {
     const element = await render(true);
-    expect(element.textContent).toContain('Nenhum comprovante.');
+    expect(element.textContent).toContain('Nenhum comprovante');
 
     const input = element.querySelector<HTMLInputElement>('input[type="file"]')!;
     const file = new File(['%PDF-1.4'], 'nota.pdf', { type: 'application/pdf' });

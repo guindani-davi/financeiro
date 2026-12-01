@@ -12,11 +12,11 @@ const SIZE_FORMATTER = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1
   selector: 'app-transaction-attachments',
   template: `
     <section
-      class="card bg-base-100 border border-base-300 mt-4 p-4 sm:p-6"
+      class="card mt-6 max-w-3xl border border-base-300 bg-base-100 p-5 sm:p-6"
       aria-labelledby="attachments-title"
     >
       <div class="flex items-center justify-between gap-2">
-        <h2 id="attachments-title" class="font-semibold">Comprovantes</h2>
+        <h2 id="attachments-title" class="text-base font-medium">Comprovantes</h2>
         @if (canWrite()) {
           <label class="btn cursor-pointer" [class.opacity-60]="busy()">
             {{ busy() ? 'Enviando…' : 'Anexar' }}
@@ -58,7 +58,7 @@ const SIZE_FORMATTER = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1
             }
           </li>
         } @empty {
-          <li class="py-2 text-sm text-muted">Nenhum comprovante.</li>
+          <li class="py-2 text-sm text-muted">Nenhum comprovante</li>
         }
       </ul>
       @if (canWrite()) {

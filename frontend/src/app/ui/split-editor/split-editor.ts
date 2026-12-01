@@ -46,10 +46,10 @@ export function sharesProblem(
         Dividir com pessoas
       </button>
       @if (people().length === 0) {
-        <span class="ml-2 text-xs text-muted">Cadastre pessoas em Configurações › Pessoas.</span>
+        <span class="ml-2 text-xs text-muted">Cadastre pessoas em Configurações › Pessoas</span>
       }
     } @else {
-      <div class="grid gap-2 rounded-lg bg-base-200 p-2">
+      <div class="grid gap-2 rounded-field bg-base-200 p-2">
         @for (share of shares(); track $index; let index = $index) {
           <div class="grid grid-cols-[1fr_9rem_auto] items-center gap-2">
             <select
@@ -96,7 +96,7 @@ export function sharesProblem(
             Tudo para a pessoa
           </button>
           <span class="ml-auto text-secondary-ink">
-            Casal: <span class="tabular-nums">{{ coupleCents() | money }}</span>
+            Casal: <span class="money">{{ coupleCents() | money }}</span>
           </span>
         </div>
         @if (problem(); as message) {

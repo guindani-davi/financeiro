@@ -1,7 +1,14 @@
 import { Component, inject, type OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { type Transaction, TransactionType } from '@financeiro/shared';
-import { LucideChevronLeft, LucideChevronRight } from '@lucide/angular';
+import {
+  LucideArrowLeftRight,
+  LucideChevronLeft,
+  LucideChevronRight,
+  LucideDownload,
+  LucidePlus,
+  LucideZap,
+} from '@lucide/angular';
 import { MoneyPipe } from '../../../../core/formatting/money.pipe';
 import { errorMessageOf } from '../../../../core/http/api-error';
 import { formatDay, TRANSACTION_TYPE_LABELS } from '../../transaction-labels';
@@ -9,7 +16,16 @@ import { TransactionsStore } from '../../state/transactions.store';
 
 @Component({
   selector: 'app-transaction-list',
-  imports: [LucideChevronLeft, LucideChevronRight, RouterLink, MoneyPipe],
+  imports: [
+    LucideArrowLeftRight,
+    LucideChevronLeft,
+    LucideChevronRight,
+    LucideDownload,
+    LucidePlus,
+    LucideZap,
+    RouterLink,
+    MoneyPipe,
+  ],
   templateUrl: './transaction-list.html',
 })
 export class TransactionList implements OnInit {
