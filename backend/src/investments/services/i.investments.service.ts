@@ -16,6 +16,11 @@ export abstract class IInvestmentsService {
   /** Saldos e os últimos 12 meses de todas as contas de investimento ativas. */
   public abstract overview(): Promise<InvestmentsOverview>;
 
+  /** Caixinhas ativas sem retrato no mês (`AAAA-MM-01`), para o aviso do fim do mês (UC-64). */
+  public abstract missingSnapshots(
+    month: string,
+  ): Promise<{ accountId: string; accountName: string; ownerId: string | null }[]>;
+
   /** Lança `ValidationFailedException` se a conta não é de investimento. */
   public abstract detail(accountId: string): Promise<InvestmentAccountDetail>;
 

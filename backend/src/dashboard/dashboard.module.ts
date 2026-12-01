@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { AccountsModule } from '../accounts/accounts.module.js';
 import { BudgetModule } from '../budget/budget.module.js';
+import { CardsModule } from '../cards/cards.module.js';
 import { ReceivablesModule } from '../receivables/receivables.module.js';
 import { ReservesModule } from '../reserves/reserves.module.js';
 import { TransactionsModule } from '../transactions/transactions.module.js';
@@ -19,6 +20,7 @@ import { DashboardService } from './services/implementations/dashboard.service.j
     BudgetModule,
     ReceivablesModule,
     ReservesModule,
+    CardsModule,
   ],
   controllers: [DashboardController],
   providers: [

@@ -61,6 +61,30 @@ export class InvestmentsService extends IInvestmentsService {
     return { balances, months };
   }
 
+  public async missingSnapshots(
+    month: string,
+  ): Promise<{ accountId: string; accountName: string; ownerId: string | null }[]> {
+    const accounts = (await this.accountsService.list()).filter(
+      (account) => account.type === AccountType.INVESTMENT && account.isActive(),
+    );
+    const end = ReferenceMonth.fromIsoDate(month).plusMonths(1).toIsoDate();
+    const lastDay = new Date(Date.parse(`${end}T00:00:00Z`) - 86_400_000)
+      .toISOString()
+      .slice(0, 10);
+    const covered = await this.repository.withSnapshotBetween(
+      accounts.map((account) => account.id),
+      month,
+      lastDay,
+    );
+    return accounts
+      .filter((account) => !covered.has(account.id))
+      .map((account) => ({
+        accountId: account.id,
+        accountName: account.nickname,
+        ownerId: account.ownerId,
+      }));
+  }
+
   public async detail(accountId: string): Promise<InvestmentAccountDetail> {
     const account = await this.investmentAccount(accountId);
     const [balances, months, snapshots, movements] = await Promise.all([

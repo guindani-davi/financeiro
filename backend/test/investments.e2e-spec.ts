@@ -15,6 +15,7 @@ import request from 'supertest';
 import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/configure-app.js';
 import { IUsersService } from '../src/users/services/i.users.service.js';
+import { monthStartFromToday } from './dates.js';
 
 const PASSWORD = 'senha-de-teste-bem-longa';
 const NUBANK = '019ab000-0000-7000-8000-000000000001';
@@ -24,12 +25,8 @@ function randomTestIp(): string {
   return `10.${octet()}.${octet()}.${octet()}`;
 }
 
-/** Primeiro dia do mês `delta` meses a partir do atual (UTC basta para o teste). */
-function monthStart(delta: number): string {
-  const now = new Date();
-  const date = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + delta, 1));
-  return date.toISOString().slice(0, 10);
-}
+/** Primeiro dia do mês `delta` meses a partir do atual, no fuso do servidor. */
+const monthStart = monthStartFromToday;
 
 describe('Investimentos manuais (e2e)', () => {
   let app: NestExpressApplication;

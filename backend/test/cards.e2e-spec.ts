@@ -2,7 +2,9 @@ import { randomUUID } from 'node:crypto';
 import {
   AccountType,
   CardBillStatus,
+  cardBillMonth,
   type CardSummary,
+  type MonthDashboard,
   CLIENT_HEADER_NAME,
   CLIENT_HEADER_VALUE,
   type Transaction,
@@ -14,6 +16,7 @@ import request from 'supertest';
 import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/configure-app.js';
 import { IUsersService } from '../src/users/services/i.users.service.js';
+import { monthStartFromToday, todayInSaoPaulo } from './dates.js';
 
 const PASSWORD = 'senha-de-teste-bem-longa';
 const NUBANK = '019ab000-0000-7000-8000-000000000001';
@@ -217,5 +220,19 @@ describe('Cartões manuais (e2e)', () => {
     expect(first.items).toEqual([
       expect.objectContaining({ subcategoryId: delivery, amountCents: 10_001 }),
     ]);
+  });
+
+  it('o Início mostra o cartão com o mesmo em aberto e a fatura atual (UC-60)', async () => {
+    const data = await summary();
+    const month = monthStartFromToday(0);
+    const dashboard: MonthDashboard = (await as('get', `/dashboard?referenceMonth=${month}`)).body
+      .data;
+    const card = dashboard.cards.find((item) => item.accountId === data.accountId)!;
+    expect(card).toMatchObject({ hasDays: true, closedOpenCents: data.closedOpenCents });
+    // A fatura atual é a do ciclo de hoje, não a de uma parcela futura (2099).
+    const cycle = cardBillMonth(todayInSaoPaulo(), 3, 10);
+    const current = data.bills.find((bill) => bill.referenceMonth === cycle);
+    expect(card.openBill?.referenceMonth).toBe(current?.referenceMonth);
+    expect(card.openBill?.referenceMonth.startsWith('2099')).not.toBe(true);
   });
 });

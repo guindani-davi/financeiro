@@ -15,5 +15,6 @@ import { InvestmentsService } from './services/implementations/investments.servi
     { provide: IInvestmentsRepository, useClass: InvestmentsRepository },
     { provide: IInvestmentsService, useClass: InvestmentsService },
   ],
+  exports: [IInvestmentsService],
 })
 export class InvestmentsModule {}

@@ -1,11 +1,17 @@
 import { NotificationType } from '@financeiro/shared';
-import { dueText, notificationDrafts } from './notification-rules.js';
+import {
+  dueText,
+  isLastDayOfMonth,
+  notificationDrafts,
+  snapshotKey,
+} from './notification-rules.js';
 
 const base = {
   today: '2026-11-27',
   userIds: ['ana', 'bia'],
   bills: [],
   cardBills: [],
+  missingSnapshots: [],
 };
 
 describe('notification-rules', () => {
@@ -100,5 +106,29 @@ describe('notification-rules', () => {
         link: '/accounts/acc/card',
       }),
     ]);
+  });
+
+  it('retrato da caixinha: só no último dia do mês, para o dono ou os dois (UC-64)', () => {
+    const missingSnapshots = [
+      { accountId: 'turbo', accountName: 'Caixinha Turbo', ownerId: 'ana' },
+      { accountId: 'casa', accountName: 'Caixinha da casa', ownerId: null },
+    ];
+    expect(notificationDrafts({ ...base, today: '2026-11-29', missingSnapshots })).toEqual([]);
+    const drafts = notificationDrafts({ ...base, today: '2026-11-30', missingSnapshots });
+    expect(drafts.map((draft) => [draft.userId, draft.referenceKey])).toEqual([
+      ['ana', 'turbo:2026-11'],
+      ['ana', 'casa:2026-11'],
+      ['bia', 'casa:2026-11'],
+    ]);
+    expect(drafts[0]).toMatchObject({
+      type: NotificationType.INVESTMENT_SNAPSHOT_MISSING,
+      title: 'Registre o saldo da Caixinha Turbo',
+      body: 'Sem o retrato de 11/2026, o mês fica sem rendimento.',
+      link: '/wealth/investments/turbo',
+    });
+    expect(isLastDayOfMonth('2028-02-29')).toBe(true);
+    expect(isLastDayOfMonth('2027-02-28')).toBe(true);
+    expect(isLastDayOfMonth('2028-02-28')).toBe(false);
+    expect(snapshotKey('x', '2026-12-31')).toBe('x:2026-12');
   });
 });

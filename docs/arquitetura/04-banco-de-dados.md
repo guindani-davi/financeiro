@@ -849,7 +849,7 @@ Migration `manual_cards`:
 | `get_report_totals(p_from, p_to)` |
 | 11 | CSV dos lançamentos (UC-62), gerado no back-end com os filtros da lista | — (usa `list_transactions`) |
 | 12 | Histórico no registro (UC-63) | `get_record_history(p_targets, p_limit)` |
-| 13 | Início com as faturas de cartão (UC-60), aviso `investment_snapshot_missing` (UC-64) e PWA | valor novo em `notification_kind` |
+| 13 | Início com as faturas de cartão (UC-60), aviso `investment_snapshot_missing` (UC-64) e PWA | valor novo em `notification_type` (`add_snapshot_notice`) |
 
 ### 21.2 Funções
 
@@ -861,6 +861,7 @@ Migration `manual_cards`:
 
 - **Relatórios**: agrupam as linhas de `get_report_totals` por categoria, subcategoria e mês; a mesada (e a receita privada) do outro vira uma linha por mês, sem conta, e some quando o filtro é uma conta (G37). Meses sem lançamento entram com zero.
 - **CSV**: percorre `list_transactions` com os filtros da lista (já com a privacidade), uma linha por item; `;`, vírgula decimal, UTF-8 com BOM.
+- **Aviso de retrato** (UC-64): no job diário, no último dia do mês, uma referência por caixinha e mês (`{conta}:{AAAA-MM}`) para cada caixinha ativa sem retrato no mês; resolve quando aparece um retrato no mês (o do mês anterior fica aberto até o dia 5).
 - **Histórico**: só tabelas de uma lista fechada (`transactions` com `transaction_items`, `accounts`, `reserves` com `reserve_accounts`, `investment_movements`, `investment_snapshots`, `financing_contracts` com parcelas e amortizações extras); antes de ler, o serviço confere que a pessoa vê o registro. Os nomes de quem alterou vêm de `users`; as colunas omitidas do log (6) continuam fora.
 
 ### 21.4 Testes pgTAP novos
