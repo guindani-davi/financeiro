@@ -1,4 +1,5 @@
 import {
+  addMonthsToDate,
   NOTIFICATION_EMAIL_DEFAULTS,
   type NotificationList,
   type NotificationPreference,
@@ -15,8 +16,13 @@ import type { EnvironmentVariables } from '../../../common/config/environment-va
 import { addDaysTo, todayInSaoPaulo } from '../../../commitments/policies/months.js';
 import { IEmailService } from '../../../email/i.email.service.js';
 import { IIdGenerator } from '../../../ids/i.id-generator.js';
+import { IInvestmentsService } from '../../../investments/services/i.investments.service.js';
 import { IUsersService } from '../../../users/services/i.users.service.js';
-import { CARD_BILL_DAYS_BEFORE, notificationDrafts } from '../../policies/notification-rules.js';
+import {
+  CARD_BILL_DAYS_BEFORE,
+  notificationDrafts,
+  snapshotKey,
+} from '../../policies/notification-rules.js';
 import { INotificationsRepository } from '../../repositories/i.notifications.repository.js';
 import {
   type DailyNotificationsResult,
@@ -28,6 +34,8 @@ const BILLS_HORIZON_DAYS = 30;
 /** Um e-mail que falhou é tentado de novo nos dias seguintes, até este limite. */
 const EMAIL_RETRY_DAYS = 3;
 const LIST_LIMIT = 50;
+/** Até que dia do mês seguinte o aviso de retrato do mês anterior continua aberto. */
+const SNAPSHOT_GRACE_DAYS = 5;
 
 @Injectable()
 export class NotificationsService extends INotificationsService {
@@ -38,6 +46,7 @@ export class NotificationsService extends INotificationsService {
   private readonly idGenerator: IIdGenerator;
   private readonly clock: IClock;
   private readonly cardsService: ICardsService;
+  private readonly investmentsService: IInvestmentsService;
   private readonly appUrl: string;
 
   public constructor(
@@ -48,8 +57,10 @@ export class NotificationsService extends INotificationsService {
     clock: IClock,
     config: ConfigService<EnvironmentVariables, true>,
     cardsService: ICardsService,
+    investmentsService: IInvestmentsService,
   ) {
     super();
+    this.investmentsService = investmentsService;
     this.repository = repository;
     this.usersService = usersService;
     this.emailService = emailService;
@@ -64,7 +75,9 @@ export class NotificationsService extends INotificationsService {
     const at = now.toISOString();
     const today = todayInSaoPaulo(now);
 
-    const [bills, cardBills, users] = await Promise.all([
+    const month = `${today.slice(0, 7)}-01`;
+    const previousMonth = addMonthsToDate(month, -1);
+    const [bills, cardBills, users, missingSnapshots, missingBefore] = await Promise.all([
       this.repository.openBills(addDaysTo(today, BILLS_HORIZON_DAYS)),
       this.cardsService.openBillsDue(today, addDaysTo(today, CARD_BILL_DAYS_BEFORE)).then((due) =>
         due.map((bill) => ({
@@ -77,6 +90,11 @@ export class NotificationsService extends INotificationsService {
         })),
       ),
       this.usersService.listActiveSafe(),
+      this.investmentsService.missingSnapshots(month),
+      // O aviso do mês anterior fica até o dia 5 (o retrato pode ser registrado no começo do mês).
+      Number(today.slice(8, 10)) <= SNAPSHOT_GRACE_DAYS
+        ? this.investmentsService.missingSnapshots(previousMonth)
+        : Promise.resolve([]),
     ]);
 
     const drafts = notificationDrafts({
@@ -84,6 +102,7 @@ export class NotificationsService extends INotificationsService {
       userIds: users.map((user) => user.id),
       bills,
       cardBills,
+      missingSnapshots,
     });
     const notificationsCreated = await this.repository.insert(
       drafts.map((draft) => ({ ...draft, id: this.idGenerator.generate() })),
@@ -104,6 +123,13 @@ export class NotificationsService extends INotificationsService {
         [
           NotificationType.CARD_BILL_DUE_SOON,
           new Set(cardBills.filter((bill) => bill.openCents > 0).map((bill) => bill.billId)),
+        ],
+        [
+          NotificationType.INVESTMENT_SNAPSHOT_MISSING,
+          new Set([
+            ...missingSnapshots.map((box) => snapshotKey(box.accountId, month)),
+            ...missingBefore.map((box) => snapshotKey(box.accountId, previousMonth)),
+          ]),
         ],
       ]),
       at,

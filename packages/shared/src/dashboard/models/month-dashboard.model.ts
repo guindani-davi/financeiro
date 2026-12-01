@@ -32,6 +32,23 @@ export interface AccountBalance {
   balanceCents: number;
 }
 
+/** Um cartão no Início (UC-60): o que falta pagar e a fatura que ainda não fechou. */
+export interface DashboardCard {
+  accountId: string;
+  nickname: string;
+  /** Sem os dias de fechamento e vencimento: sem faturas calculadas. */
+  hasDays: boolean;
+  /** Em aberto nas faturas fechadas (UC-18). */
+  closedOpenCents: number;
+  /** A fatura do ciclo de hoje; nula sem compras nela (as futuras ficam na tela do cartão). */
+  openBill: {
+    referenceMonth: string;
+    closingDate: string;
+    dueDate: string;
+    totalCents: number;
+  } | null;
+}
+
 /** Painel do mês, versão simples (UC-60), por competência. */
 export interface MonthDashboard {
   /** `AAAA-MM-01`. */
@@ -61,4 +78,6 @@ export interface MonthDashboard {
   netWorthCents: number;
   /** Reservas ativas, por prioridade (UC-53). */
   reserves: ReserveProgress[];
+  /** Cartões ativos com o que se deve (UC-60 completo). */
+  cards: DashboardCard[];
 }

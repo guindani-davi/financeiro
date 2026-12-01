@@ -21,6 +21,14 @@ export interface OpenCardBill {
   readonly openCents: number;
 }
 
+/** Caixinha ativa sem retrato no mês (UC-64). */
+export interface MissingSnapshot {
+  readonly accountId: string;
+  readonly accountName: string;
+  /** `null` = conta do casal. */
+  readonly ownerId: string | null;
+}
+
 export interface NotificationDraft {
   readonly userId: string;
   readonly type: NotificationType;
@@ -35,6 +43,20 @@ export interface NotificationRulesInput {
   readonly userIds: readonly string[];
   readonly bills: readonly OpenBill[];
   readonly cardBills: readonly OpenCardBill[];
+  /** Caixinhas sem retrato no mês de `today`. */
+  readonly missingSnapshots: readonly MissingSnapshot[];
+}
+
+/** Referência do aviso de retrato: a caixinha e o mês (`AAAA-MM`). */
+export function snapshotKey(accountId: string, month: string): string {
+  return `${accountId}:${month.slice(0, 7)}`;
+}
+
+/** Último dia do mês de `date` (`AAAA-MM-DD`). */
+export function isLastDayOfMonth(date: string): boolean {
+  const next = new Date(`${date}T00:00:00Z`);
+  next.setUTCDate(next.getUTCDate() + 1);
+  return next.getUTCDate() === 1;
 }
 
 /** Antecedência do aviso de fatura (UC-38). */
@@ -115,6 +137,23 @@ export function notificationDrafts(input: NotificationRulesInput): NotificationD
         body: `Em aberto: ${money(card.openCents)}.`,
         link: `/accounts/${card.accountId}/card`,
       });
+    }
+  }
+
+  // No último dia do mês, o lembrete do retrato de cada caixinha que ainda não tem (UC-64).
+  if (isLastDayOfMonth(input.today)) {
+    const month = `${input.today.slice(5, 7)}/${input.today.slice(0, 4)}`;
+    for (const box of input.missingSnapshots) {
+      for (const userId of recipients(box.ownerId)) {
+        drafts.push({
+          userId,
+          type: NotificationType.INVESTMENT_SNAPSHOT_MISSING,
+          referenceKey: snapshotKey(box.accountId, input.today),
+          title: `Registre o saldo da ${box.accountName}`,
+          body: `Sem o retrato de ${month}, o mês fica sem rendimento.`,
+          link: `/wealth/investments/${box.accountId}`,
+        });
+      }
     }
   }
 

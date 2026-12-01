@@ -2426,7 +2426,8 @@ export type Database = {
         | 'commitment_overdue'
         | 'commitment_input_needed'
         | 'card_bill_due_soon'
-        | 'review_pending';
+        | 'review_pending'
+        | 'investment_snapshot_missing';
       occurrence_status: 'expected' | 'settled' | 'skipped';
       payment_method: 'boleto' | 'pix' | 'card' | 'auto_debit' | 'other';
       refund_link_kind: 'share' | 'item' | 'credit' | 'income';
@@ -2567,6 +2568,7 @@ export const Constants = {
         'commitment_input_needed',
         'card_bill_due_soon',
         'review_pending',
+        'investment_snapshot_missing',
       ],
       occurrence_status: ['expected', 'settled', 'skipped'],
       payment_method: ['boleto', 'pix', 'card', 'auto_debit', 'other'],

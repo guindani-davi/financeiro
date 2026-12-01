@@ -9,6 +9,13 @@ export abstract class IInvestmentsRepository {
   /** Data do último retrato de cada conta pedida (ausente = sem retrato). */
   public abstract lastSnapshotDates(accountIds: readonly string[]): Promise<Map<string, string>>;
 
+  /** Contas (dentre as pedidas) com algum retrato entre as datas (`AAAA-MM-DD`, inclusive). */
+  public abstract withSnapshotBetween(
+    accountIds: readonly string[],
+    from: string,
+    to: string,
+  ): Promise<Set<string>>;
+
   /** Meses de todas as contas de investimento ativas, de `from` a `to` (`AAAA-MM-01`). */
   public abstract months(from: string, to: string): Promise<InvestmentMonthRow[]>;
 

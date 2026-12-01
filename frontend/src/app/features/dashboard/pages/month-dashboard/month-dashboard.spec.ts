@@ -18,6 +18,21 @@ const DATA: MonthDashboard = {
   receivableOpenCents: 0,
   benefitIncomeCents: 0,
   netWorthCents: 1_234_500,
+  cards: [
+    {
+      accountId: 'card-1',
+      nickname: 'Nubank',
+      hasDays: true,
+      closedOpenCents: 45_000,
+      openBill: {
+        referenceMonth: '2026-12-01',
+        closingDate: '2026-12-03',
+        dueDate: '2026-12-10',
+        totalCents: 32_000,
+      },
+    },
+    { accountId: 'card-2', nickname: 'Inter', hasDays: false, closedOpenCents: 0, openBill: null },
+  ],
   reserves: [
     {
       reserveId: 'r1',
@@ -129,6 +144,13 @@ describe('MonthDashboardPage', () => {
     expect(text).toContain('Mesada — Josy');
     expect(text).toContain('Parcela do apartamento');
     expect(text).toContain('Casal');
+  });
+
+  it('mostra os cartões: em aberto nas fechadas e a fatura atual (UC-60)', async () => {
+    const text = (await render()).textContent?.replace(/\s+/g, ' ') ?? '';
+    expect(text).toMatch(/Em aberto nas fechadas:\s*R\$\s*450,00/);
+    expect(text).toMatch(/Fatura atual:\s*R\$\s*320,00 · fecha 03\/12 · vence 10\/12/);
+    expect(text).toContain('Informe o dia do fechamento e o do vencimento');
   });
 
   it('mostra o patrimônio e as reservas com o % do alvo', async () => {

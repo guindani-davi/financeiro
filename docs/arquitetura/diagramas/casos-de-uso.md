@@ -672,13 +672,13 @@ Ficam como estavam: G1, G3 a G7, G15 a G19, G21 a G27, G29 a G34.
 ### UC-64 Gerenciar notificações
 
 - A central, as preferências por tipo e o e-mail-resumo diário já existem (UC-38).
-- **Novo aviso** `investment_snapshot_missing`: no último dia do mês, para quem tem caixinha sem retrato naquele mês, "Registre o saldo da caixinha X" (sem o retrato, o mês fica sem rendimento, UC-52). Some sozinho quando o retrato é registrado. E-mail: sim, por padrão.
+- **Novo aviso** `investment_snapshot_missing`: no último dia do mês, para quem tem caixinha sem retrato naquele mês, "Registre o saldo da caixinha X" (sem o retrato, o mês fica sem rendimento, UC-52). Vai para o dono da caixinha (os dois, se for do casal) e leva à tela da caixinha. Some sozinho quando o retrato do mês é registrado; o do mês anterior fica aberto até o dia 5 do mês seguinte (o retrato pode ser registrado no começo do mês). E-mail: sim, por padrão (Configurações › Avisos: "Saldo da caixinha a registrar").
 
 ### UC-60 Ver painel do mês (completo)
 
-- Além do que já mostra (receitas, despesas, orçamento, contas a vencer, a receber, patrimônio, reservas, saldos), o Início ganha **faturas de cartão**: por cartão, o que falta pagar nas faturas fechadas e o valor da fatura aberta, com o link para a tela do cartão.
+- Além do que já mostra (receitas, despesas, orçamento, contas a vencer, a receber, patrimônio, reservas, saldos), o Início ganha **faturas de cartão**: por cartão ativo, o que falta pagar nas faturas fechadas e a **fatura atual** (a do ciclo de hoje, pelo fechamento e vencimento; as futuras, de parcelas, ficam na tela do cartão), com fechamento e vencimento e o link para a tela do cartão. Cartão sem os dias pede para informá-los.
 
 ### PWA
 
-- Manifesto (nome, ícones, cor do tema) para **instalar no celular** (Android e iOS: "Adicionar à tela inicial"), abrindo em tela cheia no Início.
+- Manifesto (`manifest.webmanifest`: nome, ícones "R$" em verde, cor do tema) para **instalar no celular** (Android e iOS: "Adicionar à tela inicial"), abrindo em tela cheia no Início. Guia: [instalar no celular](../../guias/instalar-no-celular.md).
 - Sem modo offline: sem internet, o app mostra a mensagem de erro de sempre.

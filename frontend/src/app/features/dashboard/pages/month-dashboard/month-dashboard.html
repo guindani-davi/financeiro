@@ -128,6 +128,35 @@
     </a>
   </section>
 
+  @if (data.cards.length > 0) {
+    <section class="mt-4 grid gap-3 sm:grid-cols-2" aria-label="Cartões">
+      @for (card of data.cards; track card.accountId) {
+        <a class="card block p-4" [routerLink]="['/accounts', card.accountId, 'card']">
+          <p class="text-sm font-semibold text-slate-500">{{ card.nickname }}</p>
+          @if (!card.hasDays) {
+            <p class="mt-1 text-sm text-slate-500">
+              Informe o dia do fechamento e o do vencimento para ver as faturas.
+            </p>
+          } @else {
+            <p class="mt-1 text-sm">
+              Em aberto nas fechadas:
+              <span class="tabular-nums font-semibold">{{ card.closedOpenCents | money }}</span>
+            </p>
+            @if (card.openBill; as bill) {
+              <p class="text-sm text-slate-600 dark:text-slate-300">
+                Fatura atual:
+                <span class="tabular-nums">{{ bill.totalCents | money }}</span>
+                <span class="text-xs text-slate-500">
+                  · fecha {{ dayMonth(bill.closingDate) }} · vence {{ dayMonth(bill.dueDate) }}
+                </span>
+              </p>
+            }
+          }
+        </a>
+      }
+    </section>
+  }
+
   @if (!store.hasMovement()) {
     <div
       class="mt-4 rounded-xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500 dark:border-slate-700"

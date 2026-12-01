@@ -54,6 +54,22 @@ export class InvestmentsRepository extends IInvestmentsRepository {
     return dates;
   }
 
+  public async withSnapshotBetween(
+    accountIds: readonly string[],
+    from: string,
+    to: string,
+  ): Promise<Set<string>> {
+    if (accountIds.length === 0) return new Set();
+    const { data, error } = await this.database.client
+      .from('investment_snapshots')
+      .select('account_id')
+      .in('account_id', [...accountIds])
+      .gte('snapshot_date', from)
+      .lte('snapshot_date', to);
+    if (error) throw toDomainException(error, SNAPSHOT_LABELS);
+    return new Set(data.map((row) => row.account_id));
+  }
+
   public async months(from: string, to: string): Promise<InvestmentMonthRow[]> {
     const { data, error } = await this.database.client.rpc('get_investment_months', {
       p_from: from,

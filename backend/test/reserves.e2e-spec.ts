@@ -17,6 +17,7 @@ import request from 'supertest';
 import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/configure-app.js';
 import { IUsersService } from '../src/users/services/i.users.service.js';
+import { daysFromToday } from './dates.js';
 
 const PASSWORD = 'senha-de-teste-bem-longa';
 const NUBANK = '019ab000-0000-7000-8000-000000000001';
@@ -26,10 +27,8 @@ function randomTestIp(): string {
   return `10.${octet()}.${octet()}.${octet()}`;
 }
 
-/** Dia `delta` dias a partir de hoje (UTC basta para o teste). */
-function day(delta: number): string {
-  return new Date(Date.now() + delta * 86_400_000).toISOString().slice(0, 10);
-}
+/** Dia `delta` dias a partir de hoje, no fuso do servidor. */
+const day = daysFromToday;
 
 describe('Reservas e destinação da mesada (e2e)', () => {
   let app: NestExpressApplication;

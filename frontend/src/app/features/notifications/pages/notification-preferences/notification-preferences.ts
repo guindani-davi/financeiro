@@ -22,6 +22,10 @@ const LABELS: Record<NotificationType, { title: string; hint: string }> = {
     title: 'Fatura do cartão a vencer',
     hint: '3 dias antes, enquanto houver valor em aberto.',
   },
+  [NotificationType.INVESTMENT_SNAPSHOT_MISSING]: {
+    title: 'Saldo da caixinha a registrar',
+    hint: 'No último dia do mês, se a caixinha ainda não tem o retrato do mês.',
+  },
 };
 
 /** Configurações › Avisos: o que chega por e-mail (a central mostra sempre). */
