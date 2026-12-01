@@ -69,6 +69,8 @@ describe('TransferForm', () => {
     setValue(fixture, '#to', PARTNER_ACCOUNT.id);
     setValue(fixture, '#amount', '250,00');
     setValue(fixture, '#date', '2026-11-15');
+    // A competência acompanha a data numa atualização de tela (como no navegador).
+    await fixture.whenStable();
     await submit(fixture);
 
     expect(api.createdTransfers).toEqual([
