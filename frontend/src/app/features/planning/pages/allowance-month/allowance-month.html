@@ -118,7 +118,7 @@
         }
 
         @if (person.isViewer) {
-          <app-allowance-allocation [person]="person" (changed)="store.reload()" />
+          <app-allowance-allocation [person]="person" (changed)="store.refresh()" />
         }
 
         @if (person.history.length > 0) {

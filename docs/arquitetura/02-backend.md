@@ -26,7 +26,7 @@
 ```
 backend/src/
 ├─ bootstrap.ts                 # entrada da API (não renomear para main.ts: ver 01, seção 8)
-├─ configure-app.ts             # prefixo /api, Helmet, cookies (usado também pelos testes e2e)
+├─ configure-app.ts             # prefixo /api, Helmet, cookies, Cache-Control: no-store (usado também pelos testes e2e)
 ├─ app.module.ts
 ├─ common/                      # infraestrutura transversal
 │  ├─ config/                   # classe de variáveis de ambiente + validação

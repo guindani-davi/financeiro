@@ -33,7 +33,8 @@ export class DashboardStore {
     this.selectedMonth.update((month) => month.plusMonths(delta));
   }
 
-  public reload(): void {
+  /** Busca de novo tudo o que o store mostra (ao entrar na tela; veja `refreshOnEnter`). */
+  public refresh(): void {
     this.resource.reload();
   }
 }

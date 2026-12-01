@@ -140,13 +140,13 @@ export class CommitmentsStore {
 
   public async createCommitment(body: CreateCommitmentBody): Promise<Commitment> {
     const created = await firstValueFrom(this.api.createCommitment(body));
-    this.reload();
+    this.refresh();
     return created;
   }
 
   public async updateCommitment(id: string, body: UpdateCommitmentBody): Promise<Commitment> {
     const updated = await firstValueFrom(this.api.updateCommitment(id, body));
-    this.reload();
+    this.refresh();
     return updated;
   }
 
@@ -186,10 +186,14 @@ export class CommitmentsStore {
     return firstValueFrom(this.api.candidates(occurrence.id));
   }
 
-  public reload(): void {
+  /** Busca de novo tudo o que o store mostra (ao entrar na tela; veja `refreshOnEnter`). */
+  public refresh(): void {
     this.occurrencesResource.reload();
     this.commitmentsResource.reload();
     this.suggestionsResource.reload();
+    this.accountsResource.reload();
+    this.categoriesResource.reload();
+    this.usersResource.reload();
   }
 
   private byKind(kind: CategoryKind): CommitmentOccurrence[] {

@@ -123,7 +123,8 @@ export class AccountsStore {
   }
 
   /** Recarrega tudo (ex.: depois de um conflito com a edição do outro usuário). */
-  public reload(): void {
+  /** Busca de novo tudo o que o store mostra (ao entrar na tela; veja `refreshOnEnter`). */
+  public refresh(): void {
     this.accountsResource.reload();
     this.institutionsResource.reload();
     this.ownersResource.reload();

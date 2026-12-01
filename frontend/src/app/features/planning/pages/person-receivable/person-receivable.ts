@@ -137,7 +137,7 @@ export class PersonReceivablePage {
     this.notice.set(null);
     try {
       await action();
-      this.store.reload();
+      this.store.refresh();
     } catch (error) {
       this.error.set(errorMessageOf(error));
       if (error instanceof ApiError && error.is(DomainExceptionCode.CONCURRENT_MODIFICATION)) {

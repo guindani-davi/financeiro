@@ -37,6 +37,13 @@ describe('API (e2e)', () => {
     });
   });
 
+  it('nenhuma resposta da API fica em cache (no-store)', async () => {
+    const ok = await request(app.getHttpServer()).get('/api/health').expect(200);
+    expect(ok.headers['cache-control']).toBe('no-store');
+    const missing = await request(app.getHttpServer()).get('/api/nao-existe').expect(404);
+    expect(missing.headers['cache-control']).toBe('no-store');
+  });
+
   it('rota inexistente devolve o erro padrão em português', async () => {
     const response = await request(app.getHttpServer()).get('/api/nao-existe').expect(404);
     expect(response.body).toEqual({

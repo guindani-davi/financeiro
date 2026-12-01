@@ -40,8 +40,10 @@ export class ReceivablesStore {
       ),
   );
 
-  public reload(): void {
+  /** Busca de novo tudo o que o store mostra (ao entrar na tela; veja `refreshOnEnter`). */
+  public refresh(): void {
     this.summaryResource.reload();
+    this.categoriesResource.reload();
   }
 
   public person(personId: string): Promise<PersonReceivableDetail> {

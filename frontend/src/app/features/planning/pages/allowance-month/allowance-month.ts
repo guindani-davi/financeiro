@@ -90,7 +90,7 @@ export class AllowanceMonthPage {
         );
       }
       this.editing.set(null);
-      this.store.reload();
+      this.store.refresh();
     } catch (error) {
       this.error.set(errorMessageOf(error));
     } finally {
