@@ -22,27 +22,30 @@ export class LoginAttemptLimiter {
     this.clock = clock;
   }
 
-  public async assertAllowed(email: string, ip: string): Promise<void> {
+  /**
+   * Reserva a tentativa antes de conferir a senha, para que requisições simultâneas também
+   * contem no limite. Devolve o id a completar com `complete`.
+   */
+  public async reserve(email: string, ip: string): Promise<string> {
     const since = new Date(
       this.clock.now().getTime() - LoginAttemptLimiter.WINDOW_MINUTES * 60_000,
     );
-    const [emailFailures, ipFailures] = await Promise.all([
-      this.repository.countEmailFailuresSince(email, since),
-      this.repository.countIpFailuresSince(ip, since),
-    ]);
-    if (
-      emailFailures >= LoginAttemptLimiter.MAX_FAILURES_PER_EMAIL ||
-      ipFailures >= LoginAttemptLimiter.MAX_FAILURES_PER_IP
-    ) {
+    const attemptId = await this.repository.reserve(email, ip, {
+      since,
+      maxEmailFailures: LoginAttemptLimiter.MAX_FAILURES_PER_EMAIL,
+      maxIpFailures: LoginAttemptLimiter.MAX_FAILURES_PER_IP,
+    });
+    if (!attemptId) {
       throw new TooManyLoginAttemptsException();
     }
+    return attemptId;
   }
 
-  public registerFailure(email: string, ip: string, userId: string | null): Promise<void> {
-    return this.repository.record({ email, ip, succeeded: false, userId });
+  public registerFailure(attemptId: string, userId: string | null): Promise<void> {
+    return this.repository.complete(attemptId, false, userId);
   }
 
-  public registerSuccess(email: string, ip: string, userId: string): Promise<void> {
-    return this.repository.record({ email, ip, succeeded: true, userId });
+  public registerSuccess(attemptId: string, userId: string): Promise<void> {
+    return this.repository.complete(attemptId, true, userId);
   }
 }

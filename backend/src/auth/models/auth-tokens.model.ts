@@ -38,6 +38,13 @@ export class IssuedSession {
 export interface LoginAttempt {
   readonly email: string;
   readonly ip: string;
-  readonly succeeded: boolean;
+  /** Nulo enquanto a senha está sendo conferida (conta como falha). */
+  readonly succeeded: boolean | null;
   readonly userId: string | null;
+}
+
+export interface LoginAttemptLimits {
+  readonly since: Date;
+  readonly maxEmailFailures: number;
+  readonly maxIpFailures: number;
 }

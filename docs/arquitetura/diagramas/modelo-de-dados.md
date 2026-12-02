@@ -396,7 +396,7 @@ erDiagram
         uuid id PK
         text email
         inet ip
-        boolean succeeded
+        boolean succeeded "nulo = em andamento"
         uuid user_id FK
         timestamptz attempted_at
     }

@@ -75,21 +75,21 @@ export class AuthService extends IAuthService {
 
   public async login(body: LoginBody, ip: string): Promise<IssuedSession> {
     const email = body.email.trim().toLowerCase();
-    await this.loginAttemptLimiter.assertAllowed(email, ip);
+    const attemptId = await this.loginAttemptLimiter.reserve(email, ip);
 
     const user = await this.usersService.findActiveByEmail(email);
     if (!user) {
       await this.passwordHasher.simulateCompare(body.password);
-      await this.loginAttemptLimiter.registerFailure(email, ip, null);
+      await this.loginAttemptLimiter.registerFailure(attemptId, null);
       throw new InvalidCredentialsException();
     }
 
     if (!(await this.passwordHasher.compare(body.password, user.hashedPassword))) {
-      await this.loginAttemptLimiter.registerFailure(email, ip, user.id);
+      await this.loginAttemptLimiter.registerFailure(attemptId, user.id);
       throw new InvalidCredentialsException();
     }
 
-    await this.loginAttemptLimiter.registerSuccess(email, ip, user.id);
+    await this.loginAttemptLimiter.registerSuccess(attemptId, user.id);
     return this.issueSession(user);
   }
 

@@ -13,6 +13,7 @@ import {
   PasswordResetToken,
   RefreshToken,
   type LoginAttempt,
+  type LoginAttemptLimits,
 } from '../auth/models/auth-tokens.model.js';
 import { IAuthRepository, type NewToken } from '../auth/repositories/i.auth.repository.js';
 import { ILoginAttemptsRepository } from '../auth/repositories/i.login-attempts.repository.js';
@@ -217,36 +218,47 @@ export class FakeAuthRepository extends IAuthRepository {
   }
 }
 
+type StoredLoginAttempt = { -readonly [K in keyof LoginAttempt]: LoginAttempt[K] } & {
+  id: string;
+  at: Date;
+};
+
 export class FakeLoginAttemptsRepository extends ILoginAttemptsRepository {
-  public readonly attempts: (LoginAttempt & { at: Date })[] = [];
+  public readonly attempts: StoredLoginAttempt[] = [];
+  private nextId = 1;
 
   public constructor(private readonly clock: FakeClock) {
     super();
   }
 
-  public record(attempt: LoginAttempt): Promise<void> {
-    this.attempts.push({ ...attempt, at: this.clock.now() });
-    return Promise.resolve();
-  }
-
-  public countEmailFailuresSince(email: string, since: Date): Promise<number> {
+  /** Síncrona entre o cálculo e o registro, como a função SQL atômica. */
+  public reserve(email: string, ip: string, limits: LoginAttemptLimits): Promise<string | null> {
+    const failed = (attempt: { succeeded: boolean | null }) => attempt.succeeded !== true;
     const lastSuccess = this.attempts
-      .filter((attempt) => attempt.email === email && attempt.succeeded)
+      .filter((attempt) => attempt.email === email && attempt.succeeded === true)
       .at(-1)?.at;
-    const from = lastSuccess && lastSuccess > since ? lastSuccess : since;
-    return Promise.resolve(
-      this.attempts.filter(
-        (attempt) => attempt.email === email && !attempt.succeeded && attempt.at > from,
-      ).length,
-    );
+    const from = lastSuccess && lastSuccess > limits.since ? lastSuccess : limits.since;
+    const emailFailures = this.attempts.filter(
+      (attempt) => attempt.email === email && failed(attempt) && attempt.at > from,
+    ).length;
+    const ipFailures = this.attempts.filter(
+      (attempt) => attempt.ip === ip && failed(attempt) && attempt.at > limits.since,
+    ).length;
+    if (emailFailures >= limits.maxEmailFailures || ipFailures >= limits.maxIpFailures) {
+      return Promise.resolve(null);
+    }
+    const id = `attempt-${this.nextId++}`;
+    this.attempts.push({ id, email, ip, succeeded: null, userId: null, at: this.clock.now() });
+    return Promise.resolve(id);
   }
 
-  public countIpFailuresSince(ip: string, since: Date): Promise<number> {
-    return Promise.resolve(
-      this.attempts.filter(
-        (attempt) => attempt.ip === ip && !attempt.succeeded && attempt.at > since,
-      ).length,
-    );
+  public complete(id: string, succeeded: boolean, userId: string | null): Promise<void> {
+    const attempt = this.attempts.find((candidate) => candidate.id === id);
+    if (attempt && attempt.succeeded === null) {
+      attempt.succeeded = succeeded;
+      attempt.userId = userId;
+    }
+    return Promise.resolve();
   }
 }
 

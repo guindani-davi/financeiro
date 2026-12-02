@@ -1190,7 +1190,7 @@ export type Database = {
           email: string;
           id: string;
           ip: unknown;
-          succeeded: boolean;
+          succeeded: boolean | null;
           user_id: string | null;
         };
         ComputedFields: never;
@@ -1199,7 +1199,7 @@ export type Database = {
           email: string;
           id: string;
           ip: unknown;
-          succeeded: boolean;
+          succeeded?: boolean | null;
           user_id?: string | null;
         };
         Update: {
@@ -1207,7 +1207,7 @@ export type Database = {
           email?: string;
           id?: string;
           ip?: unknown;
-          succeeded?: boolean;
+          succeeded?: boolean | null;
           user_id?: string | null;
         };
         Relationships: [
@@ -2219,6 +2219,10 @@ export type Database = {
         Args: { p_at: string; p_by: string; p_id: string };
         Returns: undefined;
       };
+      complete_login_attempt: {
+        Args: { p_id: string; p_succeeded: boolean; p_user_id?: string };
+        Returns: undefined;
+      };
       complete_password_reset: {
         Args: { p_hashed_password: string; p_now: string; p_token_id: string; p_user_id: string };
         Returns: undefined;
@@ -2403,6 +2407,18 @@ export type Database = {
           balance_cents: number;
           reserve_id: string;
         }[];
+      };
+      reserve_login_attempt: {
+        Args: {
+          p_at: string;
+          p_email: string;
+          p_id: string;
+          p_ip: unknown;
+          p_max_email_failures: number;
+          p_max_ip_failures: number;
+          p_since: string;
+        };
+        Returns: boolean;
       };
       save_refund_links: {
         Args: { p_audit: Json; p_expected_updated_at: string; p_links: Json; p_refund_id: string };

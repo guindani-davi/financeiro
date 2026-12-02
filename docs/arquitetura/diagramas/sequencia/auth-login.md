@@ -19,8 +19,8 @@ sequenceDiagram
     U->>W: informa e-mail e senha
     W->>C: POST /api/auth/login { email, password } + X-Requested-With
     C->>S: login(body, ip)
-    S->>L: assertAllowed(email, ip)
-    Note over L: login_attempts: 5 falhas por e-mail ou 20 por IP em 15 min
+    S->>L: reserve(email, ip)
+    Note over L: reserve_login_attempt (atômica): 5 falhas por e-mail ou 20 por IP em 15 min,<br/>contando as em andamento; grava a tentativa como pendente
     alt bloqueado
         L-->>W: 429 TOO_MANY_LOGIN_ATTEMPTS
     end
@@ -29,16 +29,16 @@ sequenceDiagram
     alt usuário inexistente ou arquivado
         S->>PH: simulateCompare(password)
         Note over S,PH: mesmo tempo de uma verificação real: não revela se o e-mail existe
-        S->>L: registerFailure(email, ip, null)
+        S->>L: registerFailure(attemptId, null)
         S-->>W: 401 INVALID_CREDENTIALS
     else usuário encontrado
         S->>PH: compare(password, hashedPassword)
         Note over PH: bcrypt sobre HMAC-SHA256(pepper, senha)
         alt senha incorreta
-            S->>L: registerFailure(email, ip, userId)
+            S->>L: registerFailure(attemptId, userId)
             S-->>W: 401 INVALID_CREDENTIALS
         else senha correta
-            S->>L: registerSuccess(email, ip, userId)
+            S->>L: registerSuccess(attemptId, userId)
             S->>J: signAsync({ sub: userId }, 15 min)
             J-->>S: accessToken
             S->>TH: generate()
@@ -58,3 +58,4 @@ sequenceDiagram
 - Só o **hash** do refresh token vai para o banco. O valor original só existe no cookie `HttpOnly` (`Secure`, `SameSite=Strict`, `Path=/api/auth`), que o JavaScript da página não consegue ler.
 - O corpo da resposta traz só o access token, que o front guarda **na memória**.
 - Toda tentativa (sucesso ou falha) fica em `login_attempts`, que serve de histórico de acessos.
+- A tentativa é **reservada antes** de conferir a senha (`reserve_login_attempt`, com trava por e-mail e por IP) e completada depois (`complete_login_attempt`). Enquanto está pendente (`succeeded` nulo), conta como falha: requisições simultâneas não passam do limite.

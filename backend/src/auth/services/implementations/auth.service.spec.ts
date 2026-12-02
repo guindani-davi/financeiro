@@ -114,6 +114,26 @@ describe('AuthService', () => {
         service.login({ email: 'davi@example.com', password: PASSWORD }, IP),
       ).resolves.toBeDefined();
     });
+
+    it('tentativas simultâneas também respeitam o limite (reserva antes de conferir a senha)', async () => {
+      const { service, passwordHasher, attempts } = setup();
+      const compare = vi.spyOn(passwordHasher, 'compare');
+
+      const results = await Promise.allSettled(
+        Array.from({ length: 100 }, (_, index) =>
+          service.login({ email: 'davi@example.com', password: `errada-${index}-xxxx` }, IP),
+        ),
+      );
+
+      const blocked = results.filter(
+        (result) =>
+          result.status === 'rejected' && result.reason instanceof TooManyLoginAttemptsException,
+      );
+      expect(compare).toHaveBeenCalledTimes(LoginAttemptLimiter.MAX_FAILURES_PER_EMAIL);
+      expect(blocked).toHaveLength(100 - LoginAttemptLimiter.MAX_FAILURES_PER_EMAIL);
+      expect(attempts.attempts).toHaveLength(LoginAttemptLimiter.MAX_FAILURES_PER_EMAIL);
+      expect(attempts.attempts.every((attempt) => attempt.succeeded === false)).toBe(true);
+    });
   });
 
   describe('refresh', () => {
