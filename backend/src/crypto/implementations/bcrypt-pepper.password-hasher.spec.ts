@@ -32,6 +32,14 @@ describe('BcryptPepperPasswordHasher', () => {
     await expect(hasher.compare(`${base}2`, hashed)).resolves.toBe(false);
   });
 
+  it('aceita o hash que o seed local gera com o pgcrypto', async () => {
+    // Gerado pelo supabase/seed.sql: crypt(base64(hmac(senha, pepper, 'sha256')), gen_salt('bf', 4)).
+    const seedHash = '$2a$04$fM3U2yKN/WRyAmhCyY0bG.pVJlc6l0qtWc9C3ys0miPxyGna3BBdG';
+    const devHasher = createHasher('pepper-de-desenvolvimento-local-nao-usar-em-producao');
+    await expect(devHasher.compare('senha-local-123', seedHash)).resolves.toBe(true);
+    await expect(hasher.compare('senha-local-123', seedHash)).resolves.toBe(false);
+  });
+
   it('simula uma verificação sem lançar erro', async () => {
     await expect(hasher.simulateCompare('qualquer coisa')).resolves.toBeUndefined();
   });

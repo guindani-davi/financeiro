@@ -116,7 +116,7 @@ Regras do `shared`:
 | `format` / `format:check` | Prettier escrevendo / só verificando |
 | `secrets:check` | Secretlint no repositório inteiro |
 | `db:start` / `db:stop` | Supabase local |
-| `db:reset` | Recria o banco local a partir das migrations + seed |
+| `db:reset` | Recria o banco local a partir das migrations + seed (dois usuários de teste: `davi@example.com` e `josy@example.com`, senha `senha-local-123`; ver [04, seção 9](04-banco-de-dados.md#9-dados-iniciais)) |
 | `db:new -- <nome>` | Cria uma migration vazia (`supabase migration new`); o SQL é escrito à mão ([04](04-banco-de-dados.md#3-migrations)) |
 | `db:test` | Testes pgTAP do banco (`supabase test db`) |
 | `db:types` | Gera `backend/src/database/types.ts` (`scripts/generate-db-types.mjs`: formata com o Prettier e só sobrescreve se a geração der certo) |
