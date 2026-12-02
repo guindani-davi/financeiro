@@ -21,7 +21,7 @@ supabase/
 │  ├─ 001_security.test.sql
 │  ├─ 002_audit.test.sql
 │  └─ ...
-└─ seed.sql                    # só para o ambiente local (hoje só comentários)
+└─ seed.sql                    # só para o ambiente local: os dois usuários de teste
 ```
 
 Os tipos gerados ficam em `backend/src/database/types.ts` (ver [01 — Monorepo](01-monorepo.md)).
@@ -328,7 +328,7 @@ grant  execute on function public.create_transaction_with_items to service_role;
 
 | Dado | Onde | Por quê |
 |---|---|---|
-| Dados de teste do ambiente local | `supabase/seed.sql` | Só local; hoje o arquivo só tem comentários, sem dados. Nunca vai para produção (`db push` não roda o seed) |
+| Dados de teste do ambiente local | `supabase/seed.sql` | Só local; nunca vai para produção (`db push` não roda o seed). Cria dois usuários para logar: `davi@example.com` e `josy@example.com`, senha `senha-local-123`. O hash é calculado no próprio SQL com o `pgcrypto`, no mesmo formato do `BcryptPepperPasswordHasher`, usando o **pepper de desenvolvimento** do `backend/.env.example`; com outro `PASSWORD_PEPPER` no `backend/.env`, o login com eles falha. Coberto pelo pgTAP `125_seed_users` e pelo teste unitário do hasher |
 | Instituições (Nubank, Itaú, Santander, Mercado Pago, Caju, Caixa) | migration com `insert` | Dado de referência, igual em todos os ambientes |
 | Os dois usuários reais | script do back-end (`npm run user:create -w backend`), rodado uma vez | A senha não pode ficar em arquivo versionado |
 | Categorias iniciais | migration com `insert` (14.2) | São do casal, iguais para os dois e editáveis depois pela tela (P4) |
