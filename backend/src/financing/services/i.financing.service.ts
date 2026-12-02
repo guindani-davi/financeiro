@@ -54,10 +54,14 @@ export abstract class IFinancingService {
     context: RequestContext,
   ): Promise<FinancingSummary>;
 
-  /** Despesas de mesmo valor até 15 dias do vencimento, ainda sem parcela ligada. */
+  /**
+   * Despesas de mesmo valor até 15 dias do vencimento, ainda sem parcela ligada. Só as que quem
+   * vê pode ver inteiras: nada da mesada do outro (P2).
+   */
   public abstract paymentCandidates(
     accountId: string,
     dueDate: string,
     totalCents: number,
+    context: RequestContext,
   ): Promise<FinancingPaymentCandidate[]>;
 }

@@ -95,7 +95,13 @@ export class FinancingController extends IFinancingController {
   public paymentCandidates(
     @Param('accountId', ParseUUIDPipe) accountId: string,
     @Query() query: PaymentCandidatesQueryDTO,
+    @CurrentUser() context: RequestContext,
   ): Promise<FinancingPaymentCandidate[]> {
-    return this.financingService.paymentCandidates(accountId, query.dueDate, query.totalCents);
+    return this.financingService.paymentCandidates(
+      accountId,
+      query.dueDate,
+      query.totalCents,
+      context,
+    );
   }
 }

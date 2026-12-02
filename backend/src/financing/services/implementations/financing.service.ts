@@ -20,6 +20,7 @@ import { ValidationFailedException } from '../../../common/exceptions/domain/imp
 import { addDaysTo, todayInSaoPaulo } from '../../../commitments/policies/months.js';
 import { IIdGenerator } from '../../../ids/i.id-generator.js';
 import { TransactionBeforeOpeningBalanceException } from '../../../transactions/exceptions/transaction-before-opening-balance/transaction-before-opening-balance.exception.js';
+import { ITransactionsService } from '../../../transactions/services/i.transactions.service.js';
 import { balanceAt, PROJECTION_ROWS, sacProjection } from '../../policies/sac.js';
 import { IFinancingRepository } from '../../repositories/i.financing.repository.js';
 import { IFinancingService } from '../i.financing.service.js';
@@ -33,18 +34,21 @@ export class FinancingService extends IFinancingService {
   private readonly accountsService: IAccountsService;
   private readonly idGenerator: IIdGenerator;
   private readonly clock: IClock;
+  private readonly transactionsService: ITransactionsService;
 
   public constructor(
     repository: IFinancingRepository,
     accountsService: IAccountsService,
     idGenerator: IIdGenerator,
     clock: IClock,
+    transactionsService: ITransactionsService,
   ) {
     super();
     this.repository = repository;
     this.accountsService = accountsService;
     this.idGenerator = idGenerator;
     this.clock = clock;
+    this.transactionsService = transactionsService;
   }
 
   public async summary(accountId: string): Promise<FinancingSummary> {
@@ -227,13 +231,39 @@ export class FinancingService extends IFinancingService {
     accountId: string,
     dueDate: string,
     totalCents: number,
+    context: RequestContext,
   ): Promise<FinancingPaymentCandidate[]> {
     await this.contractOf(accountId);
-    return this.repository.paymentCandidates(
+    const candidates = await this.repository.paymentCandidates(
       totalCents,
       addDaysTo(dueDate, -CANDIDATE_DAYS),
       addDaysTo(dueDate, CANDIDATE_DAYS),
     );
+    const visible = await Promise.all(
+      candidates.map((candidate) => this.isFullyVisible(candidate, context)),
+    );
+    return candidates.filter((_, index) => visible[index]);
+  }
+
+  /**
+   * A busca é por valor exato, então só entra a despesa que quem vê enxerga inteira: a regra da
+   * privacidade da mesada (P2) é a de `getVisible`; se ela esconder algum item, o valor visível
+   * difere do total e a despesa fica de fora (senão o total revelaria a parte privada).
+   */
+  private async isFullyVisible(
+    candidate: FinancingPaymentCandidate,
+    context: RequestContext,
+  ): Promise<boolean> {
+    try {
+      const transaction = await this.transactionsService.getVisible(
+        candidate.transactionId,
+        context,
+      );
+      return Math.abs(transaction.amountCents) === candidate.amountCents;
+    } catch (error) {
+      if (error instanceof EntityNotFoundException) return false;
+      throw error;
+    }
   }
 
   private async financingAccount(accountId: string, forWrite = false): Promise<Account> {
