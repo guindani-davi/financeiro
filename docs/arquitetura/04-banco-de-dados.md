@@ -480,6 +480,7 @@ Regras que envolvem mais de uma linha não cabem em `CHECK`. Elas ficam num **tr
 | `PRIVATE_ITEM_ON_SHARED_ACCOUNT` | item em subcategoria privada só em conta com dono |
 | `TRANSFER_LEGS_INVALID` | um `transfer_id` ativo tem exatamente duas pontas, em contas diferentes, com valores opostos, mesma data e competência  |
 | `SUBCATEGORY_USED_ON_SHARED_ACCOUNT` | trigger comum em `subcategories`: não vira privada se já tem item em conta do casal (a regra acima ficaria falsa para os antigos) |
+| `SUBCATEGORY_HAS_SHARES` | trigger comum em `subcategories`: não vira privada se algum item dela tem rateio ou link de reembolso (G23 ficaria falsa para os antigos) |
 
 O trigger de integridade é **uma função só**, sem chamar outra: o `service_role` não tem acesso ao schema `private`, e uma chamada aninhada falharia na hora de rodar (o pgTAP `101` roda como `service_role` para pegar isso).
 
@@ -642,7 +643,7 @@ Todas com as colunas de auditoria, RLS sem políticas e o trigger de log (6), ex
 
 | Função | Faz |
 |---|---|
-| `ensure_commitment_occurrences(p_from_month, p_to_month, p_today, p_audit)` | Cria as ocorrências que faltam dos compromissos ativos no intervalo, com vencimento e valor previsto (`fixed`: versão vigente; `estimated`: média das 3 últimas pagas, senão a versão (a média entra no PR 3; no PR 2, a versão); `monthly_input`: null; o previsto digitado numa ocorrência, `is_amount_manual`, não é sobrescrito). Também atualiza o previsto das ainda `expected` quando a versão vigente mudou. Devolve quantas criou |
+| `ensure_commitment_occurrences(p_from_month, p_to_month, p_today, p_audit)` | Cria as ocorrências que faltam dos compromissos ativos no intervalo, com vencimento e valor previsto (`fixed`: versão vigente; `estimated`: média das 3 últimas pagas sem os itens privados de cada uma (o previsto aparece para os dois), senão a versão (a média entra no PR 3; no PR 2, a versão); `monthly_input`: null; o previsto digitado numa ocorrência, `is_amount_manual`, não é sobrescrito). Também atualiza o previsto das ainda `expected` quando a versão vigente mudou. Devolve quantas criou |
 | Ligar, pular, desfazer e informar o previsto | `update` simples com `updated_at` esperado (optimistic locking), sem função: o trigger adiado da 17.3 confere a transação ligada e o único em `transaction_id` impede pagar duas ocorrências com ela |
 | `find_occurrence_suggestions(p_viewer_id)` | Pares ocorrência prevista × transação visível para quem vê, pelos critérios do UC-32. Na virada, perde o ramo das importadas e passa a servir à pergunta do formulário (±10 dias do vencimento, item na subcategoria do compromisso). A lista de candidatas na tela da ocorrência é uma consulta do back-end (±15 dias, sem filtro de subcategoria) |
 | Orçamento do mês (PR 4: **no back-end**, `budget/policies/budget-month.ts`, em vez de uma função SQL) | A partir de `get_month_totals`, das ocorrências do mês (geradas antes, G18), das linhas, ajustes e modo. Por categoria de despesa: orçado (conforme o modo; ajuste do mês no lugar da linha), realizado (itens com competência no mês), a pagar (ocorrências `expected`; no modo Emergência, só as essenciais, e as outras viram "a cortar"), saldo e o realizado por subcategoria (a mesada de outra pessoa só como "Mesada — {nome}", P2). Mais as receitas previstas × recebidas (o "a classificar" saiu na virada). Ficou no back-end para reaproveitar a privacidade do painel (`AllowancePrivacyPolicy`) e ter teste unitário |
@@ -701,7 +702,7 @@ Painel, orçamento, mesada e previsto × realizado passam a usar esses valores s
 |---|---|
 | `save_refund_links(p_refund_id, p_links, p_expected_updated_at, p_audit)` | Troca todos os vínculos de um reembolso numa transação (optimistic locking pelo `updated_at` do reembolso) |
 | `get_open_shares(p_person_id)` | Partes com recebido + baixado < esperado (só reembolsos e baixas ativos contam), das mais antigas para as mais novas, com a subcategoria do item (padrão da baixa) |
-| `find_refund_purchases(p_viewer, p_refund_id)` | Itens de despesa visíveis, fora da mesada, até 90 dias antes do reembolso, com a parte do casal e o já estornado por outros reembolsos; mesma conta e mesmo valor primeiro |
+| `find_refund_purchases(p_viewer, p_refund_id)` | Itens de despesa visíveis, fora da mesada, até 90 dias antes do reembolso, com a parte do casal e o já estornado por outros reembolsos; mesma conta e mesmo valor primeiro. O total da compra de outro dono é a soma dos itens não privados (como o `redact`), para não revelar a mesada |
 | `find_refund_suggestions(p_viewer)` | Sugestões pelo documento da contraparte e pelo estorno importado. **Saiu na virada** (seção 20); `find_refund_purchases` fica |
 | `get_receivables()` | Por pessoa: esperado, recebido, baixado e crédito (o saldo em aberto e as partes em aberto o back-end monta com `get_open_shares`) |
 
