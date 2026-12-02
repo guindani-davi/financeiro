@@ -6,7 +6,7 @@ import {
   toDomainException,
 } from '../../../database/errors/postgres-error.mapper.js';
 import { IIdGenerator } from '../../../ids/i.id-generator.js';
-import type { LoginAttempt } from '../../models/auth-tokens.model.js';
+import type { LoginAttemptLimits } from '../../models/auth-tokens.model.js';
 import { ILoginAttemptsRepository } from '../i.login-attempts.repository.js';
 
 const LABELS: EntityLabels = { definite: 'a tentativa de login', indefinite: 'uma tentativa' };
@@ -24,52 +24,31 @@ export class LoginAttemptsRepository extends ILoginAttemptsRepository {
     this.idGenerator = idGenerator;
   }
 
-  public async record(attempt: LoginAttempt): Promise<void> {
-    const { error } = await this.database.client.from('login_attempts').insert({
-      id: this.idGenerator.generate(),
-      email: attempt.email,
-      ip: attempt.ip,
-      succeeded: attempt.succeeded,
-      user_id: attempt.userId,
-      attempted_at: this.clock.nowIso(),
+  public async reserve(
+    email: string,
+    ip: string,
+    limits: LoginAttemptLimits,
+  ): Promise<string | null> {
+    const id = this.idGenerator.generate();
+    const { data, error } = await this.database.client.rpc('reserve_login_attempt', {
+      p_id: id,
+      p_email: email,
+      p_ip: ip,
+      p_at: this.clock.nowIso(),
+      p_since: limits.since.toISOString(),
+      p_max_email_failures: limits.maxEmailFailures,
+      p_max_ip_failures: limits.maxIpFailures,
     });
     if (error) throw toDomainException(error, LABELS);
+    return data ? id : null;
   }
 
-  public async countEmailFailuresSince(email: string, since: Date): Promise<number> {
-    const { data: lastSuccess, error: successError } = await this.database.client
-      .from('login_attempts')
-      .select('attempted_at')
-      .eq('email', email)
-      .eq('succeeded', true)
-      .order('attempted_at', { ascending: false })
-      .limit(1)
-      .maybeSingle();
-    if (successError) throw toDomainException(successError, LABELS);
-
-    const from =
-      lastSuccess && new Date(lastSuccess.attempted_at) > since
-        ? lastSuccess.attempted_at
-        : since.toISOString();
-
-    const { count, error } = await this.database.client
-      .from('login_attempts')
-      .select('id', { count: 'exact', head: true })
-      .eq('email', email)
-      .eq('succeeded', false)
-      .gt('attempted_at', from);
+  public async complete(id: string, succeeded: boolean, userId: string | null): Promise<void> {
+    const { error } = await this.database.client.rpc('complete_login_attempt', {
+      p_id: id,
+      p_succeeded: succeeded,
+      ...(userId === null ? {} : { p_user_id: userId }),
+    });
     if (error) throw toDomainException(error, LABELS);
-    return count ?? 0;
-  }
-
-  public async countIpFailuresSince(ip: string, since: Date): Promise<number> {
-    const { count, error } = await this.database.client
-      .from('login_attempts')
-      .select('id', { count: 'exact', head: true })
-      .eq('ip', ip)
-      .eq('succeeded', false)
-      .gt('attempted_at', since.toISOString());
-    if (error) throw toDomainException(error, LABELS);
-    return count ?? 0;
   }
 }

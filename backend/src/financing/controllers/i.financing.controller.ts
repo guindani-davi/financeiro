@@ -49,5 +49,6 @@ export abstract class IFinancingController {
   public abstract paymentCandidates(
     accountId: string,
     query: PaymentCandidatesQueryDTO,
+    context: RequestContext,
   ): Promise<FinancingPaymentCandidate[]>;
 }

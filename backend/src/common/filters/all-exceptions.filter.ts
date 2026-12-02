@@ -44,6 +44,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
       [DomainExceptionCode.SUBCATEGORY_ARCHIVED]: HttpStatus.UNPROCESSABLE_ENTITY,
       [DomainExceptionCode.SUBCATEGORY_KIND_MISMATCH]: HttpStatus.UNPROCESSABLE_ENTITY,
       [DomainExceptionCode.SUBCATEGORY_USED_ON_SHARED_ACCOUNT]: HttpStatus.UNPROCESSABLE_ENTITY,
+      [DomainExceptionCode.SUBCATEGORY_HAS_SHARES]: HttpStatus.UNPROCESSABLE_ENTITY,
       [DomainExceptionCode.RECLASSIFY_INVALID]: HttpStatus.UNPROCESSABLE_ENTITY,
       [DomainExceptionCode.TRANSACTION_ITEMS_SUM_MISMATCH]: HttpStatus.UNPROCESSABLE_ENTITY,
       [DomainExceptionCode.TRANSACTION_ITEMS_NOT_ALLOWED]: HttpStatus.UNPROCESSABLE_ENTITY,
