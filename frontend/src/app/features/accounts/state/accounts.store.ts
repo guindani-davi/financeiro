@@ -1,20 +1,40 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import type {
-  Account,
-  CreateAccountBody,
-  Institution,
-  SafeUser,
-  UpdateAccountBody,
+import {
+  type Account,
+  AccountType,
+  type CreateAccountBody,
+  type Institution,
+  type SafeUser,
+  type UpdateAccountBody,
 } from '@financeiro/shared';
 import { firstValueFrom } from 'rxjs';
 import { IAccountsApi } from '../data/i.accounts.api';
+
+/** As contas de um tipo dentro do grupo de um dono. */
+export interface AccountTypeGroup {
+  readonly type: AccountType;
+  readonly accounts: readonly Account[];
+  /** Soma dos saldos das contas ativas do tipo, em centavos. */
+  readonly activeBalanceCents: number;
+}
+
+/** Ordem dos tipos na página (a mesma do campo "Tipo" do formulário). */
+const TYPE_ORDER: readonly AccountType[] = Object.values(AccountType);
+
+function activeBalance(accounts: readonly Account[]): number {
+  return accounts
+    .filter((account) => account.isActive())
+    .reduce((sum, account) => sum + account.balanceCents, 0);
+}
 
 export interface AccountGroup {
   /** `null` = contas do casal. */
   readonly ownerId: string | null;
   readonly title: string;
   readonly accounts: readonly Account[];
+  /** As mesmas contas, separadas por tipo; só os tipos que o dono tem. */
+  readonly types: readonly AccountTypeGroup[];
   /** Soma dos saldos das contas ativas do grupo, em centavos. */
   readonly activeBalanceCents: number;
 }
@@ -70,9 +90,11 @@ export class AccountsStore {
           ownerId: owner?.id ?? null,
           title: owner?.name ?? 'Casal',
           accounts,
-          activeBalanceCents: accounts
-            .filter((account) => account.isActive())
-            .reduce((sum, account) => sum + account.balanceCents, 0),
+          types: TYPE_ORDER.map((type) => {
+            const ofType = accounts.filter((account) => account.type === type);
+            return { type, accounts: ofType, activeBalanceCents: activeBalance(ofType) };
+          }).filter((group) => group.accounts.length > 0),
+          activeBalanceCents: activeBalance(accounts),
         };
       })
       .filter((group) => group.accounts.length > 0);
