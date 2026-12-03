@@ -1,10 +1,11 @@
-import type {
-  CategoryKind,
-  Commitment,
-  CommitmentAmount,
-  CommitmentAmountType,
-  OccurrenceStatus,
-  PaymentMethod,
+import {
+  AccountType,
+  type CategoryKind,
+  type Commitment,
+  type CommitmentAmount,
+  type CommitmentAmountType,
+  type OccurrenceStatus,
+  type PaymentMethod,
 } from '@financeiro/shared';
 import { Injectable } from '@nestjs/common';
 import type { PostgrestError } from '@supabase/supabase-js';
@@ -261,21 +262,32 @@ export class CommitmentsRepository extends ICommitmentsRepository {
     direction: 'in' | 'out',
     fromDate: string,
     toDate: string,
+    referenceMonth: string,
   ): Promise<string[]> {
-    const query = this.database.client
-      .from('transactions')
-      .select('id, transaction_date, commitment_occurrences(id)')
-      .is('archived_at', null)
-      .eq('type', direction === 'out' ? 'expense' : 'income')
-      .gte('transaction_date', fromDate)
-      .lte('transaction_date', toDate)
-      .order('transaction_date')
-      .limit(100);
-    const { data, error } =
-      direction === 'out' ? await query.lt('amount_cents', 0) : await query.gt('amount_cents', 0);
-    if (error) throw toDomainException(error, TRANSACTIONS);
+    const base = () => {
+      const query = this.database.client
+        .from('transactions')
+        .select('id, transaction_date, accounts!inner(type), commitment_occurrences(id)')
+        .is('archived_at', null)
+        .eq('type', direction === 'out' ? 'expense' : 'income')
+        .order('transaction_date')
+        .limit(100);
+      return direction === 'out' ? query.lt('amount_cents', 0) : query.gt('amount_cents', 0);
+    };
+    // Cartão: a compra paga a conta do mês da fatura (competência), não importa a data.
+    const [byDate, byCard] = await Promise.all([
+      base()
+        .neq('accounts.type', AccountType.CREDIT_CARD)
+        .gte('transaction_date', fromDate)
+        .lte('transaction_date', toDate),
+      base().eq('accounts.type', AccountType.CREDIT_CARD).eq('reference_month', referenceMonth),
+    ]);
+    if (byDate.error) throw toDomainException(byDate.error, TRANSACTIONS);
+    if (byCard.error) throw toDomainException(byCard.error, TRANSACTIONS);
     // Uma transação paga no máximo uma ocorrência: a relação vem como objeto ou null.
-    return data.filter((row) => row.commitment_occurrences === null).map((row) => row.id);
+    return [...byDate.data, ...byCard.data]
+      .filter((row) => row.commitment_occurrences === null)
+      .map((row) => row.id);
   }
 
   /** A mesma transação já paga outra ocorrência: é o mesmo erro de vínculo inválido. */

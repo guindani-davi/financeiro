@@ -251,6 +251,7 @@ export class CommitmentsService extends ICommitmentsService {
       direction,
       addDaysTo(current.dueDate, -CANDIDATE_WINDOW_DAYS),
       addDaysTo(current.dueDate, CANDIDATE_WINDOW_DAYS),
+      current.referenceMonth,
     );
     const visible = await Promise.all(
       ids.map((candidate) => this.visibleOrNull(candidate, context)),

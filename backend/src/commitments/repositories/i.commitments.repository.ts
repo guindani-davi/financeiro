@@ -130,12 +130,14 @@ export abstract class ICommitmentsRepository {
   ): Promise<void>;
 
   /**
-   * Transações ativas na direção pedida, entre as datas, que ainda não pagam nenhuma ocorrência
-   * (a visibilidade fica no serviço).
+   * Transações ativas na direção certa e ainda sem ocorrência que podem pagar a ocorrência do
+   * `referenceMonth`: em cartão de crédito, as da mesma competência (o mês da fatura); nas demais
+   * contas, as com data entre `fromDate` e `toDate` (a visibilidade fica no serviço).
    */
   public abstract candidateTransactionIds(
     direction: 'in' | 'out',
     fromDate: string,
     toDate: string,
+    referenceMonth: string,
   ): Promise<string[]>;
 }

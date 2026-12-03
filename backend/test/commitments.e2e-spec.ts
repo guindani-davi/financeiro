@@ -346,6 +346,71 @@ describe('Compromissos e ocorrências (e2e)', () => {
     expect(await forOccurrence('ana')).toEqual([]);
   });
 
+  it('compra no cartão paga a conta do mês da fatura (competência), não a da data', async () => {
+    const insurance = sub['Transporte/Seguro do carro']!;
+    const card = await as('ana', 'post', '/accounts').send({
+      ownerId: users.ana.id,
+      institutionId: ITAU,
+      type: AccountType.CREDIT_CARD,
+      nickname: `Cartão ${suffix}`,
+      openingBalanceCents: 0,
+      openingBalanceDate: '2026-09-01',
+      closingDay: 1,
+      dueDay: 8,
+    });
+    expect(card.status).toBe(201);
+    const created = await as('ana', 'post', '/commitments').send(
+      fields({
+        name: `Seguro ${suffix}`,
+        subcategoryId: insurance,
+        dueDay: 5,
+        startMonth: '2026-12-01',
+        amountCents: 30_139,
+      }),
+    );
+    expect(created.status).toBe(201);
+    const commitmentId = (created.body.data as Commitment).id;
+
+    // Fecha dia 1: a compra de 01/12 cai na fatura de janeiro.
+    const onCard = await as('ana', 'post', '/transactions').send({
+      accountId: card.body.data.id,
+      type: TransactionType.EXPENSE,
+      transactionDate: '2026-12-01',
+      referenceMonth: '2027-01-01',
+      amountCents: 30_139,
+      description: `Seguro no cartão ${suffix}`,
+      items: [{ subcategoryId: insurance, amountCents: 30_139 }],
+    });
+    expect(onCard.status).toBe(201);
+    // Na conta corrente, vale a data perto do vencimento.
+    const onChecking = (await expense('2026-12-04', 30_139, insurance)).body.data;
+
+    const december = await occurrenceOf('ana', commitmentId, '2026-12-01');
+    const january = await occurrenceOf('ana', commitmentId, '2027-01-01');
+    const candidateIds = async (occurrenceId: string) =>
+      (
+        (await as('ana', 'get', `/commitment-occurrences/${occurrenceId}/candidates`)).body
+          .data as { id: string }[]
+      ).map((item) => item.id);
+
+    expect(await candidateIds(december.id)).not.toContain(onCard.body.data.id);
+    expect(await candidateIds(december.id)).toContain(onChecking.id);
+    expect(await candidateIds(january.id)).toContain(onCard.body.data.id);
+    expect(await candidateIds(january.id)).not.toContain(onChecking.id);
+
+    const suggested = (
+      (await as('ana', 'get', '/commitment-occurrences/suggestions')).body.data as {
+        occurrence: CommitmentOccurrence;
+        transaction: { id: string };
+      }[]
+    ).filter(
+      (item) =>
+        item.transaction.id === onCard.body.data.id &&
+        item.occurrence.commitmentId === commitmentId,
+    );
+    expect(suggested.map((item) => item.occurrence.id)).toEqual([january.id]);
+  });
+
   it('o job diário exige o CRON_SECRET', async () => {
     expect((await request(app.getHttpServer()).get('/api/jobs/daily-planning')).status).toBe(401);
     const response = await request(app.getHttpServer())
