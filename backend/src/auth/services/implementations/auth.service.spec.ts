@@ -115,6 +115,21 @@ describe('AuthService', () => {
       ).resolves.toBeDefined();
     });
 
+    it('login cuja senha foi trocada durante a comparação não cria sessão', async () => {
+      const { service, passwordHasher, authRepository, attempts } = setup();
+      vi.spyOn(passwordHasher, 'compare').mockImplementation(() => {
+        // A redefinição termina enquanto o bcrypt confere a senha antiga.
+        authRepository.passwords.set('user-davi', 'hashed:senha-nova-bem-longa');
+        return Promise.resolve(true);
+      });
+
+      await expect(
+        service.login({ email: 'davi@example.com', password: PASSWORD }, IP),
+      ).rejects.toBeInstanceOf(InvalidCredentialsException);
+      expect(authRepository.activeRefreshTokens('user-davi')).toBe(0);
+      expect(attempts.attempts).toMatchObject([{ succeeded: false, userId: 'user-davi' }]);
+    });
+
     it('tentativas simultâneas também respeitam o limite (reserva antes de conferir a senha)', async () => {
       const { service, passwordHasher, attempts } = setup();
       const compare = vi.spyOn(passwordHasher, 'compare');
@@ -148,9 +163,34 @@ describe('AuthService', () => {
     });
 
     it('reuso de um token já usado encerra todas as sessões', async () => {
-      const { service, authRepository } = setup();
+      const { service, authRepository, clock } = setup();
       const first = await service.login({ email: 'davi@example.com', password: PASSWORD }, IP);
       await service.refresh(first.refreshToken);
+
+      clock.advanceMinutes(2);
+      await expect(service.refresh(first.refreshToken)).rejects.toBeInstanceOf(
+        InvalidRefreshTokenException,
+      );
+      expect(authRepository.activeRefreshTokens('user-davi')).toBe(0);
+    });
+
+    it('resposta de renovação perdida: o token antigo vale logo depois, se o novo não foi usado', async () => {
+      const { service, authRepository } = setup();
+      const first = await service.login({ email: 'davi@example.com', password: PASSWORD }, IP);
+      const lost = await service.refresh(first.refreshToken); // o navegador não recebeu
+
+      const retried = await service.refresh(first.refreshToken);
+
+      expect(retried.refreshToken).not.toBe(lost.refreshToken);
+      expect(authRepository.activeRefreshTokens('user-davi')).toBe(1);
+      await expect(service.refresh(retried.refreshToken)).resolves.toBeDefined();
+    });
+
+    it('token antigo apresentado depois que o novo já foi usado é reuso, mesmo na janela', async () => {
+      const { service, authRepository } = setup();
+      const first = await service.login({ email: 'davi@example.com', password: PASSWORD }, IP);
+      const second = await service.refresh(first.refreshToken);
+      await service.refresh(second.refreshToken);
 
       await expect(service.refresh(first.refreshToken)).rejects.toBeInstanceOf(
         InvalidRefreshTokenException,
@@ -218,6 +258,30 @@ describe('AuthService', () => {
       await expect(
         service.completePasswordReset({ token: oldToken, newPassword: 'nova-senha-bem-longa' }),
       ).rejects.toBeInstanceOf(InvalidPasswordResetTokenException);
+    });
+
+    it('limita os pedidos por usuário: 3 por hora e 5 por dia, sem mudar a resposta', async () => {
+      const { service, emailService, clock } = setup();
+      for (let request = 0; request < 4; request++) {
+        await expect(
+          service.startPasswordReset({ email: 'davi@example.com' }),
+        ).resolves.toBeUndefined();
+      }
+      expect(emailService.sent).toHaveLength(AuthService.RESET_MAX_PER_HOUR);
+
+      // O link em uso continua valendo: o pedido recusado não invalida nada.
+      const lastToken = decodeURIComponent(
+        emailService.sent.at(-1)?.resetUrl.split('#token=')[1] ?? '',
+      );
+      await expect(
+        service.completePasswordReset({ token: lastToken, newPassword: 'nova-senha-bem-longa' }),
+      ).resolves.toBeUndefined();
+
+      clock.advanceMinutes(61);
+      for (let request = 0; request < 3; request++) {
+        await service.startPasswordReset({ email: 'davi@example.com' });
+      }
+      expect(emailService.sent).toHaveLength(AuthService.RESET_MAX_PER_DAY);
     });
 
     it('link expira em 1 hora', async () => {

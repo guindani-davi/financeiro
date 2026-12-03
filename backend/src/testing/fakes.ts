@@ -15,7 +15,13 @@ import {
   type LoginAttempt,
   type LoginAttemptLimits,
 } from '../auth/models/auth-tokens.model.js';
-import { IAuthRepository, type NewToken } from '../auth/repositories/i.auth.repository.js';
+import {
+  IAuthRepository,
+  type IssueRefreshTokenOptions,
+  type IssueRefreshTokenOutcome,
+  type NewToken,
+  type PasswordResetLimits,
+} from '../auth/repositories/i.auth.repository.js';
 import { ILoginAttemptsRepository } from '../auth/repositories/i.login-attempts.repository.js';
 import { IClock } from '../clock/i.clock.js';
 import { EntityNotFoundException } from '../common/exceptions/domain/implementations/entity-not-found/entity-not-found.exception.js';
@@ -136,6 +142,8 @@ export class FakeUsersService extends IUsersService {
 interface StoredToken extends NewToken {
   revokedAt: Date | null;
   usedAt: Date | null;
+  createdAt?: Date;
+  replacedBy?: string;
 }
 
 export class FakeAuthRepository extends IAuthRepository {
@@ -147,9 +155,47 @@ export class FakeAuthRepository extends IAuthRepository {
     super();
   }
 
-  public storeRefreshToken(token: NewToken): Promise<void> {
+  /** Mesma ordem da função SQL: confere o usuário, troca o token e grava o novo. */
+  public issueRefreshToken(
+    token: NewToken,
+    options: IssueRefreshTokenOptions,
+  ): Promise<IssueRefreshTokenOutcome> {
+    const rotated = options.rotateFrom
+      ? this.refreshTokens.find((candidate) => candidate.id === options.rotateFrom)
+      : undefined;
+    const currentPassword = this.passwords.get(token.userId);
+    if (
+      options.expectedHashedPassword !== undefined &&
+      currentPassword !== undefined &&
+      currentPassword !== options.expectedHashedPassword
+    ) {
+      if (rotated && !rotated.revokedAt) rotated.revokedAt = this.clock.now();
+      return Promise.resolve('invalid');
+    }
+    if (options.rotateFrom !== undefined) {
+      if (!rotated) return Promise.resolve('reused');
+      if (!rotated.revokedAt) {
+        rotated.revokedAt = this.clock.now();
+        rotated.replacedBy = token.id;
+      } else {
+        const graceMs = (options.reuseGraceSeconds ?? 0) * 1000;
+        const replacement = this.refreshTokens.find(
+          (candidate) => candidate.id === rotated.replacedBy,
+        );
+        if (
+          !replacement ||
+          replacement.revokedAt ||
+          replacement.replacedBy ||
+          rotated.revokedAt.getTime() <= this.clock.now().getTime() - graceMs
+        ) {
+          return Promise.resolve('reused');
+        }
+        replacement.revokedAt = this.clock.now();
+        replacement.replacedBy = token.id;
+      }
+    }
     this.refreshTokens.push({ ...token, revokedAt: null, usedAt: null });
-    return Promise.resolve();
+    return Promise.resolve('issued');
   }
 
   public getRefreshTokenByHash(hashedToken: string): Promise<RefreshToken | null> {
@@ -179,16 +225,27 @@ export class FakeAuthRepository extends IAuthRepository {
     return Promise.resolve();
   }
 
-  public storePasswordResetToken(token: NewToken): Promise<void> {
-    this.resetTokens.push({ ...token, revokedAt: null, usedAt: null });
-    return Promise.resolve();
-  }
-
-  public invalidatePasswordResetTokens(userId: string): Promise<void> {
-    for (const token of this.resetTokens) {
-      if (token.userId === userId && !token.usedAt) token.usedAt = this.clock.now();
+  public replacePasswordResetToken(token: NewToken, limits: PasswordResetLimits): Promise<boolean> {
+    const now = this.clock.now().getTime();
+    const since = (minutes: number) =>
+      this.resetTokens.filter(
+        (stored) =>
+          stored.userId === token.userId &&
+          (stored.createdAt?.getTime() ?? 0) > now - minutes * 60_000,
+      ).length;
+    if (since(60) >= limits.maxPerHour || since(24 * 60) >= limits.maxPerDay) {
+      return Promise.resolve(false);
     }
-    return Promise.resolve();
+    for (const stored of this.resetTokens) {
+      if (stored.userId === token.userId && !stored.usedAt) stored.usedAt = this.clock.now();
+    }
+    this.resetTokens.push({
+      ...token,
+      revokedAt: null,
+      usedAt: null,
+      createdAt: this.clock.now(),
+    });
+    return Promise.resolve(true);
   }
 
   public getActivePasswordResetTokenByHash(

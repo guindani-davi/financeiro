@@ -1518,6 +1518,7 @@ export type Database = {
           expires_at: string;
           hashed_token: string;
           id: string;
+          replaced_by: string | null;
           revoked_at: string | null;
           updated_at: string;
           updated_by: string;
@@ -1530,6 +1531,7 @@ export type Database = {
           expires_at: string;
           hashed_token: string;
           id: string;
+          replaced_by?: string | null;
           revoked_at?: string | null;
           updated_at: string;
           updated_by: string;
@@ -1541,6 +1543,7 @@ export type Database = {
           expires_at?: string;
           hashed_token?: string;
           id?: string;
+          replaced_by?: string | null;
           revoked_at?: string | null;
           updated_at?: string;
           updated_by?: string;
@@ -1552,6 +1555,13 @@ export type Database = {
             columns: ['created_by'];
             isOneToOne: false;
             referencedRelation: 'users';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'refresh_tokens_replaced_by_fkey';
+            columns: ['replaced_by'];
+            isOneToOne: false;
+            referencedRelation: 'refresh_tokens';
             referencedColumns: ['id'];
           },
           {
@@ -2387,6 +2397,19 @@ export type Database = {
         }[];
       };
       investment_balance_at: { Args: { p_account_id: string; p_date: string }; Returns: number };
+      issue_refresh_token: {
+        Args: {
+          p_expected_hashed_password?: string;
+          p_expires_at: string;
+          p_hashed_token: string;
+          p_id: string;
+          p_now: string;
+          p_reuse_grace_seconds?: number;
+          p_rotate_from?: string;
+          p_user_id: string;
+        };
+        Returns: string;
+      };
       list_transactions: {
         Args: { p_filters: Json; p_limit: number; p_page: number; p_viewer_id: string };
         Returns: Json;
@@ -2422,6 +2445,18 @@ export type Database = {
       };
       save_refund_links: {
         Args: { p_audit: Json; p_expected_updated_at: string; p_links: Json; p_refund_id: string };
+        Returns: boolean;
+      };
+      start_password_reset: {
+        Args: {
+          p_expires_at: string;
+          p_hashed_token: string;
+          p_id: string;
+          p_max_per_day: number;
+          p_max_per_hour: number;
+          p_now: string;
+          p_user_id: string;
+        };
         Returns: boolean;
       };
       update_transaction_with_items: {

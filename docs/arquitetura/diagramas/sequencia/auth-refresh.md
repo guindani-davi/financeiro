@@ -25,21 +25,19 @@ sequenceDiagram
     R-->>S: RefreshToken | null
     alt não encontrado ou expirado
         S-->>C: InvalidRefreshTokenException
-    else já revogado (reuso: sinal de roubo)
-        S->>R: revokeAllRefreshTokens(userId)
-        S-->>C: InvalidRefreshTokenException
-    else ativo
-        S->>R: revokeRefreshTokenIfActive(token)
-        R->>DB: update revoked_at = now where id and revoked_at is null
-        alt outra requisição usou antes (0 linhas)
+    else encontrado (ativo ou já trocado)
+        S->>US: findActiveById(userId)
+        Note over S,US: arquivado → revoga o token e InvalidRefreshTokenException
+        S->>TH: generate() + hash()
+        S->>R: issueRefreshToken(novo hash, expiresAt, rotateFrom = token)
+        R->>DB: issue_refresh_token: trava o usuário, revoga o apresentado (guardando o substituto) e grava o novo numa transação
+        Note over R,DB: já trocado há até 60 s e com o substituto nunca usado = resposta perdida:<br/>troca o substituto. Fora disso = reuso (sinal de roubo)
+        Note over R,DB: a mesma trava da redefinição de senha: as duas nunca se intercalam
+        alt outra requisição usou antes ('reused')
             S->>R: revokeAllRefreshTokens(userId)
             S-->>C: InvalidRefreshTokenException
-        else revogado agora
-            S->>US: findActiveById(userId)
-            Note over S,US: arquivado → InvalidRefreshTokenException
+        else 'issued'
             S->>J: signAsync({ sub: userId })
-            S->>TH: generate() + hash()
-            S->>R: storeRefreshToken(novo hash, expiresAt)
             S-->>C: IssuedSession
             C->>C: RefreshTokenCookie.set(res, novo refreshToken, expiresAt)
             C-->>W: 200 { data: { accessToken, accessTokenExpiresAt, user } } + Set-Cookie

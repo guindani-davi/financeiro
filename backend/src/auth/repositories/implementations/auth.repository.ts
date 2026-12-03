@@ -7,7 +7,13 @@ import {
 } from '../../../database/errors/postgres-error.mapper.js';
 import { InvalidPasswordResetTokenException } from '../../exceptions/invalid-password-reset-token/invalid-password-reset-token.exception.js';
 import { PasswordResetToken, RefreshToken } from '../../models/auth-tokens.model.js';
-import { IAuthRepository, type NewToken } from '../i.auth.repository.js';
+import {
+  IAuthRepository,
+  type IssueRefreshTokenOptions,
+  type IssueRefreshTokenOutcome,
+  type NewToken,
+  type PasswordResetLimits,
+} from '../i.auth.repository.js';
 
 const SESSION: EntityLabels = { definite: 'a sessão', indefinite: 'uma sessão' };
 const RESET: EntityLabels = { definite: 'o pedido de redefinição', indefinite: 'um pedido' };
@@ -23,11 +29,26 @@ export class AuthRepository extends IAuthRepository {
     this.clock = clock;
   }
 
-  public async storeRefreshToken(token: NewToken): Promise<void> {
-    const { error } = await this.database.client
-      .from('refresh_tokens')
-      .insert(this.toInsert(token));
+  public async issueRefreshToken(
+    token: NewToken,
+    options: IssueRefreshTokenOptions,
+  ): Promise<IssueRefreshTokenOutcome> {
+    const { data, error } = await this.database.client.rpc('issue_refresh_token', {
+      p_id: token.id,
+      p_user_id: token.userId,
+      p_hashed_token: token.hashedToken,
+      p_expires_at: token.expiresAt.toISOString(),
+      p_now: this.clock.nowIso(),
+      ...(options.rotateFrom === undefined ? {} : { p_rotate_from: options.rotateFrom }),
+      ...(options.expectedHashedPassword === undefined
+        ? {}
+        : { p_expected_hashed_password: options.expectedHashedPassword }),
+      ...(options.reuseGraceSeconds === undefined
+        ? {}
+        : { p_reuse_grace_seconds: options.reuseGraceSeconds }),
+    });
     if (error) throw toDomainException(error, SESSION);
+    return data as IssueRefreshTokenOutcome;
   }
 
   public async getRefreshTokenByHash(hashedToken: string): Promise<RefreshToken | null> {
@@ -76,21 +97,21 @@ export class AuthRepository extends IAuthRepository {
     if (error) throw toDomainException(error, SESSION);
   }
 
-  public async storePasswordResetToken(token: NewToken): Promise<void> {
-    const { error } = await this.database.client
-      .from('password_reset_tokens')
-      .insert(this.toInsert(token));
+  public async replacePasswordResetToken(
+    token: NewToken,
+    limits: PasswordResetLimits,
+  ): Promise<boolean> {
+    const { data, error } = await this.database.client.rpc('start_password_reset', {
+      p_id: token.id,
+      p_user_id: token.userId,
+      p_hashed_token: token.hashedToken,
+      p_expires_at: token.expiresAt.toISOString(),
+      p_now: this.clock.nowIso(),
+      p_max_per_hour: limits.maxPerHour,
+      p_max_per_day: limits.maxPerDay,
+    });
     if (error) throw toDomainException(error, RESET);
-  }
-
-  public async invalidatePasswordResetTokens(userId: string): Promise<void> {
-    const now = this.clock.nowIso();
-    const { error } = await this.database.client
-      .from('password_reset_tokens')
-      .update({ used_at: now, updated_at: now, updated_by: userId })
-      .eq('user_id', userId)
-      .is('used_at', null);
-    if (error) throw toDomainException(error, RESET);
+    return data === true;
   }
 
   public async getActivePasswordResetTokenByHash(
