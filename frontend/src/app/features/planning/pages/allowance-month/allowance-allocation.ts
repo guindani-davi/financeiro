@@ -154,7 +154,7 @@ export class AllowanceAllocation {
   protected async allocate(): Promise<void> {
     const amount = this.amountCents();
     if (amount === null || amount <= 0 || amount > this.maxCents()) {
-      this.error.set('Informe um valor até o acumulado e o que resta do aporte.');
+      this.error.set('Informe um valor até o acumulado e o que resta do aporte');
       return;
     }
     await this.run(async () => {

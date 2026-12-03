@@ -90,6 +90,11 @@ describe('PersonReceivablePage', () => {
 
     button('Dar baixa').click();
     await settle();
+    const groups = [...root.querySelectorAll('optgroup')].map((group) => [
+      group.label,
+      [...group.querySelectorAll('option')].map((option) => option.textContent?.trim()),
+    ]);
+    expect(groups).toEqual([['Alimentação', ['Mercado', 'Delivery']]]);
     button('Confirmar baixa').click();
     await settle();
 

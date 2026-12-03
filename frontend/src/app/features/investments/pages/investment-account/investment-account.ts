@@ -25,6 +25,7 @@ import {
   type InvestmentSnapshot,
   DomainExceptionCode,
   ReferenceMonth,
+  type SafeUser,
 } from '@financeiro/shared';
 import { firstValueFrom } from 'rxjs';
 import { LucideChevronLeft, LucidePencil } from '@lucide/angular';
@@ -36,6 +37,7 @@ import { InvestmentsApi } from '../../data/investments.api';
 import { MOVEMENT_KIND_LABELS, todayInSaoPaulo } from '../../investment-labels';
 import { RecordHistory } from '../../../history/record-history';
 import { ConfirmService } from '../../../../ui/confirm-dialog/confirm.service';
+import { groupAccountsByOwner } from '../../../../ui/account-groups/account-groups';
 
 type Panel = 'snapshot' | 'movement' | null;
 
@@ -69,6 +71,7 @@ export class InvestmentAccountPage {
 
   protected readonly data = signal<InvestmentAccountDetail | null>(null);
   protected readonly accounts = signal<Account[]>([]);
+  private readonly users = signal<SafeUser[]>([]);
   protected readonly error = signal<string | null>(null);
   protected readonly formError = signal<string | null>(null);
   protected readonly busy = signal(false);
@@ -104,7 +107,11 @@ export class InvestmentAccountPage {
     this.accounts().filter(
       (account) => account.type === AccountType.CHECKING && account.archivedAt === null,
     ),
+  ); /** As correntes por dono, como nos outros seletores de conta. */
+  protected readonly checkingGroups = computed(() =>
+    groupAccountsByOwner(this.checkingAccounts(), this.users()),
   );
+
   protected readonly netCents = computed(
     () => (this.grossCents() ?? 0) - (this.incomeTaxCents() ?? 0) - (this.iofCents() ?? 0),
   );
@@ -146,11 +153,11 @@ export class InvestmentAccountPage {
     if (!account || this.savingName()) return;
     const nickname = this.nameDraft().trim();
     if (!nickname) {
-      this.nameError.set('Informe o nome da caixinha.');
+      this.nameError.set('Informe o nome da caixinha');
       return;
     }
     if (nickname.length > this.nameMaxLength) {
-      this.nameError.set(`O nome pode ter até ${this.nameMaxLength} caracteres.`);
+      this.nameError.set(`O nome pode ter até ${this.nameMaxLength} caracteres`);
       return;
     }
     if (nickname === account.nickname) {
@@ -181,14 +188,14 @@ export class InvestmentAccountPage {
     this.formError.set(null);
     this.panel.set(this.panel() === panel ? null : panel);
     if (panel === 'movement' && !this.counterpartId()) {
-      this.counterpartId.set(this.checkingAccounts()[0]?.id ?? '');
+      this.counterpartId.set(this.checkingGroups()[0]?.accounts[0]?.id ?? '');
     }
   }
 
   protected saveSnapshot(): Promise<void> {
     const cents = this.snapshotCents();
     if (cents === null || cents < 0) {
-      this.formError.set('Informe o saldo que o app do banco mostra.');
+      this.formError.set('Informe o saldo que o app do banco mostra');
       return Promise.resolve();
     }
     return this.run(async () => {
@@ -207,15 +214,15 @@ export class InvestmentAccountPage {
     const gross = this.grossCents();
     const kind = this.kind();
     if (gross === null || gross <= 0) {
-      this.formError.set('Informe o valor.');
+      this.formError.set('Informe o valor');
       return Promise.resolve();
     }
     if (kind !== InvestmentMovementKind.ADJUSTMENT && !this.counterpartId()) {
-      this.formError.set('Escolha a conta corrente.');
+      this.formError.set('Escolha a conta corrente');
       return Promise.resolve();
     }
     if (kind === InvestmentMovementKind.WITHDRAWAL && this.netCents() <= 0) {
-      this.formError.set('IR e IOF não podem somar o bruto ou mais.');
+      this.formError.set('IR e IOF não podem somar o bruto ou mais');
       return Promise.resolve();
     }
     const body: CreateInvestmentMovementBody = {
@@ -281,11 +288,13 @@ export class InvestmentAccountPage {
 
   private async load(accountId: string): Promise<void> {
     try {
-      const [data, accounts] = await Promise.all([
+      const [data, accounts, users] = await Promise.all([
         firstValueFrom(this.api.detail(accountId)),
         firstValueFrom(this.api.listAccounts()),
+        firstValueFrom(this.api.listUsers()),
       ]);
       this.accounts.set(accounts);
+      this.users.set(users);
       this.data.set(data);
       this.error.set(null);
     } catch (error) {

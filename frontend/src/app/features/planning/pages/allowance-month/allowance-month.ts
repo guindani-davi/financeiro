@@ -67,7 +67,7 @@ export class AllowanceMonthPage {
     const current = this.editing();
     if (!current) return;
     if (current.basicCents === null || current.extraCents === null) {
-      this.error.set('Informe a mesada básica e a extra (pode ser zero).');
+      this.error.set('Informe a mesada básica e a extra (pode ser zero)');
       return;
     }
     this.busy.set(true);

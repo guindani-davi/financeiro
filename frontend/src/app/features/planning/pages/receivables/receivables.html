@@ -1,7 +1,7 @@
 <app-planning-nav />
 <h1 class="text-2xl font-medium">A receber</h1>
 <p class="text-secondary-ink mt-2 max-w-prose text-sm">
-  Partes de gastos divididos que as pessoas ainda não devolveram, menos o crédito delas.
+  Partes de gastos divididos que as pessoas ainda não devolveram, menos o crédito delas
 </p>
 
 @if (store.error(); as error) {
@@ -13,7 +13,7 @@
   </section>
 
   @if (summary.people.length === 0) {
-    <p class="mt-6 text-sm text-muted">Ninguém deve nada ao casal.</p>
+    <p class="mt-6 text-sm text-muted">Ninguém deve nada ao casal</p>
   } @else {
     <ul class="mt-4 grid gap-3">
       @for (item of summary.people; track item.person.id) {

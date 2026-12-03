@@ -12,8 +12,20 @@ import { FinancingApi } from '../../data/financing.api';
 import { FinancingPage, parseRate } from './financing-page';
 
 const ACCOUNTS = [
-  { id: 'fin', type: AccountType.FINANCING, nickname: 'Apartamento', archivedAt: null },
-  { id: 'chk', type: AccountType.CHECKING, nickname: 'Conta casal', archivedAt: null },
+  {
+    id: 'fin',
+    ownerId: null,
+    type: AccountType.FINANCING,
+    nickname: 'Apartamento',
+    archivedAt: null,
+  },
+  {
+    id: 'chk',
+    ownerId: null,
+    type: AccountType.CHECKING,
+    nickname: 'Conta casal',
+    archivedAt: null,
+  },
 ] as unknown as Account[];
 
 const SUMMARY: FinancingSummary = {
@@ -96,6 +108,7 @@ describe('FinancingPage', () => {
           provide: FinancingApi,
           useValue: {
             listAccounts: () => of(ACCOUNTS),
+            listUsers: () => of([]),
             summary: () => of(SUMMARY),
             createInstallment: (_: string, body: SaveFinancingInstallmentBody) => {
               created.push(body);

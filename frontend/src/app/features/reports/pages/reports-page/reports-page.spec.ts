@@ -87,14 +87,49 @@ describe('ReportsPage', () => {
               queries.push(query);
               return of(REPORT);
             },
-            listAccounts: () => of([]),
-            listUsers: () => of([{ id: 'me', name: 'Davi', email: 'd@x' }]),
+            listAccounts: () =>
+              of([
+                {
+                  id: 'a1',
+                  ownerId: 'josy',
+                  type: 'checking',
+                  nickname: 'Conta Itaú',
+                  archivedAt: null,
+                },
+                {
+                  id: 'a2',
+                  ownerId: 'me',
+                  type: 'checking',
+                  nickname: 'Conta Itaú',
+                  archivedAt: null,
+                },
+              ]),
+            listUsers: () =>
+              of([
+                { id: 'me', name: 'Davi', email: 'd@x' },
+                { id: 'josy', name: 'Josy', email: 'j@x' },
+              ]),
           },
         },
       ],
     });
     fixture = TestBed.createComponent(ReportsPage);
     await settle();
+  });
+
+  it('o filtro de conta agrupa por dono: contas de mesmo apelido ficam distinguíveis', () => {
+    const groups = [
+      ...(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLOptGroupElement>(
+        '#report-account optgroup',
+      ),
+    ].map((group) => [
+      group.label,
+      [...group.querySelectorAll('option')].map((option) => option.value),
+    ]);
+    expect(groups).toEqual([
+      ['Davi', ['a2']],
+      ['Josy', ['a1']],
+    ]);
   });
 
   it('pede os últimos 12 meses e mostra as despesas por categoria, com a mesada numa linha', () => {

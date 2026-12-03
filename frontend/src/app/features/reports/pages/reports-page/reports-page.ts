@@ -13,6 +13,7 @@ import { errorMessageOf } from '../../../../core/http/api-error';
 import { SessionStore } from '../../../../core/session/session.store';
 import { todayInSaoPaulo } from '../../../investments/investment-labels';
 import { ReportsApi } from '../../data/reports.api';
+import { groupAccountsByOwner } from '../../../../ui/account-groups/account-groups';
 
 export type ReportTab = 'expenses' | 'evolution' | 'income';
 
@@ -77,6 +78,9 @@ export class ReportsPage {
   protected readonly accountOptions = computed(() =>
     this.accounts().filter((account) => account.archivedAt === null),
   );
+  protected readonly accountGroups = computed(() =>
+    groupAccountsByOwner(this.accountOptions(), this.users()),
+  );
 
   public constructor() {
     void this.loadOptions();
@@ -129,7 +133,7 @@ export class ReportsPage {
     accountId: string;
   }): Promise<void> {
     if (query.to < query.from) {
-      this.error.set('O fim do período vem antes do início.');
+      this.error.set('O fim do período vem antes do início');
       return;
     }
     const months =
@@ -138,7 +142,7 @@ export class ReportsPage {
       Number(query.from.slice(5, 7)) +
       1;
     if (months > REPORT_MAX_MONTHS) {
-      this.error.set(`Escolha um período de até ${REPORT_MAX_MONTHS} meses.`);
+      this.error.set(`Escolha um período de até ${REPORT_MAX_MONTHS} meses`);
       return;
     }
     this.loading.set(true);

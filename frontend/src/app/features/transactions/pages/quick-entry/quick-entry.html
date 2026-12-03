@@ -17,10 +17,14 @@
       class="select w-full"
       (change)="selectAccount($any($event.target).value)"
     >
-      @for (item of accounts(); track item.id) {
-        <option [value]="item.id" [selected]="item.id === accountId()">
-          {{ item.nickname }} · {{ store.ownerName(item) }}
-        </option>
+      @for (group of accountGroups(); track group.ownerId) {
+        <optgroup [label]="group.ownerName">
+          @for (item of group.accounts; track item.id) {
+            <option [value]="item.id" [selected]="item.id === accountId()">
+              {{ item.nickname }}
+            </option>
+          }
+        </optgroup>
       }
     </select>
   </div>

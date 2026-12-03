@@ -29,8 +29,12 @@
         <label class="field-label" for="from">De</label>
         <select id="from" class="select w-full" [formField]="transferForm.fromAccountId">
           <option value="" disabled>Escolha…</option>
-          @for (account of accountOptions(); track account.id) {
-            <option [value]="account.id">{{ store.accountLabel(account.id) }}</option>
+          @for (group of accountGroups(); track group.ownerId) {
+            <optgroup [label]="group.ownerName">
+              @for (account of group.accounts; track account.id) {
+                <option [value]="account.id">{{ account.nickname }}</option>
+              }
+            </optgroup>
           }
         </select>
       </div>
@@ -46,8 +50,12 @@
         <label class="field-label" for="to">Para</label>
         <select id="to" class="select w-full" [formField]="transferForm.toAccountId">
           <option value="" disabled>Escolha…</option>
-          @for (account of accountOptions(); track account.id) {
-            <option [value]="account.id">{{ store.accountLabel(account.id) }}</option>
+          @for (group of accountGroups(); track group.ownerId) {
+            <optgroup [label]="group.ownerName">
+              @for (account of group.accounts; track account.id) {
+                <option [value]="account.id">{{ account.nickname }}</option>
+              }
+            </optgroup>
           }
         </select>
       </div>

@@ -56,10 +56,12 @@
     (change)="setAccount($any($event.target).value)"
   >
     <option value="">Todas as contas</option>
-    @for (account of store.accounts(); track account.id) {
-      <option [value]="account.id">
-        {{ account.nickname }}{{ store.ownerName(account) ? ' · ' + store.ownerName(account) : '' }}
-      </option>
+    @for (group of accountGroups(); track group.ownerId) {
+      <optgroup [label]="group.ownerName">
+        @for (account of group.accounts; track account.id) {
+          <option [value]="account.id">{{ account.nickname }}</option>
+        }
+      </optgroup>
     }
   </select>
   <select

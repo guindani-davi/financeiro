@@ -15,6 +15,7 @@ import { MoneyInput } from '../../../../ui/money-input/money-input';
 import { ITransactionsApi } from '../../data/i.transactions.api';
 import { TransactionsStore } from '../../state/transactions.store';
 import { groupByCategory } from '../../../../ui/category-groups/category-groups';
+import { groupAccountsByOwner } from '../../../../ui/account-groups/account-groups';
 
 const LAST_ACCOUNT_KEY = 'financeiro.quick-entry-account';
 /** Quantas subcategorias aparecem como botões; as outras ficam na lista. */
@@ -76,6 +77,11 @@ export class QuickEntry {
       );
   });
 
+  /** Por dono, mantendo as de benefício primeiro. */
+  protected readonly accountGroups = computed(() =>
+    groupAccountsByOwner(this.accounts(), this.store.users(), { keepOrder: true }),
+  );
+
   protected readonly account = computed(() =>
     this.accounts().find((account) => account.id === this.accountId()),
   );
@@ -98,10 +104,10 @@ export class QuickEntry {
   });
 
   protected readonly problem = computed(() => {
-    if (!this.account()) return 'Escolha a conta.';
-    if (!this.amountCents() || this.amountCents()! <= 0) return 'Informe o valor.';
-    if (!this.subcategoryId()) return 'Escolha a subcategoria.';
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(this.date())) return 'Informe a data.';
+    if (!this.account()) return 'Escolha a conta';
+    if (!this.amountCents() || this.amountCents()! <= 0) return 'Informe o valor';
+    if (!this.subcategoryId()) return 'Escolha a subcategoria';
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(this.date())) return 'Informe a data';
     return null;
   });
 
@@ -157,7 +163,7 @@ export class QuickEntry {
       } catch {
         // Sem armazenamento: vale só nesta visita.
       }
-      this.notice.set(`Salvo: ${Money.fromCents(amount).format()} em ${label}.`);
+      this.notice.set(`Salvo: ${Money.fromCents(amount).format()} em ${label}`);
       // Pronto para o próximo: mesma conta e data; valor, subcategoria e descrição limpos.
       this.amountCents.set(null);
       this.subcategoryId.set('');

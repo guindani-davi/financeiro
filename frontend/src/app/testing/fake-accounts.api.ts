@@ -146,7 +146,7 @@ export class FakeAccountsApi extends IAccountsApi {
   }
 
   private notFound(): ApiError {
-    return new ApiError(DomainExceptionCode.ENTITY_NOT_FOUND, 'Não encontramos a conta.', 404);
+    return new ApiError(DomainExceptionCode.ENTITY_NOT_FOUND, 'Não encontramos a conta', 404);
   }
 
   private timestamp(): string {

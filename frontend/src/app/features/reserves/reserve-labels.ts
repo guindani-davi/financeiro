@@ -32,9 +32,9 @@ export function parsePercent(text: string): number | null {
 
 /** "no ritmo dos últimos 6 meses, o alvo chega em N meses". */
 export function projectionLabel(monthsToTarget: number | null, hasTarget: boolean): string {
-  if (!hasTarget) return 'Sem alvo definido.';
-  if (monthsToTarget === null) return 'Sem projeção: alvo atingido ou saldo sem crescer.';
+  if (!hasTarget) return 'Sem alvo definido';
+  if (monthsToTarget === null) return 'Sem projeção: alvo atingido ou saldo sem crescer';
   return monthsToTarget === 1
-    ? 'No ritmo dos últimos 6 meses, o alvo chega em 1 mês.'
-    : `No ritmo dos últimos 6 meses, o alvo chega em ${monthsToTarget} meses.`;
+    ? 'No ritmo dos últimos 6 meses, o alvo chega em 1 mês'
+    : `No ritmo dos últimos 6 meses, o alvo chega em ${monthsToTarget} meses`;
 }

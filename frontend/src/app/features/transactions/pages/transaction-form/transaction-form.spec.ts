@@ -44,6 +44,12 @@ function options(fixture: Fixture, selector: string): string[] {
   );
 }
 
+const groupsOf = (root: HTMLElement, selector: string) =>
+  [...root.querySelectorAll<HTMLOptGroupElement>(`${selector} optgroup`)].map((group) => [
+    group.label,
+    [...group.querySelectorAll('option')].map((option) => option.textContent?.trim()),
+  ]);
+
 async function submit(fixture: Fixture): Promise<void> {
   element(fixture).querySelector<HTMLButtonElement>('button[type="submit"]')?.click();
   await fixture.whenStable();
@@ -82,6 +88,13 @@ describe('TransactionForm', () => {
     expect(accounts).toContain(MY_ACCOUNT.id);
     expect(accounts).toContain(SHARED_ACCOUNT.id);
     expect(accounts).not.toContain(PARTNER_ACCOUNT.id);
+  });
+
+  it('agrupa as contas por dono, só com o apelido em cada opção', () => {
+    expect(groupsOf(element(fixture), '#account')).toEqual([
+      ['Davi', [MY_ACCOUNT.nickname, MY_CARD.nickname]],
+      ['Casal', [SHARED_ACCOUNT.nickname]],
+    ]);
   });
 
   it('lança uma despesa dividida em dois itens, com a mesada privada', async () => {
@@ -155,7 +168,7 @@ describe('TransactionForm', () => {
 
     expect(api.created).toHaveLength(0);
     expect(element(fixture).textContent).toContain(
-      'A soma dos itens precisa ser igual ao valor da transação.',
+      'A soma dos itens precisa ser igual ao valor da transação',
     );
   });
 

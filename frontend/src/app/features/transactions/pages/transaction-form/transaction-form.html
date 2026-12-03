@@ -79,10 +79,12 @@
         <label class="field-label" for="account">Conta</label>
         <select id="account" class="select w-full" [formField]="transactionForm.accountId">
           <option value="" disabled>Escolha…</option>
-          @for (account of accountOptions(); track account.id) {
-            <option [value]="account.id">
-              {{ account.nickname }} · {{ store.ownerName(account) }}
-            </option>
+          @for (group of accountGroups(); track group.ownerId) {
+            <optgroup [label]="group.ownerName">
+              @for (account of group.accounts; track account.id) {
+                <option [value]="account.id">{{ account.nickname }}</option>
+              }
+            </optgroup>
           }
         </select>
         <app-field-error [field]="transactionForm.accountId" />

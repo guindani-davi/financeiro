@@ -16,15 +16,15 @@ export function sharesProblem(
   shares: readonly SplitShare[],
 ): string | null {
   if (shares.length === 0) return null;
-  if (shares.some((share) => !share.personId)) return 'Escolha a pessoa de cada parte.';
+  if (shares.some((share) => !share.personId)) return 'Escolha a pessoa de cada parte';
   if (new Set(shares.map((share) => share.personId)).size !== shares.length) {
-    return 'Cada pessoa aparece uma vez só no rateio.';
+    return 'Cada pessoa aparece uma vez só no rateio';
   }
   if (shares.some((share) => !(share.expectedAmountCents > 0))) {
-    return 'Cada parte precisa de um valor maior que zero.';
+    return 'Cada parte precisa de um valor maior que zero';
   }
   const total = shares.reduce((sum, share) => sum + share.expectedAmountCents, 0);
-  if (amountCents !== null && total > amountCents) return 'As partes passam do valor do item.';
+  if (amountCents !== null && total > amountCents) return 'As partes passam do valor do item';
   return null;
 }
 

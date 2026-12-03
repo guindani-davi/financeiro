@@ -13,6 +13,7 @@ import { ApiError, errorMessageOf } from '../../../../core/http/api-error';
 import { MoneyInput } from '../../../../ui/money-input/money-input';
 import { ReceivablesStore } from '../../state/receivables.store';
 import { ConfirmService } from '../../../../ui/confirm-dialog/confirm.service';
+import { groupByCategory } from '../../../../ui/category-groups/category-groups';
 
 /** Baixa em edição numa parte. */
 interface WriteOffDraft {
@@ -40,6 +41,8 @@ const DATE = new Intl.DateTimeFormat('pt-BR', {
 export class PersonReceivablePage {
   private readonly confirm = inject(ConfirmService);
   protected readonly store = inject(ReceivablesStore);
+  /** Subcategorias da baixa, agrupadas pela categoria. */
+  protected readonly expenseGroups = computed(() => groupByCategory(this.store.expenseOptions()));
 
   /** Parâmetro da rota. */
   public readonly personId = input.required<string>();
@@ -103,7 +106,7 @@ export class PersonReceivablePage {
         }),
       );
       this.draft.set(null);
-      this.notice.set('Baixa registrada: virou despesa do casal no mês escolhido.');
+      this.notice.set('Baixa registrada: virou despesa do casal no mês escolhido');
     });
   }
 
@@ -115,7 +118,7 @@ export class PersonReceivablePage {
     await this.run(async () => {
       await this.store.undoWriteOff(writeOff);
       await this.load(this.personId());
-      this.notice.set('Baixa desfeita.');
+      this.notice.set('Baixa desfeita');
     });
   }
 
@@ -125,8 +128,8 @@ export class PersonReceivablePage {
       await this.load(this.personId());
       this.notice.set(
         applied > 0
-          ? 'Crédito aplicado nas partes mais antigas.'
-          : 'Nenhuma parte em aberto para o crédito (ou o reembolso é de uma conta da outra pessoa).',
+          ? 'Crédito aplicado nas partes mais antigas'
+          : 'Nenhuma parte em aberto para o crédito (ou o reembolso é de uma conta da outra pessoa)',
       );
     });
   }

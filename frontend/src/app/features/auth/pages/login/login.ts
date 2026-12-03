@@ -25,9 +25,9 @@ export class Login {
   protected readonly loginForm = form(
     this.model,
     (path) => {
-      required(path.email, { message: 'Informe o e-mail.' });
-      email(path.email, { message: 'E-mail inválido.' });
-      required(path.password, { message: 'Informe a senha.' });
+      required(path.email, { message: 'Informe o e-mail' });
+      email(path.email, { message: 'E-mail inválido' });
+      required(path.password, { message: 'Informe a senha' });
     },
     {
       submission: {

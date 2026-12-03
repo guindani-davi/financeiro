@@ -60,7 +60,7 @@ export class PeopleSettings implements OnInit {
     const draft = this.draft();
     if (!draft) return Promise.resolve();
     if (!draft.name.trim()) {
-      this.error.set('Dê um nome à pessoa.');
+      this.error.set('Dê um nome à pessoa');
       return Promise.resolve();
     }
     const body = {

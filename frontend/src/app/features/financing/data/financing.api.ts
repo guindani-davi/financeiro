@@ -4,6 +4,7 @@ import type {
   CreateFinancingPrepaymentBody,
   FinancingPaymentCandidate,
   FinancingSummary,
+  SafeUser,
   SaveFinancingContractBody,
   SaveFinancingInstallmentBody,
 } from '@financeiro/shared';
@@ -18,6 +19,11 @@ export class FinancingApi {
   /** Só os campos de dados (sem os métodos do modelo). */
   public listAccounts(): Observable<Account[]> {
     return this.api.get<Account[]>('/accounts');
+  }
+
+  /** Nomes dos donos, para agrupar as contas nos seletores. */
+  public listUsers(): Observable<SafeUser[]> {
+    return this.api.get<SafeUser[]>('/users');
   }
 
   public summary(accountId: string): Observable<FinancingSummary> {

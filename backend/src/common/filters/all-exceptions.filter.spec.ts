@@ -38,7 +38,7 @@ describe('AllExceptionsFilter', () => {
     expect(json).toHaveBeenCalledWith(
       expect.objectContaining({
         error: DomainExceptionCode.ENTITY_NOT_FOUND,
-        message: 'Não encontramos a conta.',
+        message: 'Não encontramos a conta',
         timestamp: '2026-11-16T12:00:00.000Z',
       }),
     );

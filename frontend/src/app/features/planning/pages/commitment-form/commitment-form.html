@@ -127,7 +127,7 @@
         }
       } @else {
         <p class="text-sm text-muted sm:col-span-2">
-          Cada mês aparece como “a informar” até alguém digitar o valor.
+          Cada mês aparece como “a informar” até alguém digitar o valor
         </p>
       }
 
@@ -167,10 +167,14 @@
           (change)="defaultAccountId.set($any($event.target).value)"
         >
           <option value="">Nenhuma</option>
-          @for (account of store.accounts(); track account.id) {
-            <option [value]="account.id" [selected]="account.id === defaultAccountId()">
-              {{ account.nickname }}
-            </option>
+          @for (group of accountGroups(); track group.ownerId) {
+            <optgroup [label]="group.ownerName">
+              @for (account of group.accounts; track account.id) {
+                <option [value]="account.id" [selected]="account.id === defaultAccountId()">
+                  {{ account.nickname }}
+                </option>
+              }
+            </optgroup>
           }
         </select>
       </label>

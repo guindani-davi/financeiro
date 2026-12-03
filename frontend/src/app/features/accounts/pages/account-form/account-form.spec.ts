@@ -47,9 +47,9 @@ describe('AccountForm', () => {
     await open();
     await submit(fixture);
     const text = element(fixture).textContent ?? '';
-    expect(text).toContain('Escolha o dono da conta.');
-    expect(text).toContain('Escolha a instituição.');
-    expect(text).toContain('Informe um apelido.');
+    expect(text).toContain('Escolha o dono da conta');
+    expect(text).toContain('Escolha a instituição');
+    expect(text).toContain('Informe um apelido');
     expect(api.created).toHaveLength(0);
   });
 
@@ -83,7 +83,7 @@ describe('AccountForm', () => {
     await open();
     setValue(fixture, '#opening-balance', '12,345');
     await submit(fixture);
-    expect(element(fixture).textContent).toContain('Informe um valor, ex.: 1.234,56.');
+    expect(element(fixture).textContent).toContain('Informe um valor, ex.: 1.234,56');
   });
 
   it('na edição, preenche o formulário e não oferece instituição arquivada que não é a atual', async () => {
@@ -122,7 +122,7 @@ describe('AccountForm', () => {
     await fixture.whenStable();
     await submit(fixture);
     expect(api.created).toEqual([]);
-    expect(element(fixture).textContent).toContain('Informe um dia de 1 a 31.');
+    expect(element(fixture).textContent).toContain('Informe um dia de 1 a 31');
 
     setValue(fixture, '#closing-day', '3');
     setValue(fixture, '#due-day', '10');

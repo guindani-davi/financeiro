@@ -22,7 +22,7 @@
   <p class="alert alert-warning alert-soft mt-4">
     Crie a conta do financiamento em
     <a class="link link-hover link-primary" routerLink="/accounts/new">Contas › Nova conta</a> (tipo
-    Financiamento, do casal) e volte aqui para cadastrar o contrato.
+    Financiamento, do casal) e volte aqui para cadastrar o contrato
   </p>
 } @else if (data(); as summary) {
   @if (formError(); as message) {
@@ -32,7 +32,7 @@
   @if (summary.contract === null && panel() !== 'contract') {
     <div class="alert alert-warning alert-soft mt-4">
       Cadastre o contrato: valor financiado, taxa, prazo e o saldo devedor de quando você começa a
-      acompanhar no app.
+      acompanhar no app
       <button class="btn btn-primary ml-2" type="button" (click)="open('contract')">
         Cadastrar contrato
       </button>
@@ -165,8 +165,8 @@
       <p class="text-sm text-muted sm:col-span-3">
         {{
           editingInstallmentId()
-            ? 'Corrigir a parcela.'
-            : 'Já vem com a projeção SAC: confira com o boleto e ajuste.'
+            ? 'Corrigir a parcela'
+            : 'Já vem com a projeção SAC: confira com o boleto e ajuste'
         }}
       </p>
       <label class="block">
@@ -295,10 +295,14 @@
           class="select w-full"
           (change)="counterpartId.set($any($event.target).value)"
         >
-          @for (option of checkingAccounts(); track option.id) {
-            <option [value]="option.id" [selected]="option.id === counterpartId()">
-              {{ option.nickname }}
-            </option>
+          @for (group of checkingGroups(); track group.ownerId) {
+            <optgroup [label]="group.ownerName">
+              @for (option of group.accounts; track option.id) {
+                <option [value]="option.id" [selected]="option.id === counterpartId()">
+                  {{ option.nickname }}
+                </option>
+              }
+            </optgroup>
           }
         </select>
       </label>

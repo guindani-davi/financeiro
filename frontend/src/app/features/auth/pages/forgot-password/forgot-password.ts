@@ -57,8 +57,8 @@ export class ForgotPassword {
   protected readonly requestForm = form(
     this.model,
     (path) => {
-      required(path.email, { message: 'Informe o e-mail.' });
-      email(path.email, { message: 'E-mail inválido.' });
+      required(path.email, { message: 'Informe o e-mail' });
+      email(path.email, { message: 'E-mail inválido' });
     },
     {
       submission: {

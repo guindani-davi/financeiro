@@ -105,6 +105,6 @@ describe('RefundLinks', () => {
         updatedAt: 'v-pix',
       },
     });
-    expect(root.textContent).toContain('Distribuição salva.');
+    expect(root.textContent).toContain('Distribuição salva');
   });
 });

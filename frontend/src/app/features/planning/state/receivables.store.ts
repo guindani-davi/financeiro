@@ -11,7 +11,8 @@ import { IPlanningApi } from '../data/i.planning.api';
 
 export interface ExpenseOption {
   readonly id: string;
-  readonly label: string;
+  readonly categoryName: string;
+  readonly name: string;
 }
 
 /** Planejamento › A receber (UC-43, UC-44). */
@@ -35,7 +36,8 @@ export class ReceivablesStore {
           .filter((subcategory) => subcategory.archivedAt === null && !subcategory.isPrivate)
           .map((subcategory) => ({
             id: subcategory.id,
-            label: `${category.name} › ${subcategory.name}`,
+            categoryName: category.name,
+            name: subcategory.name,
           })),
       ),
   );

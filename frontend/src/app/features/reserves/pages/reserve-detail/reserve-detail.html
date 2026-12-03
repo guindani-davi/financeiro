@@ -133,10 +133,14 @@
           class="select w-full"
           (change)="linkAccountId.set($any($event.target).value)"
         >
-          @for (box of boxes(); track box.id) {
-            <option [value]="box.id" [selected]="box.id === linkAccountId()">
-              {{ box.nickname }}
-            </option>
+          @for (group of boxGroups(); track group.ownerId) {
+            <optgroup [label]="group.ownerName">
+              @for (box of group.accounts; track box.id) {
+                <option [value]="box.id" [selected]="box.id === linkAccountId()">
+                  {{ box.nickname }}
+                </option>
+              }
+            </optgroup>
           }
         </select>
       </label>
