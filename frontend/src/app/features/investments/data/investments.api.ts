@@ -21,6 +21,15 @@ export class InvestmentsApi {
     return this.api.get<Account[]>('/accounts');
   }
 
+  /** Renomeia a caixinha: troca só o apelido da conta (PATCH /accounts/:id). */
+  public renameAccount(
+    accountId: string,
+    nickname: string,
+    updatedAt: Account['updatedAt'],
+  ): Observable<Account> {
+    return this.api.patch<Account>(`/accounts/${accountId}`, { nickname, updatedAt });
+  }
+
   public overview(): Observable<InvestmentsOverview> {
     return this.api.get<InvestmentsOverview>('/investments');
   }

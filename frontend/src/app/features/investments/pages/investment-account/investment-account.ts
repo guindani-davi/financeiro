@@ -1,8 +1,21 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import {
+  afterNextRender,
+  Component,
+  computed,
+  effect,
+  type ElementRef,
+  inject,
+  Injector,
+  input,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
   type Account,
+  ACCOUNT_NICKNAME_MAX_LENGTH,
   AccountType,
   type CreateInvestmentMovementBody,
   HistoryKind,
@@ -10,13 +23,14 @@ import {
   type InvestmentMovement,
   InvestmentMovementKind,
   type InvestmentSnapshot,
+  DomainExceptionCode,
   ReferenceMonth,
 } from '@financeiro/shared';
 import { firstValueFrom } from 'rxjs';
-import { LucideChevronLeft } from '@lucide/angular';
+import { LucideChevronLeft, LucidePencil } from '@lucide/angular';
 import { MoneyPipe } from '../../../../core/formatting/money.pipe';
 import { WealthNav } from '../../../../layout/wealth-nav/wealth-nav';
-import { errorMessageOf } from '../../../../core/http/api-error';
+import { ApiError, errorMessageOf } from '../../../../core/http/api-error';
 import { MoneyInput } from '../../../../ui/money-input/money-input';
 import { InvestmentsApi } from '../../data/investments.api';
 import { MOVEMENT_KIND_LABELS, todayInSaoPaulo } from '../../investment-labels';
@@ -33,6 +47,7 @@ type Panel = 'snapshot' | 'movement' | null;
   selector: 'app-investment-account',
   imports: [
     LucideChevronLeft,
+    LucidePencil,
     RecordHistory,
     WealthNav,
     RouterLink,
@@ -46,6 +61,7 @@ export class InvestmentAccountPage {
   private readonly confirm = inject(ConfirmService);
   protected readonly HistoryKind = HistoryKind;
   private readonly api = inject(InvestmentsApi);
+  private readonly injector = inject(Injector);
   protected readonly Kind = InvestmentMovementKind;
   protected readonly kindLabels = MOVEMENT_KIND_LABELS;
 
@@ -57,6 +73,14 @@ export class InvestmentAccountPage {
   protected readonly formError = signal<string | null>(null);
   protected readonly busy = signal(false);
   protected readonly panel = signal<Panel>(null);
+
+  // Renomear (troca o apelido da conta)
+  protected readonly nameMaxLength = ACCOUNT_NICKNAME_MAX_LENGTH;
+  protected readonly renaming = signal(false);
+  protected readonly nameDraft = signal('');
+  protected readonly nameError = signal<string | null>(null);
+  protected readonly savingName = signal(false);
+  private readonly nameInput = viewChild<ElementRef<HTMLInputElement>>('nameInput');
 
   // Retrato
   protected readonly snapshotDate = signal(todayInSaoPaulo());
@@ -103,6 +127,54 @@ export class InvestmentAccountPage {
 
   protected monthLabel(isoDate: string): string {
     return ReferenceMonth.fromIsoDate(isoDate).format();
+  }
+
+  protected startRename(): void {
+    this.nameDraft.set(this.account()?.nickname ?? '');
+    this.nameError.set(null);
+    this.renaming.set(true);
+    afterNextRender(() => this.nameInput()?.nativeElement.select(), { injector: this.injector });
+  }
+
+  protected cancelRename(): void {
+    this.renaming.set(false);
+    this.nameError.set(null);
+  }
+
+  protected async saveRename(): Promise<void> {
+    const account = this.account();
+    if (!account || this.savingName()) return;
+    const nickname = this.nameDraft().trim();
+    if (!nickname) {
+      this.nameError.set('Informe o nome da caixinha.');
+      return;
+    }
+    if (nickname.length > this.nameMaxLength) {
+      this.nameError.set(`O nome pode ter até ${this.nameMaxLength} caracteres.`);
+      return;
+    }
+    if (nickname === account.nickname) {
+      this.cancelRename();
+      return;
+    }
+    this.savingName.set(true);
+    this.nameError.set(null);
+    try {
+      const updated = await firstValueFrom(
+        this.api.renameAccount(account.id, nickname, account.updatedAt),
+      );
+      this.accounts.update((accounts) =>
+        accounts.map((candidate) => (candidate.id === updated.id ? updated : candidate)),
+      );
+      this.renaming.set(false);
+    } catch (error) {
+      this.nameError.set(errorMessageOf(error));
+      if (error instanceof ApiError && error.is(DomainExceptionCode.CONCURRENT_MODIFICATION)) {
+        await this.load(this.accountId());
+      }
+    } finally {
+      this.savingName.set(false);
+    }
   }
 
   protected open(panel: Panel): void {
