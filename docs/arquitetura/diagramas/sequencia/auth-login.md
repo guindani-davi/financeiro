@@ -38,13 +38,14 @@ sequenceDiagram
             S->>L: registerFailure(attemptId, userId)
             S-->>W: 401 INVALID_CREDENTIALS
         else senha correta
-            S->>L: registerSuccess(attemptId, userId)
-            S->>J: signAsync({ sub: userId }, 15 min)
-            J-->>S: accessToken
             S->>TH: generate()
             TH-->>S: refreshToken (256 bits aleatórios)
             S->>TH: hash(refreshToken)
-            S->>R: storeRefreshToken(sha256, expira em 30 dias)
+            S->>R: issueRefreshToken(sha256, expira em 30 dias, senha conferida)
+            Note over R: issue_refresh_token trava o usuário; se a senha mudou<br/>durante a comparação (redefinição), não grava e o login falha (401)
+            S->>L: registerSuccess(attemptId, userId)
+            S->>J: signAsync({ sub: userId }, 15 min)
+            J-->>S: accessToken
             S-->>C: IssuedSession(accessToken, refreshToken, expiresAt, user)
             C->>C: RefreshTokenCookie.set(res, refreshToken, expiresAt)
             C-->>W: 200 { data: { accessToken, accessTokenExpiresAt, user } } + Set-Cookie refresh_token (HttpOnly)

@@ -115,6 +115,21 @@ describe('AuthService', () => {
       ).resolves.toBeDefined();
     });
 
+    it('login cuja senha foi trocada durante a comparação não cria sessão', async () => {
+      const { service, passwordHasher, authRepository, attempts } = setup();
+      vi.spyOn(passwordHasher, 'compare').mockImplementation(() => {
+        // A redefinição termina enquanto o bcrypt confere a senha antiga.
+        authRepository.passwords.set('user-davi', 'hashed:senha-nova-bem-longa');
+        return Promise.resolve(true);
+      });
+
+      await expect(
+        service.login({ email: 'davi@example.com', password: PASSWORD }, IP),
+      ).rejects.toBeInstanceOf(InvalidCredentialsException);
+      expect(authRepository.activeRefreshTokens('user-davi')).toBe(0);
+      expect(attempts.attempts).toMatchObject([{ succeeded: false, userId: 'user-davi' }]);
+    });
+
     it('tentativas simultâneas também respeitam o limite (reserva antes de conferir a senha)', async () => {
       const { service, passwordHasher, attempts } = setup();
       const compare = vi.spyOn(passwordHasher, 'compare');
