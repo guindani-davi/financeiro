@@ -16,6 +16,7 @@ import {
 import { TransactionsStore } from '../../state/transactions.store';
 import { RecordHistory } from '../../../history/record-history';
 import { ConfirmService } from '../../../../ui/confirm-dialog/confirm.service';
+import { groupAccountsByOwner } from '../../../../ui/account-groups/account-groups';
 
 function todayInSaoPaulo(): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
@@ -76,6 +77,10 @@ export class TransferForm {
           used.has(account.id),
       );
   });
+
+  protected readonly accountGroups = computed(() =>
+    groupAccountsByOwner(this.accountOptions(), this.store.users()),
+  );
 
   public constructor() {
     this.autoMonth = this.model().referenceMonth;

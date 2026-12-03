@@ -50,10 +50,14 @@
       (change)="accountId.set($any($event.target).value)"
     >
       <option value="" [selected]="accountId() === ''">Todas</option>
-      @for (account of accountOptions(); track account.id) {
-        <option [value]="account.id" [selected]="accountId() === account.id">
-          {{ account.nickname }}
-        </option>
+      @for (group of accountGroups(); track group.ownerId) {
+        <optgroup [label]="group.ownerName">
+          @for (account of group.accounts; track account.id) {
+            <option [value]="account.id" [selected]="accountId() === account.id">
+              {{ account.nickname }}
+            </option>
+          }
+        </optgroup>
       }
     </select>
   </label>

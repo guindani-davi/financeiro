@@ -1,0 +1,54 @@
+import { AccountType } from '@financeiro/shared';
+
+/** O mínimo de uma conta para agrupar num seletor. */
+export interface GroupableAccount {
+  readonly ownerId: string | null;
+  readonly type: AccountType;
+  readonly nickname: string;
+}
+
+/** Contas de um dono num seletor (vira um `<optgroup>`): só o apelido em cada opção. */
+export interface AccountOwnerGroup<T> {
+  /** `null` = contas do casal. */
+  readonly ownerId: string | null;
+  readonly ownerName: string;
+  readonly accounts: readonly T[];
+}
+
+/** Ordem dos tipos dentro do dono (a mesma do campo "Tipo" e da página Contas). */
+const TYPE_ORDER: readonly AccountType[] = Object.values(AccountType);
+
+/**
+ * Agrupa as contas por dono, como na página Contas: os usuários na ordem em que vieram e o casal
+ * por último. Dentro do dono, por tipo e depois pelo apelido; com `keepOrder`, na ordem em que
+ * vieram (quando a tela já ordena de propósito). Donos sem conta não aparecem.
+ */
+export function groupAccountsByOwner<T extends GroupableAccount>(
+  accounts: readonly T[],
+  users: readonly { readonly id: string; readonly name: string }[],
+  { keepOrder = false }: { keepOrder?: boolean } = {},
+): AccountOwnerGroup<T>[] {
+  const sorted = keepOrder
+    ? [...accounts]
+    : [...accounts].sort(
+        (a, b) =>
+          TYPE_ORDER.indexOf(a.type) - TYPE_ORDER.indexOf(b.type) ||
+          a.nickname.localeCompare(b.nickname, 'pt-BR'),
+      );
+  const known = new Set<string | null>([...users.map((user) => user.id), null]);
+  const owners: { id: string | null; name: string }[] = [
+    ...users,
+    // Dono que a lista de usuários não traz (não deveria acontecer): as contas não somem.
+    ...[...new Set(sorted.map((account) => account.ownerId))]
+      .filter((id) => !known.has(id))
+      .map((id) => ({ id, name: 'Outro dono' })),
+    { id: null, name: 'Casal' },
+  ];
+  return owners
+    .map((owner) => ({
+      ownerId: owner.id,
+      ownerName: owner.name,
+      accounts: sorted.filter((account) => account.ownerId === owner.id),
+    }))
+    .filter((group) => group.accounts.length > 0);
+}

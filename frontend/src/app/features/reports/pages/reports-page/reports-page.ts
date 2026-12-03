@@ -13,6 +13,7 @@ import { errorMessageOf } from '../../../../core/http/api-error';
 import { SessionStore } from '../../../../core/session/session.store';
 import { todayInSaoPaulo } from '../../../investments/investment-labels';
 import { ReportsApi } from '../../data/reports.api';
+import { groupAccountsByOwner } from '../../../../ui/account-groups/account-groups';
 
 export type ReportTab = 'expenses' | 'evolution' | 'income';
 
@@ -76,6 +77,9 @@ export class ReportsPage {
   );
   protected readonly accountOptions = computed(() =>
     this.accounts().filter((account) => account.archivedAt === null),
+  );
+  protected readonly accountGroups = computed(() =>
+    groupAccountsByOwner(this.accountOptions(), this.users()),
   );
 
   public constructor() {

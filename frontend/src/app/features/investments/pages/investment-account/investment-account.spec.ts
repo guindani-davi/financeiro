@@ -22,7 +22,27 @@ const ACCOUNTS = [
     archivedAt: null,
     updatedAt: 'v1',
   },
-  { id: 'chk', type: AccountType.CHECKING, nickname: 'Conta Nubank', archivedAt: null },
+  {
+    id: 'chk',
+    ownerId: 'davi',
+    type: AccountType.CHECKING,
+    nickname: 'Conta Nubank',
+    archivedAt: null,
+  },
+  {
+    id: 'chk-josy',
+    ownerId: 'josy',
+    type: AccountType.CHECKING,
+    nickname: 'Conta Itaú',
+    archivedAt: null,
+  },
+  {
+    id: 'chk-old',
+    ownerId: 'davi',
+    type: AccountType.CHECKING,
+    nickname: 'Antiga',
+    archivedAt: 'x',
+  },
 ] as unknown as Account[];
 
 const DETAIL: InvestmentAccountDetail = {
@@ -125,6 +145,11 @@ describe('InvestmentAccountPage', () => {
               accountLoads += 1;
               return of(ACCOUNTS);
             },
+            listUsers: () =>
+              of([
+                { id: 'davi', name: 'Davi' },
+                { id: 'josy', name: 'Josy' },
+              ]),
             renameAccount: (accountId: string, nickname: string, updatedAt: string) => {
               renames.push({ accountId, nickname, updatedAt });
               if (renameError) return throwError(() => renameError);
@@ -193,6 +218,21 @@ describe('InvestmentAccountPage', () => {
         iofCents: 200,
         counterpartAccountId: 'chk',
       },
+    ]);
+  });
+
+  it('a conta corrente do aporte ou resgate vem agrupada por dono, só com o apelido', async () => {
+    button('Aporte ou resgate').click();
+    await settle();
+    const groups = [
+      ...element<HTMLSelectElement>('#movement-account').querySelectorAll('optgroup'),
+    ].map((group) => [
+      group.label,
+      [...group.querySelectorAll('option')].map((option) => option.textContent?.trim()),
+    ]);
+    expect(groups).toEqual([
+      ['Davi', ['Conta Nubank']],
+      ['Josy', ['Conta Itaú']],
     ]);
   });
 

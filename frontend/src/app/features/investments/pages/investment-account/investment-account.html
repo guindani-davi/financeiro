@@ -167,10 +167,14 @@
             class="select w-full"
             (change)="counterpartId.set($any($event.target).value)"
           >
-            @for (option of checkingAccounts(); track option.id) {
-              <option [value]="option.id" [selected]="option.id === counterpartId()">
-                {{ option.nickname }}
-              </option>
+            @for (group of checkingGroups(); track group.ownerId) {
+              <optgroup [label]="group.ownerName">
+                @for (option of group.accounts; track option.id) {
+                  <option [value]="option.id" [selected]="option.id === counterpartId()">
+                    {{ option.nickname }}
+                  </option>
+                }
+              </optgroup>
             }
           </select>
         </label>

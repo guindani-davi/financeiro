@@ -1,4 +1,4 @@
-import { Component, inject, type OnInit, signal } from '@angular/core';
+import { Component, computed, inject, type OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { type Transaction, TransactionType } from '@financeiro/shared';
 import {
@@ -13,6 +13,7 @@ import { MoneyPipe } from '../../../../core/formatting/money.pipe';
 import { errorMessageOf } from '../../../../core/http/api-error';
 import { formatDay, TRANSACTION_TYPE_LABELS } from '../../transaction-labels';
 import { TransactionsStore } from '../../state/transactions.store';
+import { groupAccountsByOwner } from '../../../../ui/account-groups/account-groups';
 
 @Component({
   selector: 'app-transaction-list',
@@ -30,6 +31,9 @@ import { TransactionsStore } from '../../state/transactions.store';
 })
 export class TransactionList implements OnInit {
   protected readonly store = inject(TransactionsStore);
+  protected readonly accountGroups = computed(() =>
+    groupAccountsByOwner(this.store.accounts(), this.store.users()),
+  );
   protected readonly typeLabels = TRANSACTION_TYPE_LABELS;
   protected readonly typeOptions = [
     TransactionType.EXPENSE,

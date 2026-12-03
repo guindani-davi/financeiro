@@ -17,6 +17,7 @@ import { AMOUNT_TYPE_LABELS, PAYMENT_METHOD_LABELS } from '../../planning-labels
 import { CommitmentsStore } from '../../state/commitments.store';
 import { ConfirmService } from '../../../../ui/confirm-dialog/confirm.service';
 import { groupByCategory } from '../../../../ui/category-groups/category-groups';
+import { groupAccountsByOwner } from '../../../../ui/account-groups/account-groups';
 
 /** `AAAA-MM` do `<input type="month">` ↔ `AAAA-MM-01`. */
 const toMonthInput = (isoDate: string) => isoDate.slice(0, 7);
@@ -32,6 +33,9 @@ export class CommitmentForm {
   private readonly confirm = inject(ConfirmService);
   private readonly router = inject(Router);
   protected readonly store = inject(CommitmentsStore);
+  protected readonly accountGroups = computed(() =>
+    groupAccountsByOwner(this.store.accounts(), this.store.users()),
+  );
   protected readonly Kind = CategoryKind;
   protected readonly amountTypes = Object.values(CommitmentAmountType);
   protected readonly amountTypeLabels = AMOUNT_TYPE_LABELS;

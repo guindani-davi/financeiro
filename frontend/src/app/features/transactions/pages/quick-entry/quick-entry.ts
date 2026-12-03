@@ -15,6 +15,7 @@ import { MoneyInput } from '../../../../ui/money-input/money-input';
 import { ITransactionsApi } from '../../data/i.transactions.api';
 import { TransactionsStore } from '../../state/transactions.store';
 import { groupByCategory } from '../../../../ui/category-groups/category-groups';
+import { groupAccountsByOwner } from '../../../../ui/account-groups/account-groups';
 
 const LAST_ACCOUNT_KEY = 'financeiro.quick-entry-account';
 /** Quantas subcategorias aparecem como botões; as outras ficam na lista. */
@@ -75,6 +76,11 @@ export class QuickEntry {
           a.nickname.localeCompare(b.nickname, 'pt-BR'),
       );
   });
+
+  /** Por dono, mantendo as de benefício primeiro. */
+  protected readonly accountGroups = computed(() =>
+    groupAccountsByOwner(this.accounts(), this.store.users(), { keepOrder: true }),
+  );
 
   protected readonly account = computed(() =>
     this.accounts().find((account) => account.id === this.accountId()),

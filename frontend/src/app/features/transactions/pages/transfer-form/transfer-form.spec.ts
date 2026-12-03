@@ -3,6 +3,7 @@ import { provideRouter, Router } from '@angular/router';
 import {
   FakeTransactionsApi,
   MY_ACCOUNT,
+  MY_CARD,
   PARTNER_ACCOUNT,
   SHARED_ACCOUNT,
 } from '../../../../testing/fake-transactions.api';
@@ -24,6 +25,12 @@ function setValue(fixture: Fixture, selector: string, value: string): void {
   field.dispatchEvent(new Event('change'));
   field.dispatchEvent(new Event('blur'));
 }
+
+const groupsOf = (root: HTMLElement, selector: string) =>
+  [...root.querySelectorAll<HTMLOptGroupElement>(`${selector} optgroup`)].map((group) => [
+    group.label,
+    [...group.querySelectorAll('option')].map((option) => option.textContent?.trim()),
+  ]);
 
 async function submit(fixture: Fixture): Promise<void> {
   element(fixture).querySelector<HTMLButtonElement>('button[type="submit"]')?.click();
@@ -61,6 +68,15 @@ describe('TransferForm', () => {
     expect(options).toEqual(
       expect.arrayContaining([MY_ACCOUNT.id, SHARED_ACCOUNT.id, PARTNER_ACCOUNT.id]),
     );
+  });
+
+  it('agrupa as contas por dono, só com o apelido em cada opção', async () => {
+    await open();
+    expect(groupsOf(element(fixture), '#from')).toEqual([
+      ['Davi', [MY_ACCOUNT.nickname, MY_CARD.nickname]],
+      ['Josy', [PARTNER_ACCOUNT.nickname]],
+      ['Casal', [SHARED_ACCOUNT.nickname]],
+    ]);
   });
 
   it('registra a transferência', async () => {

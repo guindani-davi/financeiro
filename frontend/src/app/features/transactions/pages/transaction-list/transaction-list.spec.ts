@@ -2,7 +2,14 @@ import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { Session } from '../../../../core/session/session';
 import { SessionStore } from '../../../../core/session/session.store';
-import { FakeTransactionsApi, ME } from '../../../../testing/fake-transactions.api';
+import {
+  FakeTransactionsApi,
+  ME,
+  MY_ACCOUNT,
+  MY_CARD,
+  PARTNER_ACCOUNT,
+  SHARED_ACCOUNT,
+} from '../../../../testing/fake-transactions.api';
 import { ITransactionsApi } from '../../data/i.transactions.api';
 import { TransactionsStore } from '../../state/transactions.store';
 import { TransactionList } from './transaction-list';
@@ -29,6 +36,22 @@ describe('TransactionList', () => {
     TestBed.inject(SessionStore).start(new Session('token', new Date('2026-12-01'), ME));
     fixture = TestBed.createComponent(TransactionList);
     await settle();
+  });
+
+  it('o filtro de conta agrupa por dono, só com o apelido em cada opção', () => {
+    const groups = [
+      ...(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLOptGroupElement>(
+        'select[aria-label="Conta"] optgroup',
+      ),
+    ].map((group) => [
+      group.label,
+      [...group.querySelectorAll('option')].map((option) => option.textContent?.trim()),
+    ]);
+    expect(groups).toEqual([
+      ['Davi', [MY_ACCOUNT.nickname, MY_CARD.nickname]],
+      ['Josy', [PARTNER_ACCOUNT.nickname]],
+      ['Casal', [SHARED_ACCOUNT.nickname]],
+    ]);
   });
 
   it('Exportar CSV baixa o arquivo com os filtros da lista (UC-62)', async () => {

@@ -36,6 +36,7 @@ import { TransactionAttachments } from './transaction-attachments';
 import { RecordHistory } from '../../../history/record-history';
 import { ConfirmService } from '../../../../ui/confirm-dialog/confirm.service';
 import { groupByCategory } from '../../../../ui/category-groups/category-groups';
+import { groupAccountsByOwner } from '../../../../ui/account-groups/account-groups';
 
 function todayInSaoPaulo(): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
@@ -160,6 +161,10 @@ export class TransactionForm {
             (account.ownerId === null || account.ownerId === me)),
       );
   });
+
+  protected readonly accountGroups = computed(() =>
+    groupAccountsByOwner(this.accountOptions(), this.store.users()),
+  );
 
   protected readonly subcategoryOptions = computed(() => {
     const type = this.model().type;

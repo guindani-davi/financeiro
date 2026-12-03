@@ -3,6 +3,7 @@ import { Component, computed, inject, type OnInit, signal } from '@angular/core'
 import { RouterLink } from '@angular/router';
 import {
   type Account,
+  type SafeUser,
   AccountType,
   type FinancingInstallment,
   type FinancingPaymentCandidate,
@@ -20,6 +21,7 @@ import { todayInSaoPaulo } from '../../../investments/investment-labels';
 import { FinancingApi } from '../../data/financing.api';
 import { RecordHistory } from '../../../history/record-history';
 import { ConfirmService } from '../../../../ui/confirm-dialog/confirm.service';
+import { groupAccountsByOwner } from '../../../../ui/account-groups/account-groups';
 
 type Panel = 'contract' | 'installment' | 'prepayment' | null;
 
@@ -52,6 +54,7 @@ export class FinancingPage implements OnInit {
   protected readonly modeLabels = MODE_LABELS;
 
   protected readonly accounts = signal<Account[]>([]);
+  private readonly users = signal<SafeUser[]>([]);
   protected readonly accountId = signal('');
   protected readonly data = signal<FinancingSummary | null>(null);
   protected readonly loaded = signal(false);
@@ -97,7 +100,11 @@ export class FinancingPage implements OnInit {
     this.accounts().filter(
       (account) => account.type === AccountType.CHECKING && account.archivedAt === null,
     ),
+  ); /** As correntes por dono, como nos outros seletores de conta. */
+  protected readonly checkingGroups = computed(() =>
+    groupAccountsByOwner(this.checkingAccounts(), this.users()),
   );
+
   protected readonly installmentTotal = computed(
     () =>
       (this.amortizationCents() ?? 0) +
@@ -108,7 +115,12 @@ export class FinancingPage implements OnInit {
 
   public async ngOnInit(): Promise<void> {
     try {
-      this.accounts.set(await firstValueFrom(this.api.listAccounts()));
+      const [accounts, users] = await Promise.all([
+        firstValueFrom(this.api.listAccounts()),
+        firstValueFrom(this.api.listUsers()),
+      ]);
+      this.accounts.set(accounts);
+      this.users.set(users);
       const first = this.financingAccounts()[0];
       if (first) await this.select(first.id);
       this.loaded.set(true);
@@ -140,7 +152,7 @@ export class FinancingPage implements OnInit {
     if (panel === 'contract') this.fillContract();
     if (panel === 'installment') this.fillInstallment(null);
     if (panel === 'prepayment' && !this.counterpartId()) {
-      this.counterpartId.set(this.checkingAccounts()[0]?.id ?? '');
+      this.counterpartId.set(this.checkingGroups()[0]?.accounts[0]?.id ?? '');
     }
     this.panel.set(panel);
   }

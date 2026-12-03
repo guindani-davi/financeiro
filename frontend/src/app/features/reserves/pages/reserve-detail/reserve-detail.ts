@@ -3,6 +3,7 @@ import { Component, computed, effect, inject, input, signal, untracked } from '@
 import { RouterLink } from '@angular/router';
 import {
   type Account,
+  type SafeUser,
   AccountType,
   HistoryKind,
   ReferenceMonth,
@@ -20,6 +21,7 @@ import { todayInSaoPaulo } from '../../../investments/investment-labels';
 import { ReservesApi } from '../../data/reserves.api';
 import { parsePercent, projectionLabel, shareLabel } from '../../reserve-labels';
 import { RecordHistory } from '../../../history/record-history';
+import { groupAccountsByOwner } from '../../../../ui/account-groups/account-groups';
 
 /**
  * Uma reserva (UC-53, UC-54): dados, caixinhas vinculadas (com vigência), saldo mês a mês e
@@ -49,6 +51,7 @@ export class ReserveDetailPage {
 
   protected readonly data = signal<ReserveSummary | null>(null);
   protected readonly accounts = signal<Account[]>([]);
+  private readonly users = signal<SafeUser[]>([]);
   protected readonly error = signal<string | null>(null);
   protected readonly formError = signal<string | null>(null);
   protected readonly busy = signal(false);
@@ -75,7 +78,9 @@ export class ReserveDetailPage {
     this.accounts().filter(
       (account) => account.type === AccountType.INVESTMENT && account.archivedAt === null,
     ),
-  );
+  ); /** As caixinhas por dono, como nos outros seletores de conta. */
+  protected readonly boxGroups = computed(() => groupAccountsByOwner(this.boxes(), this.users()));
+
   protected readonly months = computed(() => [...(this.data()?.months ?? [])].reverse());
 
   public constructor() {
@@ -113,7 +118,7 @@ export class ReserveDetailPage {
   protected openLinkForm(): void {
     this.formError.set(null);
     this.linking.set(!this.linking());
-    if (!this.linkAccountId()) this.linkAccountId.set(this.boxes()[0]?.id ?? '');
+    if (!this.linkAccountId()) this.linkAccountId.set(this.boxGroups()[0]?.accounts[0]?.id ?? '');
   }
 
   protected save(archived?: boolean): Promise<void> {
@@ -205,11 +210,13 @@ export class ReserveDetailPage {
 
   private async load(id: string): Promise<void> {
     try {
-      const [reserves, accounts] = await Promise.all([
+      const [reserves, accounts, users] = await Promise.all([
         firstValueFrom(this.api.list()),
         firstValueFrom(this.api.listAccounts()),
+        firstValueFrom(this.api.listUsers()),
       ]);
       this.accounts.set(accounts);
+      this.users.set(users);
       const found = reserves.find((item) => item.reserve.id === id);
       if (found) {
         this.data.set(found);

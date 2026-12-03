@@ -8,6 +8,7 @@ import type {
   CreateReserveBody,
   EndReserveLinkBody,
   ReserveSummary,
+  SafeUser,
   UpdateReserveBody,
 } from '@financeiro/shared';
 import type { Observable } from 'rxjs';
@@ -21,6 +22,11 @@ export class ReservesApi {
   /** Só os campos de dados (sem os métodos do modelo). */
   public listAccounts(): Observable<Account[]> {
     return this.api.get<Account[]>('/accounts');
+  }
+
+  /** Nomes dos donos, para agrupar as contas nos seletores. */
+  public listUsers(): Observable<SafeUser[]> {
+    return this.api.get<SafeUser[]>('/users');
   }
 
   public list(): Observable<ReserveSummary[]> {

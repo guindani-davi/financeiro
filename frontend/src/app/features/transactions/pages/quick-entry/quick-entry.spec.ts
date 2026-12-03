@@ -3,7 +3,13 @@ import { provideRouter } from '@angular/router';
 import { Transaction, TransactionItem, TransactionType } from '@financeiro/shared';
 import { Session } from '../../../../core/session/session';
 import { SessionStore } from '../../../../core/session/session.store';
-import { FakeTransactionsApi, ME, MY_ACCOUNT } from '../../../../testing/fake-transactions.api';
+import {
+  FakeTransactionsApi,
+  ME,
+  MY_ACCOUNT,
+  MY_CARD,
+  SHARED_ACCOUNT,
+} from '../../../../testing/fake-transactions.api';
 import { ITransactionsApi } from '../../data/i.transactions.api';
 import { TransactionsStore } from '../../state/transactions.store';
 import { QuickEntry } from './quick-entry';
@@ -52,6 +58,22 @@ describe('QuickEntry', () => {
     TestBed.inject(SessionStore).start(new Session('token', new Date('2026-12-01'), ME));
     fixture = TestBed.createComponent(QuickEntry);
     await settle();
+  });
+
+  it('agrupa as contas por dono, só com o apelido em cada opção', () => {
+    const groups = [
+      ...(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLOptGroupElement>(
+        '#quick-account optgroup',
+      ),
+    ].map((group) => [
+      group.label,
+      [...group.querySelectorAll('option')].map((option) => option.textContent?.trim()),
+    ]);
+    // Aqui a ordem é a da tela (benefícios primeiro, depois pelo apelido), não por tipo.
+    expect(groups).toEqual([
+      ['Davi', [MY_CARD.nickname, MY_ACCOUNT.nickname]],
+      ['Casal', [SHARED_ACCOUNT.nickname]],
+    ]);
   });
 
   it('mostra as mais usadas primeiro, salva e deixa pronto o próximo', async () => {
