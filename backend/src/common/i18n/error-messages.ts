@@ -39,6 +39,8 @@ export const ERROR_MESSAGES: Readonly<Record<DomainExceptionCode, MessageBuilder
     'Esta subcategoria tem lançamentos em conta do casal e não pode virar privada.',
   [DomainExceptionCode.SUBCATEGORY_HAS_SHARES]: () =>
     'Esta subcategoria tem lançamentos com rateio ou reembolso e não pode virar privada.',
+  [DomainExceptionCode.SUBCATEGORY_USED_BY_OTHER_OWNER]: () =>
+    'Esta subcategoria tem lançamentos da outra pessoa. Cada um só muda a visibilidade da própria mesada.',
   [DomainExceptionCode.RECLASSIFY_INVALID]: () =>
     'Só dá para mover lançamentos entre subcategorias ativas do mesmo tipo e com a mesma marcação de privada.',
   [DomainExceptionCode.TRANSACTION_ITEMS_SUM_MISMATCH]: () =>

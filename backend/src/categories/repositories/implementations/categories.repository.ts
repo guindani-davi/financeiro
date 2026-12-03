@@ -15,6 +15,7 @@ import {
   type SubcategoryChanges,
 } from '../../mappers/category.mapper.js';
 import { SubcategoryHasSharesException } from '../../exceptions/subcategory-has-shares/subcategory-has-shares.exception.js';
+import { SubcategoryUsedByOtherOwnerException } from '../../exceptions/subcategory-used-by-other-owner/subcategory-used-by-other-owner.exception.js';
 import { SubcategoryUsedOnSharedAccountException } from '../../exceptions/subcategory-used-on-shared-account/subcategory-used-on-shared-account.exception.js';
 import { ICategoriesRepository, type SubcategoryInfo } from '../i.categories.repository.js';
 
@@ -25,6 +26,7 @@ const CATEGORY: EntityLabels = {
 const SUBCATEGORY_ERRORS = {
   SUBCATEGORY_USED_ON_SHARED_ACCOUNT: () => new SubcategoryUsedOnSharedAccountException(),
   SUBCATEGORY_HAS_SHARES: () => new SubcategoryHasSharesException(),
+  SUBCATEGORY_USED_BY_OTHER_OWNER: () => new SubcategoryUsedByOtherOwnerException(),
 };
 
 const SUBCATEGORY: EntityLabels = {

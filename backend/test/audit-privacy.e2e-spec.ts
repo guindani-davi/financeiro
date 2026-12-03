@@ -211,4 +211,44 @@ describe('Correções de privacidade da auditoria (e2e, Supabase local)', () => 
     expect(flip.status).toBe(422);
     expect(flip.body.error).toBe(DomainExceptionCode.SUBCATEGORY_HAS_SHARES);
   });
+
+  it('cada um só muda a visibilidade de subcategoria sem lançamentos da outra pessoa (G39)', async () => {
+    const category = (
+      await as('ana', 'post', '/categories').send({
+        kind: CategoryKind.EXPENSE,
+        name: `Mesada G39 ${suffix}`,
+      })
+    ).body.data as { id: string };
+    const created = (
+      await as('ana', 'post', `/categories/${category.id}/subcategories`).send({
+        name: 'Da Ana',
+        isPrivate: true,
+        isEssential: false,
+      })
+    ).body.data as { id: string; updatedAt: string };
+
+    const purchase = await as('ana', 'post', '/transactions').send(
+      expense(
+        anaAccount,
+        '2026-03-09',
+        [{ subcategoryId: created.id, amountCents: 2_500 }],
+        `Mesada G39 ${suffix}`,
+      ),
+    );
+    expect(purchase.status).toBe(201);
+
+    const byBia = await as('bia', 'patch', `/subcategories/${created.id}`).send({
+      isPrivate: false,
+      updatedAt: created.updatedAt,
+    });
+    expect(byBia.status).toBe(422);
+    expect(byBia.body.error).toBe(DomainExceptionCode.SUBCATEGORY_USED_BY_OTHER_OWNER);
+
+    const byAna = await as('ana', 'patch', `/subcategories/${created.id}`).send({
+      isPrivate: false,
+      updatedAt: created.updatedAt,
+    });
+    expect(byAna.status).toBe(200);
+    expect(byAna.body.data.isPrivate).toBe(false);
+  });
 });

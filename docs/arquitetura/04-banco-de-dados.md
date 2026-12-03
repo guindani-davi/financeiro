@@ -480,6 +480,7 @@ Regras que envolvem mais de uma linha não cabem em `CHECK`. Elas ficam num **tr
 | `PRIVATE_ITEM_ON_SHARED_ACCOUNT` | item em subcategoria privada só em conta com dono |
 | `TRANSFER_LEGS_INVALID` | um `transfer_id` ativo tem exatamente duas pontas, em contas diferentes, com valores opostos, mesma data e competência  |
 | `SUBCATEGORY_USED_ON_SHARED_ACCOUNT` | trigger comum em `subcategories`: não vira privada se já tem item em conta do casal (a regra acima ficaria falsa para os antigos) |
+| `SUBCATEGORY_USED_BY_OTHER_OWNER` | trigger comum em `subcategories`: a marcação de privada não muda (nos dois sentidos) se há lançamento ativo em conta de outra pessoa; quem pede é o `updated_by` (G39) |
 | `SUBCATEGORY_HAS_SHARES` | trigger comum em `subcategories`: não vira privada se algum item dela tem rateio ou link de reembolso (G23 ficaria falsa para os antigos) |
 
 O trigger de integridade é **uma função só**, sem chamar outra: o `service_role` não tem acesso ao schema `private`, e uma chamada aninhada falharia na hora de rodar (o pgTAP `101` roda como `service_role` para pegar isso).
