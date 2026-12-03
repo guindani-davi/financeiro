@@ -14,6 +14,7 @@ import { SessionStore } from '../../../../core/session/session.store';
 import { MoneyInput } from '../../../../ui/money-input/money-input';
 import { ITransactionsApi } from '../../data/i.transactions.api';
 import { TransactionsStore } from '../../state/transactions.store';
+import { groupByCategory } from '../../../../ui/category-groups/category-groups';
 
 const LAST_ACCOUNT_KEY = 'financeiro.quick-entry-account';
 /** Quantas subcategorias aparecem como botões; as outras ficam na lista. */
@@ -90,6 +91,7 @@ export class QuickEntry {
       .map(({ option }) => option);
   });
   protected readonly chips = computed(() => this.options().slice(0, CHIPS));
+  protected readonly optionGroups = computed(() => groupByCategory(this.options()));
   protected readonly selectedLabel = computed(() => {
     const option = this.options().find((item) => item.subcategory.id === this.subcategoryId());
     return option ? option.subcategory.name : '';
