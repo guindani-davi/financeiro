@@ -101,12 +101,27 @@ describe('Autenticação (e2e, Supabase local)', () => {
     expect(rotated).not.toBe(original);
     expect(typeof refreshed.body.data.accessToken).toBe('string');
 
+    // O novo já foi usado: o antigo apresentado de novo é reuso, mesmo logo depois.
+    const next = await auth('refresh').set('Cookie', rotated).expect(200);
+    const latest = refreshCookieOf(next)?.split(';')[0] ?? '';
+
     const reuse = await auth('refresh').set('Cookie', original);
     expect(reuse.status).toBe(401);
     expect(reuse.body.error).toBe(DomainExceptionCode.INVALID_REFRESH_TOKEN);
     expect(refreshCookieOf(reuse)).toMatch(/Expires=Thu, 01 Jan 1970/);
 
-    await auth('refresh').set('Cookie', rotated).expect(401);
+    await auth('refresh').set('Cookie', latest).expect(401);
+  });
+
+  it('resposta de renovação perdida: o cookie antigo vale logo depois, se o novo não foi usado', async () => {
+    const login = await auth('login').send({ email, password: PASSWORD });
+    const original = refreshCookieOf(login)?.split(';')[0] ?? '';
+
+    await auth('refresh').set('Cookie', original).expect(200); // resposta "perdida"
+    const retried = await auth('refresh').set('Cookie', original).expect(200);
+    const current = refreshCookieOf(retried)?.split(';')[0] ?? '';
+
+    await auth('refresh').set('Cookie', current).expect(200);
   });
 
   it('logout revoga a sessão e apaga o cookie', async () => {

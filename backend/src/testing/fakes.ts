@@ -143,6 +143,7 @@ interface StoredToken extends NewToken {
   revokedAt: Date | null;
   usedAt: Date | null;
   createdAt?: Date;
+  replacedBy?: string;
 }
 
 export class FakeAuthRepository extends IAuthRepository {
@@ -172,8 +173,26 @@ export class FakeAuthRepository extends IAuthRepository {
       return Promise.resolve('invalid');
     }
     if (options.rotateFrom !== undefined) {
-      if (!rotated || rotated.revokedAt) return Promise.resolve('reused');
-      rotated.revokedAt = this.clock.now();
+      if (!rotated) return Promise.resolve('reused');
+      if (!rotated.revokedAt) {
+        rotated.revokedAt = this.clock.now();
+        rotated.replacedBy = token.id;
+      } else {
+        const graceMs = (options.reuseGraceSeconds ?? 0) * 1000;
+        const replacement = this.refreshTokens.find(
+          (candidate) => candidate.id === rotated.replacedBy,
+        );
+        if (
+          !replacement ||
+          replacement.revokedAt ||
+          replacement.replacedBy ||
+          rotated.revokedAt.getTime() <= this.clock.now().getTime() - graceMs
+        ) {
+          return Promise.resolve('reused');
+        }
+        replacement.revokedAt = this.clock.now();
+        replacement.replacedBy = token.id;
+      }
     }
     this.refreshTokens.push({ ...token, revokedAt: null, usedAt: null });
     return Promise.resolve('issued');

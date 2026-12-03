@@ -1518,6 +1518,7 @@ export type Database = {
           expires_at: string;
           hashed_token: string;
           id: string;
+          replaced_by: string | null;
           revoked_at: string | null;
           updated_at: string;
           updated_by: string;
@@ -1530,6 +1531,7 @@ export type Database = {
           expires_at: string;
           hashed_token: string;
           id: string;
+          replaced_by?: string | null;
           revoked_at?: string | null;
           updated_at: string;
           updated_by: string;
@@ -1541,6 +1543,7 @@ export type Database = {
           expires_at?: string;
           hashed_token?: string;
           id?: string;
+          replaced_by?: string | null;
           revoked_at?: string | null;
           updated_at?: string;
           updated_by?: string;
@@ -1552,6 +1555,13 @@ export type Database = {
             columns: ['created_by'];
             isOneToOne: false;
             referencedRelation: 'users';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'refresh_tokens_replaced_by_fkey';
+            columns: ['replaced_by'];
+            isOneToOne: false;
+            referencedRelation: 'refresh_tokens';
             referencedColumns: ['id'];
           },
           {
@@ -2394,6 +2404,7 @@ export type Database = {
           p_hashed_token: string;
           p_id: string;
           p_now: string;
+          p_reuse_grace_seconds?: number;
           p_rotate_from?: string;
           p_user_id: string;
         };

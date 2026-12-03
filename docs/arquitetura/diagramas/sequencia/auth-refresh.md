@@ -25,15 +25,13 @@ sequenceDiagram
     R-->>S: RefreshToken | null
     alt não encontrado ou expirado
         S-->>C: InvalidRefreshTokenException
-    else já revogado (reuso: sinal de roubo)
-        S->>R: revokeAllRefreshTokens(userId)
-        S-->>C: InvalidRefreshTokenException
-    else ativo
+    else encontrado (ativo ou já trocado)
         S->>US: findActiveById(userId)
         Note over S,US: arquivado → revoga o token e InvalidRefreshTokenException
         S->>TH: generate() + hash()
         S->>R: issueRefreshToken(novo hash, expiresAt, rotateFrom = token)
-        R->>DB: issue_refresh_token: trava o usuário, revoga o apresentado e grava o novo numa transação
+        R->>DB: issue_refresh_token: trava o usuário, revoga o apresentado (guardando o substituto) e grava o novo numa transação
+        Note over R,DB: já trocado há até 60 s e com o substituto nunca usado = resposta perdida:<br/>troca o substituto. Fora disso = reuso (sinal de roubo)
         Note over R,DB: a mesma trava da redefinição de senha: as duas nunca se intercalam
         alt outra requisição usou antes ('reused')
             S->>R: revokeAllRefreshTokens(userId)

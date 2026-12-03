@@ -6,6 +6,11 @@ export type IssueRefreshTokenOutcome = 'issued' | 'reused' | 'invalid';
 export interface IssueRefreshTokenOptions {
   readonly rotateFrom?: string;
   readonly expectedHashedPassword?: string;
+  /**
+   * Segundos em que o `rotateFrom` já trocado ainda é aceito, se o substituto nunca foi usado
+   * (a resposta da troca não chegou ao navegador). Fora disso, é reuso.
+   */
+  readonly reuseGraceSeconds?: number;
 }
 
 export interface PasswordResetLimits {

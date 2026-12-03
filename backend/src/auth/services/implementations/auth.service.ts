@@ -36,6 +36,9 @@ export class AuthService extends IAuthService {
   public static readonly RESET_MAX_PER_HOUR = 3;
   public static readonly RESET_MAX_PER_DAY = 5;
 
+  /** Janela para tolerar a resposta de renovação perdida (o front tenta de novo em segundos). */
+  public static readonly REFRESH_REUSE_GRACE_SECONDS = 60;
+
   private readonly logger = new Logger(AuthService.name);
   private readonly authRepository: IAuthRepository;
   private readonly usersService: IUsersService;
@@ -120,20 +123,20 @@ export class AuthService extends IAuthService {
       throw new InvalidRefreshTokenException();
     }
 
-    // Token já usado apresentado de novo: sinal de roubo. Encerra todas as sessões do usuário.
-    if (stored.isRevoked()) {
-      return this.rejectReuse(stored.userId);
-    }
-
     const user = await this.usersService.findActiveById(stored.userId);
     if (!user) {
-      await this.authRepository.revokeRefreshTokenIfActive(stored);
+      if (!stored.isRevoked()) await this.authRepository.revokeRefreshTokenIfActive(stored);
       throw new InvalidRefreshTokenException();
     }
 
     // Troca atômica: revoga o apresentado e grava o novo na mesma transação que trava o usuário,
     // para a redefinição de senha nunca ficar no meio.
-    const issued = await this.issueSession(user, { rotateFrom: stored.id });
+    // Token já trocado apresentado de novo é reuso (sinal de roubo: encerra todas as sessões),
+    // salvo logo depois da troca, com o substituto nunca usado: a resposta não chegou ao navegador.
+    const issued = await this.issueSession(user, {
+      rotateFrom: stored.id,
+      reuseGraceSeconds: AuthService.REFRESH_REUSE_GRACE_SECONDS,
+    });
     if (issued.outcome === 'reused') {
       return this.rejectReuse(stored.userId);
     }

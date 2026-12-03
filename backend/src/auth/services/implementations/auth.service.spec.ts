@@ -163,9 +163,34 @@ describe('AuthService', () => {
     });
 
     it('reuso de um token já usado encerra todas as sessões', async () => {
-      const { service, authRepository } = setup();
+      const { service, authRepository, clock } = setup();
       const first = await service.login({ email: 'davi@example.com', password: PASSWORD }, IP);
       await service.refresh(first.refreshToken);
+
+      clock.advanceMinutes(2);
+      await expect(service.refresh(first.refreshToken)).rejects.toBeInstanceOf(
+        InvalidRefreshTokenException,
+      );
+      expect(authRepository.activeRefreshTokens('user-davi')).toBe(0);
+    });
+
+    it('resposta de renovação perdida: o token antigo vale logo depois, se o novo não foi usado', async () => {
+      const { service, authRepository } = setup();
+      const first = await service.login({ email: 'davi@example.com', password: PASSWORD }, IP);
+      const lost = await service.refresh(first.refreshToken); // o navegador não recebeu
+
+      const retried = await service.refresh(first.refreshToken);
+
+      expect(retried.refreshToken).not.toBe(lost.refreshToken);
+      expect(authRepository.activeRefreshTokens('user-davi')).toBe(1);
+      await expect(service.refresh(retried.refreshToken)).resolves.toBeDefined();
+    });
+
+    it('token antigo apresentado depois que o novo já foi usado é reuso, mesmo na janela', async () => {
+      const { service, authRepository } = setup();
+      const first = await service.login({ email: 'davi@example.com', password: PASSWORD }, IP);
+      const second = await service.refresh(first.refreshToken);
+      await service.refresh(second.refreshToken);
 
       await expect(service.refresh(first.refreshToken)).rejects.toBeInstanceOf(
         InvalidRefreshTokenException,
