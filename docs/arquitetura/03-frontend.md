@@ -295,7 +295,8 @@ As telas de entrada usam o `AuthFacade` (`core/session/`), que chama o `IAuthApi
 ### 7.1 Formatação
 - `LOCALE_ID` = `pt-BR` e fuso `America/Sao_Paulo` em todos os pipes de data.
 - Dinheiro sempre por `Money.format()` (pipe `money` ou `<app-money>`): `R$ 1.234,56`, em mono. Saldos negativos na cor de erro do tema, com sinal; nas listas de lançamentos o sinal basta.
-- Textos curtos (rótulos, estados vazios, dicas de uma frase) sem ponto final.
+- Textos de uma frase sem ponto final: rótulos, botões, estados vazios, dicas, avisos, erros de validação e as mensagens de erro da API. Só texto de duas frases ou mais mantém os pontos.
+- Seletores longos agrupados com `<optgroup>`: contas pelo dono (cada usuário, depois o casal; `ui/account-groups`) e subcategorias pela categoria (`ui/category-groups`).
 - Mês de competência por `ReferenceMonth` (pipe `referenceMonth`): "novembro de 2026".
 - Um idioma só: os textos ficam direto nos templates, sem o sistema de i18n do Angular.
 

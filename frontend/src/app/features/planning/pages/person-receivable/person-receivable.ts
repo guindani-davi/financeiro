@@ -106,7 +106,7 @@ export class PersonReceivablePage {
         }),
       );
       this.draft.set(null);
-      this.notice.set('Baixa registrada: virou despesa do casal no mês escolhido.');
+      this.notice.set('Baixa registrada: virou despesa do casal no mês escolhido');
     });
   }
 
@@ -118,7 +118,7 @@ export class PersonReceivablePage {
     await this.run(async () => {
       await this.store.undoWriteOff(writeOff);
       await this.load(this.personId());
-      this.notice.set('Baixa desfeita.');
+      this.notice.set('Baixa desfeita');
     });
   }
 
@@ -128,8 +128,8 @@ export class PersonReceivablePage {
       await this.load(this.personId());
       this.notice.set(
         applied > 0
-          ? 'Crédito aplicado nas partes mais antigas.'
-          : 'Nenhuma parte em aberto para o crédito (ou o reembolso é de uma conta da outra pessoa).',
+          ? 'Crédito aplicado nas partes mais antigas'
+          : 'Nenhuma parte em aberto para o crédito (ou o reembolso é de uma conta da outra pessoa)',
       );
     });
   }

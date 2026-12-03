@@ -153,11 +153,11 @@ export class InvestmentAccountPage {
     if (!account || this.savingName()) return;
     const nickname = this.nameDraft().trim();
     if (!nickname) {
-      this.nameError.set('Informe o nome da caixinha.');
+      this.nameError.set('Informe o nome da caixinha');
       return;
     }
     if (nickname.length > this.nameMaxLength) {
-      this.nameError.set(`O nome pode ter até ${this.nameMaxLength} caracteres.`);
+      this.nameError.set(`O nome pode ter até ${this.nameMaxLength} caracteres`);
       return;
     }
     if (nickname === account.nickname) {
@@ -195,7 +195,7 @@ export class InvestmentAccountPage {
   protected saveSnapshot(): Promise<void> {
     const cents = this.snapshotCents();
     if (cents === null || cents < 0) {
-      this.formError.set('Informe o saldo que o app do banco mostra.');
+      this.formError.set('Informe o saldo que o app do banco mostra');
       return Promise.resolve();
     }
     return this.run(async () => {
@@ -214,15 +214,15 @@ export class InvestmentAccountPage {
     const gross = this.grossCents();
     const kind = this.kind();
     if (gross === null || gross <= 0) {
-      this.formError.set('Informe o valor.');
+      this.formError.set('Informe o valor');
       return Promise.resolve();
     }
     if (kind !== InvestmentMovementKind.ADJUSTMENT && !this.counterpartId()) {
-      this.formError.set('Escolha a conta corrente.');
+      this.formError.set('Escolha a conta corrente');
       return Promise.resolve();
     }
     if (kind === InvestmentMovementKind.WITHDRAWAL && this.netCents() <= 0) {
-      this.formError.set('IR e IOF não podem somar o bruto ou mais.');
+      this.formError.set('IR e IOF não podem somar o bruto ou mais');
       return Promise.resolve();
     }
     const body: CreateInvestmentMovementBody = {

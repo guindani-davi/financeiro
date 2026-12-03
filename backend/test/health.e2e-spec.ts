@@ -48,7 +48,7 @@ describe('API (e2e)', () => {
     const response = await request(app.getHttpServer()).get('/api/nao-existe').expect(404);
     expect(response.body).toEqual({
       error: DomainExceptionCode.ROUTE_NOT_FOUND,
-      message: 'Rota não encontrada.',
+      message: 'Rota não encontrada',
       timestamp: '2026-11-16T12:00:00.000Z',
     });
   });

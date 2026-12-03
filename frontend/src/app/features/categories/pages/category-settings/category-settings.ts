@@ -145,7 +145,7 @@ export class CategorySettings {
     return this.run(async () => {
       const moved = await this.store.reclassify(subcategory, targetId);
       this.reclassifyingId.set(null);
-      this.notice.set(moved === 1 ? '1 item foi movido.' : `${moved} itens foram movidos.`);
+      this.notice.set(moved === 1 ? '1 item foi movido.' : `${moved} itens foram movidos`);
     });
   }
 

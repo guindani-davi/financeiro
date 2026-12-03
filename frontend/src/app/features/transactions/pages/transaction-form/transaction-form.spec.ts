@@ -168,7 +168,7 @@ describe('TransactionForm', () => {
 
     expect(api.created).toHaveLength(0);
     expect(element(fixture).textContent).toContain(
-      'A soma dos itens precisa ser igual ao valor da transação.',
+      'A soma dos itens precisa ser igual ao valor da transação',
     );
   });
 

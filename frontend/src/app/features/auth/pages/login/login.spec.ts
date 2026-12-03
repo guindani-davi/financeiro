@@ -36,15 +36,15 @@ describe('Login', () => {
     (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('button')?.click();
     await fixture.whenStable();
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
-    expect(text).toContain('Informe o e-mail.');
-    expect(text).toContain('Informe a senha.');
+    expect(text).toContain('Informe o e-mail');
+    expect(text).toContain('Informe a senha');
   });
 
   it('mostra a mensagem da API quando a senha está errada', async () => {
     fillAndSubmit(fixture, 'davi@example.com', 'senha-errada-qualquer');
     await fixture.whenStable();
     expect((fixture.nativeElement as HTMLElement).textContent).toContain(
-      'E-mail ou senha incorretos.',
+      'E-mail ou senha incorretos',
     );
     expect(TestBed.inject(SessionStore).isAuthenticated()).toBe(false);
   });

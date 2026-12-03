@@ -18,6 +18,6 @@ export class FieldError {
     if (!state.touched() || state.valid()) {
       return null;
     }
-    return state.errors()[0]?.message ?? 'Valor inválido.';
+    return state.errors()[0]?.message ?? 'Valor inválido';
   });
 }

@@ -8,15 +8,15 @@ import { NotificationsApi } from '../../data/notifications.api';
 const LABELS: Record<NotificationType, { title: string; hint: string }> = {
   [NotificationType.COMMITMENT_DUE_SOON]: {
     title: 'Conta da casa a vencer',
-    hint: 'Com a antecedência de cada compromisso.',
+    hint: 'Com a antecedência de cada compromisso',
   },
   [NotificationType.COMMITMENT_OVERDUE]: {
     title: 'Conta da casa atrasada',
-    hint: 'Passou do vencimento sem pagamento ligado.',
+    hint: 'Passou do vencimento sem pagamento ligado',
   },
   [NotificationType.COMMITMENT_INPUT_NEEDED]: {
     title: 'Valor a informar',
-    hint: 'Contas "informadas a cada mês" ainda sem valor.',
+    hint: 'Contas "informadas a cada mês" ainda sem valor',
   },
   [NotificationType.CARD_BILL_DUE_SOON]: {
     title: 'Fatura do cartão a vencer',
@@ -24,7 +24,7 @@ const LABELS: Record<NotificationType, { title: string; hint: string }> = {
   },
   [NotificationType.INVESTMENT_SNAPSHOT_MISSING]: {
     title: 'Saldo da caixinha a registrar',
-    hint: 'No último dia do mês, se a caixinha ainda não tem o retrato do mês.',
+    hint: 'No último dia do mês, se a caixinha ainda não tem o retrato do mês',
   },
 };
 

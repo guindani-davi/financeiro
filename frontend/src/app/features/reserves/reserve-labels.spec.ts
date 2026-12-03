@@ -24,6 +24,6 @@ describe('reserve-labels', () => {
     expect(projectionLabel(4, true)).toContain('chega em 4 meses');
     expect(projectionLabel(1, true)).toContain('chega em 1 mês');
     expect(projectionLabel(null, true)).toContain('Sem projeção');
-    expect(projectionLabel(null, false)).toBe('Sem alvo definido.');
+    expect(projectionLabel(null, false)).toBe('Sem alvo definido');
   });
 });

@@ -264,10 +264,10 @@ describe('InvestmentAccountPage', () => {
     it('não aceita nome vazio nem maior que 60 caracteres', async () => {
       type('#investment-name', '   ');
       await submitName();
-      expect(text()).toContain('Informe o nome da caixinha.');
+      expect(text()).toContain('Informe o nome da caixinha');
       type('#investment-name', 'x'.repeat(61));
       await submitName();
-      expect(text()).toContain('O nome pode ter até 60 caracteres.');
+      expect(text()).toContain('O nome pode ter até 60 caracteres');
       expect(renames).toEqual([]);
       expect(nameInput()).not.toBeNull();
     });

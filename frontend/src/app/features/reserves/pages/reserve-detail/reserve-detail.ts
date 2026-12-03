@@ -126,7 +126,7 @@ export class ReserveDetailPage {
     if (!reserve) return Promise.resolve();
     const editing = this.editing();
     if (editing && !this.name().trim()) {
-      this.formError.set('Dê um nome à reserva.');
+      this.formError.set('Dê um nome à reserva');
       return Promise.resolve();
     }
     return this.run(async () => {
@@ -155,14 +155,14 @@ export class ReserveDetailPage {
           ? this.linkAmountCents()
           : parsePercent(this.linkPercent());
     if (!this.linkAccountId()) {
-      this.formError.set('Escolha a caixinha.');
+      this.formError.set('Escolha a caixinha');
       return Promise.resolve();
     }
     if (kind !== ReserveShareKind.FULL && (shareValue === null || shareValue <= 0)) {
       this.formError.set(
         kind === ReserveShareKind.AMOUNT
-          ? 'Informe o valor.'
-          : 'Informe o percentual, de 0,01 a 100.',
+          ? 'Informe o valor'
+          : 'Informe o percentual, de 0,01 a 100',
       );
       return Promise.resolve();
     }
@@ -221,7 +221,7 @@ export class ReserveDetailPage {
       if (found) {
         this.data.set(found);
       } else {
-        this.error.set('Não encontramos a reserva.');
+        this.error.set('Não encontramos a reserva');
       }
     } catch (error) {
       this.error.set(errorMessageOf(error));

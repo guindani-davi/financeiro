@@ -133,7 +133,7 @@ export class ReportsPage {
     accountId: string;
   }): Promise<void> {
     if (query.to < query.from) {
-      this.error.set('O fim do período vem antes do início.');
+      this.error.set('O fim do período vem antes do início');
       return;
     }
     const months =
@@ -142,7 +142,7 @@ export class ReportsPage {
       Number(query.from.slice(5, 7)) +
       1;
     if (months > REPORT_MAX_MONTHS) {
-      this.error.set(`Escolha um período de até ${REPORT_MAX_MONTHS} meses.`);
+      this.error.set(`Escolha um período de até ${REPORT_MAX_MONTHS} meses`);
       return;
     }
     this.loading.set(true);

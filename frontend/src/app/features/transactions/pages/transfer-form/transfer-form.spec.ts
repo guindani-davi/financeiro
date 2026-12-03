@@ -109,7 +109,7 @@ describe('TransferForm', () => {
     await submit(fixture);
 
     expect(api.createdTransfers).toHaveLength(0);
-    expect(element(fixture).textContent).toContain('Escolha uma conta diferente da origem.');
+    expect(element(fixture).textContent).toContain('Escolha uma conta diferente da origem');
   });
 
   it('na edição, preenche e envia o updatedAt lido', async () => {

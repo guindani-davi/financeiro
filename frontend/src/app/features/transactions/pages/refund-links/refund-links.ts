@@ -78,9 +78,9 @@ export class RefundLinks {
   );
   protected readonly problem = computed(() => {
     if (this.links().some((link) => !(link.amountCents > 0))) {
-      return 'Cada vínculo precisa de um valor maior que zero.';
+      return 'Cada vínculo precisa de um valor maior que zero';
     }
-    return this.remaining() < 0 ? 'Os vínculos passam do valor do reembolso.' : null;
+    return this.remaining() < 0 ? 'Os vínculos passam do valor do reembolso' : null;
   });
 
   protected readonly person = computed(() =>
@@ -239,9 +239,7 @@ export class RefundLinks {
         this.links().map(({ key: _key, label: _label, ...link }) => link),
       );
       this.apply(detail);
-      this.notice.set(
-        this.links().length === 0 ? 'Reembolso desvinculado.' : 'Distribuição salva.',
-      );
+      this.notice.set(this.links().length === 0 ? 'Reembolso desvinculado' : 'Distribuição salva');
     });
   }
 

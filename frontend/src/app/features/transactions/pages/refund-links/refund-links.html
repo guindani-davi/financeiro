@@ -93,7 +93,7 @@
         </select>
         @if (person(); as selected) {
           @if (openShares().length === 0) {
-            <p class="text-sm text-muted">{{ selected.name }} não tem partes em aberto.</p>
+            <p class="text-sm text-muted">{{ selected.name }} não tem partes em aberto</p>
           } @else {
             <ul class="divide-y divide-base-300">
               @for (share of openShares(); track share.splitShareId) {

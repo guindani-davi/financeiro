@@ -44,7 +44,7 @@ export class ReserveListPage implements OnInit {
 
   protected async create(): Promise<void> {
     if (!this.name().trim()) {
-      this.error.set('Dê um nome à reserva.');
+      this.error.set('Dê um nome à reserva');
       return;
     }
     this.busy.set(true);

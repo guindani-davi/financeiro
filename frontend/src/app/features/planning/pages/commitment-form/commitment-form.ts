@@ -134,13 +134,13 @@ export class CommitmentForm {
       isEssential: this.isEssential(),
       reminderDaysBefore: Number(this.reminderDaysBefore()) || 0,
     };
-    if (!fields.name) return this.fail('Dê um nome ao compromisso.');
-    if (!fields.subcategoryId) return this.fail('Escolha a subcategoria.');
+    if (!fields.name) return this.fail('Dê um nome ao compromisso');
+    if (!fields.subcategoryId) return this.fail('Escolha a subcategoria');
     if (!(fields.dueDay >= 1 && fields.dueDay <= 31)) {
-      return this.fail('O dia de vencimento vai de 1 a 31.');
+      return this.fail('O dia de vencimento vai de 1 a 31');
     }
     if (!this.isEdit() && this.takesAmount() && this.amountCents() === null) {
-      return this.fail('Informe o valor.');
+      return this.fail('Informe o valor');
     }
 
     return this.run(async () => {

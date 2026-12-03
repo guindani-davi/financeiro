@@ -57,23 +57,23 @@ export function createTransferForm(
   return form(
     model,
     (path) => {
-      required(path.fromAccountId, { message: 'Escolha a conta de origem.' });
-      required(path.toAccountId, { message: 'Escolha a conta de destino.' });
+      required(path.fromAccountId, { message: 'Escolha a conta de origem' });
+      required(path.toAccountId, { message: 'Escolha a conta de destino' });
       validate(path.toAccountId, ({ value, valueOf }) =>
         value() !== '' && value() === valueOf(path.fromAccountId)
-          ? { kind: 'same-account', message: 'Escolha uma conta diferente da origem.' }
+          ? { kind: 'same-account', message: 'Escolha uma conta diferente da origem' }
           : undefined,
       );
       validate(path.amountCents, ({ value }) =>
         value() === null || (value() ?? 0) <= 0
-          ? { kind: 'money', message: 'Informe um valor maior que zero, ex.: 1.234,56.' }
+          ? { kind: 'money', message: 'Informe um valor maior que zero, ex.: 1.234,56' }
           : undefined,
       );
-      required(path.transactionDate, { message: 'Informe a data.' });
-      required(path.referenceMonth, { message: 'Informe o mês de competência.' });
-      required(path.description, { message: 'Informe uma descrição.' });
+      required(path.transactionDate, { message: 'Informe a data' });
+      required(path.referenceMonth, { message: 'Informe o mês de competência' });
+      required(path.description, { message: 'Informe uma descrição' });
       maxLength(path.description, TRANSACTION_DESCRIPTION_MAX_LENGTH, {
-        message: `Use no máximo ${TRANSACTION_DESCRIPTION_MAX_LENGTH} caracteres.`,
+        message: `Use no máximo ${TRANSACTION_DESCRIPTION_MAX_LENGTH} caracteres`,
       });
     },
     { submission: { action } },

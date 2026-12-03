@@ -32,7 +32,7 @@ export class FakeAuthApi extends IAuthApi {
           () =>
             new ApiError(
               DomainExceptionCode.INVALID_CREDENTIALS,
-              'E-mail ou senha incorretos.',
+              'E-mail ou senha incorretos',
               401,
             ),
         );
@@ -44,7 +44,7 @@ export class FakeAuthApi extends IAuthApi {
       return this.refreshWorks
         ? of(createSession(`access-${this.refreshCalls + 1}`))
         : throwError(
-            () => new ApiError(DomainExceptionCode.INVALID_REFRESH_TOKEN, 'Sessão expirada.', 401),
+            () => new ApiError(DomainExceptionCode.INVALID_REFRESH_TOKEN, 'Sessão expirada', 401),
           );
     });
   }

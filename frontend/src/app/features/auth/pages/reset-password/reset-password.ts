@@ -48,17 +48,17 @@ export class ResetPassword {
   protected readonly resetForm = form(
     this.model,
     (path) => {
-      required(path.newPassword, { message: 'Informe a nova senha.' });
+      required(path.newPassword, { message: 'Informe a nova senha' });
       minLength(path.newPassword, PASSWORD_MIN_LENGTH, {
-        message: `Use pelo menos ${PASSWORD_MIN_LENGTH} caracteres.`,
+        message: `Use pelo menos ${PASSWORD_MIN_LENGTH} caracteres`,
       });
       maxLength(path.newPassword, PASSWORD_MAX_LENGTH, {
-        message: `Use no máximo ${PASSWORD_MAX_LENGTH} caracteres.`,
+        message: `Use no máximo ${PASSWORD_MAX_LENGTH} caracteres`,
       });
       validate(path.confirmation, ({ value, valueOf }) =>
         value() === valueOf(path.newPassword)
           ? undefined
-          : { kind: 'mismatch', message: 'As senhas não conferem.' },
+          : { kind: 'mismatch', message: 'As senhas não conferem' },
       );
     },
     {

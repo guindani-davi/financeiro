@@ -73,14 +73,14 @@ export function itemsProblem(
   items: readonly ItemRow[],
 ): string | null {
   if (!takesItems(model.type)) return null;
-  if (items.length === 0) return 'Adicione pelo menos um item.';
-  if (items.some((item) => !item.subcategoryId)) return 'Escolha a subcategoria de cada item.';
+  if (items.length === 0) return 'Adicione pelo menos um item';
+  if (items.some((item) => !item.subcategoryId)) return 'Escolha a subcategoria de cada item';
   if (items.some((item) => item.amountCents === null || item.amountCents <= 0)) {
-    return 'Cada item precisa de um valor maior que zero.';
+    return 'Cada item precisa de um valor maior que zero';
   }
   const sum = items.reduce((total, item) => total + (item.amountCents ?? 0), 0);
   if (model.amountCents !== null && sum !== model.amountCents) {
-    return 'A soma dos itens precisa ser igual ao valor da transação.';
+    return 'A soma dos itens precisa ser igual ao valor da transação';
   }
   for (const item of items) {
     const problem = sharesProblem(item.amountCents, item.shares);
@@ -122,21 +122,21 @@ export function createTransactionForm(
   return form(
     model,
     (path) => {
-      required(path.accountId, { message: 'Escolha a conta.' });
-      required(path.transactionDate, { message: 'Informe a data.' });
-      required(path.referenceMonth, { message: 'Informe o mês de competência.' });
-      required(path.description, { message: 'Informe uma descrição.' });
+      required(path.accountId, { message: 'Escolha a conta' });
+      required(path.transactionDate, { message: 'Informe a data' });
+      required(path.referenceMonth, { message: 'Informe o mês de competência' });
+      required(path.description, { message: 'Informe uma descrição' });
       maxLength(path.description, TRANSACTION_DESCRIPTION_MAX_LENGTH, {
-        message: `Use no máximo ${TRANSACTION_DESCRIPTION_MAX_LENGTH} caracteres.`,
+        message: `Use no máximo ${TRANSACTION_DESCRIPTION_MAX_LENGTH} caracteres`,
       });
       validate(path.description, ({ value }) =>
         value().length > 0 && value().trim().length === 0
-          ? { kind: 'blank', message: 'Informe uma descrição.' }
+          ? { kind: 'blank', message: 'Informe uma descrição' }
           : undefined,
       );
       validate(path.amountCents, ({ value }) =>
         value() === null || (value() ?? 0) <= 0
-          ? { kind: 'money', message: 'Informe um valor maior que zero, ex.: 1.234,56.' }
+          ? { kind: 'money', message: 'Informe um valor maior que zero, ex.: 1.234,56' }
           : undefined,
       );
     },

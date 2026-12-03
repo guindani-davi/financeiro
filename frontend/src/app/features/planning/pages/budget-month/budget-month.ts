@@ -84,7 +84,7 @@ export class BudgetMonthPage {
     if (!current) return Promise.resolve();
     if (current.amountCents === null || current.emergencyAmountCents === null) {
       this.error.set(
-        'Informe o valor e o valor em emergência (0 tira a categoria no modo Emergência).',
+        'Informe o valor e o valor em emergência (0 tira a categoria no modo Emergência)',
       );
       return Promise.resolve();
     }

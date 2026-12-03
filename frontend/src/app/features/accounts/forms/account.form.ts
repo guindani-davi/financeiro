@@ -70,30 +70,30 @@ export function createAccountForm(
   return form(
     model,
     (path) => {
-      required(path.owner, { message: 'Escolha o dono da conta.' });
-      required(path.institutionId, { message: 'Escolha a instituição.' });
-      required(path.type, { message: 'Escolha o tipo.' });
-      required(path.nickname, { message: 'Informe um apelido.' });
+      required(path.owner, { message: 'Escolha o dono da conta' });
+      required(path.institutionId, { message: 'Escolha a instituição' });
+      required(path.type, { message: 'Escolha o tipo' });
+      required(path.nickname, { message: 'Informe um apelido' });
       maxLength(path.nickname, ACCOUNT_NICKNAME_MAX_LENGTH, {
-        message: `Use no máximo ${ACCOUNT_NICKNAME_MAX_LENGTH} caracteres.`,
+        message: `Use no máximo ${ACCOUNT_NICKNAME_MAX_LENGTH} caracteres`,
       });
       validate(path.nickname, ({ value }) =>
         value().length > 0 && value().trim().length === 0
-          ? { kind: 'blank', message: 'Informe um apelido.' }
+          ? { kind: 'blank', message: 'Informe um apelido' }
           : undefined,
       );
       validate(path.openingBalanceCents, ({ value }) =>
         value() === null
-          ? { kind: 'money', message: 'Informe um valor, ex.: 1.234,56.' }
+          ? { kind: 'money', message: 'Informe um valor, ex.: 1.234,56' }
           : undefined,
       );
-      required(path.openingBalanceDate, { message: 'Informe a data do saldo.' });
+      required(path.openingBalanceDate, { message: 'Informe a data do saldo' });
       for (const day of [path.closingDay, path.dueDay]) {
         validate(day, ({ value, valueOf }) => {
           if (valueOf(path.type) !== AccountType.CREDIT_CARD) return undefined;
           const current = value();
           return current === null || !Number.isInteger(current) || current < 1 || current > 31
-            ? { kind: 'day', message: 'Informe um dia de 1 a 31.' }
+            ? { kind: 'day', message: 'Informe um dia de 1 a 31' }
             : undefined;
         });
       }
