@@ -13,6 +13,7 @@ import { ApiError, errorMessageOf } from '../../../../core/http/api-error';
 import { MoneyInput } from '../../../../ui/money-input/money-input';
 import { ReceivablesStore } from '../../state/receivables.store';
 import { ConfirmService } from '../../../../ui/confirm-dialog/confirm.service';
+import { groupByCategory } from '../../../../ui/category-groups/category-groups';
 
 /** Baixa em edição numa parte. */
 interface WriteOffDraft {
@@ -40,6 +41,8 @@ const DATE = new Intl.DateTimeFormat('pt-BR', {
 export class PersonReceivablePage {
   private readonly confirm = inject(ConfirmService);
   protected readonly store = inject(ReceivablesStore);
+  /** Subcategorias da baixa, agrupadas pela categoria. */
+  protected readonly expenseGroups = computed(() => groupByCategory(this.store.expenseOptions()));
 
   /** Parâmetro da rota. */
   public readonly personId = input.required<string>();

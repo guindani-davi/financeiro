@@ -241,8 +241,15 @@
                 (change)="reclassifyTarget.set($any($event.target).value)"
               >
                 <option value="">Mover para…</option>
-                @for (target of store.reclassifyTargets(category, subcategory); track target.id) {
-                  <option [value]="target.id">{{ target.label }}</option>
+                @for (
+                  group of groupByCategory(store.reclassifyTargets(category, subcategory));
+                  track group.categoryName
+                ) {
+                  <optgroup [label]="group.categoryName">
+                    @for (target of group.options; track target.id) {
+                      <option [value]="target.id">{{ target.name }}</option>
+                    }
+                  </optgroup>
                 }
               </select>
               <button

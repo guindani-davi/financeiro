@@ -113,7 +113,7 @@ export class CategoriesStore {
   public reclassifyTargets(
     category: Category,
     subcategory: Subcategory,
-  ): { id: string; label: string }[] {
+  ): { id: string; categoryName: string; name: string }[] {
     return (this.treeResource.value() ?? [])
       .filter((candidate) => candidate.kind === category.kind)
       .flatMap((candidate) =>
@@ -122,7 +122,7 @@ export class CategoriesStore {
           .filter(
             (target) => target.id !== subcategory.id && target.isPrivate === subcategory.isPrivate,
           )
-          .map((target) => ({ id: target.id, label: `${candidate.name} › ${target.name}` })),
+          .map((target) => ({ id: target.id, categoryName: candidate.name, name: target.name })),
       );
   }
 

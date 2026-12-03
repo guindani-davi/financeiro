@@ -10,6 +10,7 @@ import { ApiError, errorMessageOf } from '../../../../core/http/api-error';
 import { SettingsNav } from '../../../../layout/settings-nav/settings-nav';
 import { CategoriesStore } from '../../state/categories.store';
 import { ConfirmService } from '../../../../ui/confirm-dialog/confirm.service';
+import { groupByCategory } from '../../../../ui/category-groups/category-groups';
 
 type Editing = { readonly kind: 'category' | 'subcategory'; readonly id: string } | null;
 
@@ -33,6 +34,7 @@ export class CategorySettings {
   protected readonly editName = signal('');
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
+  protected readonly groupByCategory = groupByCategory;
   protected readonly notice = signal<string | null>(null);
   protected readonly reclassifyingId = signal<string | null>(null);
   protected readonly reclassifyTarget = signal('');
