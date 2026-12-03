@@ -3,7 +3,7 @@ import { RouterLink } from '@angular/router';
 import { LucideLandmark, LucidePlus } from '@lucide/angular';
 import { MoneyPipe } from '../../../../core/formatting/money.pipe';
 import { errorMessageOf } from '../../../../core/http/api-error';
-import { ACCOUNT_TYPE_LABELS } from '../../account-labels';
+import { ACCOUNT_TYPE_GROUP_LABELS } from '../../account-labels';
 import { AccountsStore } from '../../state/accounts.store';
 
 @Component({
@@ -13,7 +13,7 @@ import { AccountsStore } from '../../state/accounts.store';
 })
 export class AccountList {
   protected readonly store = inject(AccountsStore);
-  protected readonly typeLabels = ACCOUNT_TYPE_LABELS;
+  protected readonly typeGroupLabels = ACCOUNT_TYPE_GROUP_LABELS;
   protected readonly errorMessageOf = errorMessageOf;
 
   protected toggleArchived(event: Event): void {

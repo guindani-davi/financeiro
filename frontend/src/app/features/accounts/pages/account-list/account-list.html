@@ -48,35 +48,53 @@
           {{ group.activeBalanceCents | money }}
         </span>
       </div>
-      <ul
-        class="divide-y divide-base-300 overflow-hidden rounded-box border border-base-300 bg-base-100"
-      >
-        @for (account of group.accounts; track account.id) {
-          <li>
-            <a
-              class="flex min-h-16 items-center justify-between gap-4 px-5 py-3 transition-colors hover:bg-base-200"
-              [routerLink]="account.id"
-              [class.opacity-60]="!account.isActive()"
-            >
-              <div class="min-w-0">
-                <p class="truncate">
-                  {{ account.nickname }}
-                  @if (!account.isActive()) {
-                    <span class="badge badge-ghost badge-sm ml-1">arquivada</span>
-                  }
-                </p>
-                <p class="truncate text-sm text-muted">
-                  {{ store.institutionName(account.institutionId) }} ·
-                  {{ typeLabels[account.type] }}
-                </p>
-              </div>
-              <span class="shrink-0 money" [class.text-error]="account.balanceCents < 0">
-                {{ account.balanceCents | money }}
+      <div class="space-y-5">
+        @for (typeGroup of group.types; track typeGroup.type) {
+          <div>
+            <div class="mb-2 flex items-baseline justify-between gap-4 px-1">
+              <h3 class="text-xs font-medium uppercase tracking-wide text-muted">
+                {{ typeGroupLabels[typeGroup.type] }}
+                <span class="font-normal">· {{ typeGroup.accounts.length }}</span>
+              </h3>
+              <span
+                class="text-xs money"
+                [class.text-muted]="typeGroup.activeBalanceCents >= 0"
+                [class.text-error]="typeGroup.activeBalanceCents < 0"
+              >
+                {{ typeGroup.activeBalanceCents | money }}
               </span>
-            </a>
-          </li>
+            </div>
+            <ul
+              class="divide-y divide-base-300 overflow-hidden rounded-box border border-base-300 bg-base-100"
+            >
+              @for (account of typeGroup.accounts; track account.id) {
+                <li>
+                  <a
+                    class="flex min-h-16 items-center justify-between gap-4 px-5 py-3 transition-colors hover:bg-base-200"
+                    [routerLink]="account.id"
+                    [class.opacity-60]="!account.isActive()"
+                  >
+                    <div class="min-w-0">
+                      <p class="truncate">
+                        {{ account.nickname }}
+                        @if (!account.isActive()) {
+                          <span class="badge badge-ghost badge-sm ml-1">arquivada</span>
+                        }
+                      </p>
+                      <p class="truncate text-sm text-muted">
+                        {{ store.institutionName(account.institutionId) }}
+                      </p>
+                    </div>
+                    <span class="shrink-0 money" [class.text-error]="account.balanceCents < 0">
+                      {{ account.balanceCents | money }}
+                    </span>
+                  </a>
+                </li>
+              }
+            </ul>
+          </div>
         }
-      </ul>
+      </div>
     </section>
   }
 }

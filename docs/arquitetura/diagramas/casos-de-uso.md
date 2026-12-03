@@ -231,7 +231,7 @@ flowchart LR
   - Saldo inicial e data podem ser corrigidos enquanto nenhum lançamento for anterior à nova data.
   - **Saldo atual** = saldo inicial + soma das transações ativas da conta. Cartão de crédito com saldo negativo = valor devido.
   - Todas as contas são manuais (a ligação com o Open Finance saiu em 2026-11-30). O cartão de crédito tem também o dia de fechamento e o dia de vencimento (UC-18).
-- **Telas**: lista de contas agrupada por dono (ativas primeiro, com saldo atual), formulário de cadastro e edição, ação de arquivar.
+- **Telas**: lista de contas agrupada por dono e, dentro dele, por tipo (com o subtotal das ativas de cada tipo; ativas primeiro, com saldo atual), formulário de cadastro e edição, ação de arquivar.
 
 ### UC-11 Gerenciar categorias e subcategorias
 
