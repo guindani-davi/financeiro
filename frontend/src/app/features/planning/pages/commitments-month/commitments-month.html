@@ -188,7 +188,9 @@
             @if (link.candidates === null) {
               <p class="text-sm text-muted">Procurando lançamentos…</p>
             } @else {
-              <p class="text-sm font-medium">Lançamentos até 15 dias do vencimento</p>
+              <p class="text-sm font-medium">
+                Lançamentos até 15 dias do vencimento (no cartão, os da fatura do mês)
+              </p>
               <ul class="mt-2 grid gap-2">
                 @for (transaction of link.candidates; track transaction.id) {
                   <li class="flex flex-wrap items-center justify-between gap-2 text-sm">

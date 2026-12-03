@@ -29,7 +29,7 @@ Em **Editar compromisso**, preencha **Novo valor** e **Vale a partir de**. Os me
 A tela mostra as contas do mês por vencimento, com **Previsto**, **Pago** e **A pagar** (na aba Receitas: recebido e a receber). Use as setas para ir a outros meses: os meses futuros aparecem sozinhos.
 
 - **Atrasada**: passou do vencimento e ninguém ligou o pagamento.
-- **Ligar pagamento**: mostra os lançamentos de até 15 dias antes ou depois do vencimento, ainda não ligados a outra conta. Escolha o que pagou. A conta fica **Paga**, com o valor, a data, a conta e quem pagou (o dono da conta). Só despesa paga conta (e só receita é entrada prevista).
+- **Ligar pagamento**: mostra os lançamentos de até 15 dias antes ou depois do vencimento e, no cartão de crédito, as compras da fatura daquele mês (a competência, não a data da compra), ainda não ligados a outra conta. Escolha o que pagou. A conta fica **Paga**, com o valor, a data, a conta e quem pagou (o dono da conta). Só despesa paga conta (e só receita é entrada prevista).
 - **Informar valor** / **Mudar previsto**: o valor daquele mês. **Voltar ao calculado** desfaz.
 - **Pular**: o mês não teve a conta (ex.: isenção), com o motivo.
 - **Desfazer**: paga ou pulada volta a prevista.
@@ -38,7 +38,7 @@ Se o lançamento ligado for excluído, a conta volta a prevista.
 
 ### Pergunta ao lançar
 
-Ao salvar uma despesa (ou receita) no formulário, com um item na subcategoria de uma conta da casa ainda prevista e data até 10 dias antes ou depois do vencimento dela, o formulário pergunta **"Isto paga [conta] de [mês]?"**:
+Ao salvar uma despesa (ou receita) no formulário, com um item na subcategoria de uma conta da casa ainda prevista e data até 10 dias antes ou depois do vencimento dela (no cartão de crédito, quando a compra cai na fatura daquele mês), o formulário pergunta **"Isto paga [conta] de [mês]?"**:
 
 - **Sim** liga o lançamento à conta, que fica **Paga**;
 - **Não** fecha a pergunta, que não volta para esse lançamento e essa conta (dá para ligar depois, pela conta).
