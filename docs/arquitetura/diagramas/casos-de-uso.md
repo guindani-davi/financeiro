@@ -239,7 +239,7 @@ flowchart LR
 - Criar, renomear, reordenar e arquivar categorias e subcategorias. Arquivar uma categoria esconde as subcategorias dela sem mexer nelas: subcategoria ativa é a não arquivada **numa categoria ativa**, e tudo volta ao reativar a categoria.
 - **O tipo da categoria (despesa/receita) e a categoria de uma subcategoria não mudam.** Para "mover" uma subcategoria, cria-se outra no lugar certo e usa-se a **reclassificação**: os itens da antiga passam para a nova (operação atômica, auditada). A antiga pode então ser arquivada.
   - A reclassificação entra no PR 4, junto com os itens das transações. Só vale entre subcategorias do mesmo tipo e com a mesma marcação de privada. Numa subcategoria privada, ela move só os itens das contas de quem pede (nunca os do outro).
-- Marcações da subcategoria: `is_private` (mesada) e `is_essential` (modo Emergência, usado na fase 3). Mudar `is_private` vale também para os lançamentos antigos; a tela avisa antes de salvar.
+- Marcações da subcategoria: `is_private` (mesada) e `is_essential` (modo Emergência, usado na fase 3). Mudar `is_private` vale também para os lançamentos antigos; a tela avisa antes de salvar. Cada um só muda a marcação de uma subcategoria sem lançamentos da outra pessoa (G39).
 - **Tela**: em Configurações, as duas árvores (abas no celular).
 
 ### UC-12 / UC-13 Lançar transação manual com itens
@@ -643,6 +643,7 @@ Ficam como estavam: G1, G3 a G7, G15 a G19, G21 a G27, G29 a G34.
 | G36 | **Relatórios pela mesma base do painel**: competência; só `expense` e `income`; despesa = a parte do casal depois das divisões (UC-41), dos reembolsos (UC-42) e das baixas (UC-43). Transferências, aportes, resgates, ajustes e pagamentos de fatura ficam fora |
 | G37 | **Privacidade (P2) nos relatórios, no CSV e no histórico**: a mesada (e a receita privada) do outro aparece só como uma linha por mês ("Mesada — Josy"), sem subcategoria e sem conta; no CSV e no histórico, os lançamentos privados do outro não aparecem, como na lista |
 | G38 | **Filtro de pessoa = dono da conta**: Davi, Josy ou Casal (conta sem dono). O filtro de conta escolhe uma conta; os dois juntos se somam (E) |
+| G39 | **Cada um muda só a visibilidade da própria mesada.** A marcação de privada é da subcategoria inteira; mudá-la, nos dois sentidos, é recusado se a subcategoria tem lançamento ativo em conta da outra pessoa (`SUBCATEGORY_USED_BY_OTHER_OWNER`) |
 
 ### UC-61 Gerar relatórios
 
