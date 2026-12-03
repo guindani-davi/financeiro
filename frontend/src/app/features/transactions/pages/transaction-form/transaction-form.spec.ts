@@ -116,6 +116,23 @@ describe('TransactionForm', () => {
     ]);
   });
 
+  it('agrupa as subcategorias pela categoria, sem repetir o nome dela em cada linha', async () => {
+    setValue(fixture, '#account', MY_ACCOUNT.id);
+    await fixture.whenStable();
+    const groups = [
+      ...element(fixture).querySelectorAll<HTMLOptGroupElement>(
+        '[aria-label="Subcategoria do item 1"] optgroup',
+      ),
+    ].map((group) => [
+      group.label,
+      [...group.querySelectorAll('option')].map((option) => option.textContent?.trim()),
+    ]);
+    expect(groups).toEqual([
+      ['Alimentação', ['Mercado', 'Delivery']],
+      ['Mesada', ['Mesada básica (privada)']],
+    ]);
+  });
+
   it('não oferece subcategoria privada em conta do casal', async () => {
     setValue(fixture, '#account', SHARED_ACCOUNT.id);
     await fixture.whenStable();

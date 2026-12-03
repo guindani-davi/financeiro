@@ -196,13 +196,17 @@
             [value]="incomeSubcategoryId()"
             (change)="incomeSubcategoryId.set($any($event.target).value)"
           >
-            @for (option of incomeOptions(); track option.subcategory.id) {
-              <option
-                [value]="option.subcategory.id"
-                [selected]="option.subcategory.id === incomeSubcategoryId()"
-              >
-                {{ option.categoryName }} › {{ option.subcategory.name }}
-              </option>
+            @for (group of incomeGroups(); track group.categoryName) {
+              <optgroup [label]="group.categoryName">
+                @for (option of group.options; track option.subcategory.id) {
+                  <option
+                    [value]="option.subcategory.id"
+                    [selected]="option.subcategory.id === incomeSubcategoryId()"
+                  >
+                    {{ option.subcategory.name }}
+                  </option>
+                }
+              </optgroup>
             }
           </select>
           <button

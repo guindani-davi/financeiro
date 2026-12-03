@@ -16,6 +16,7 @@ import { MoneyInput } from '../../../../ui/money-input/money-input';
 import { AMOUNT_TYPE_LABELS, PAYMENT_METHOD_LABELS } from '../../planning-labels';
 import { CommitmentsStore } from '../../state/commitments.store';
 import { ConfirmService } from '../../../../ui/confirm-dialog/confirm.service';
+import { groupByCategory } from '../../../../ui/category-groups/category-groups';
 
 /** `AAAA-MM` do `<input type="month">` ↔ `AAAA-MM-01`. */
 const toMonthInput = (isoDate: string) => isoDate.slice(0, 7);
@@ -71,6 +72,7 @@ export class CommitmentForm {
   protected readonly subcategoryOptions = computed(() =>
     this.store.subcategories().filter((choice) => choice.kind === this.kind()),
   );
+  protected readonly subcategoryGroups = computed(() => groupByCategory(this.subcategoryOptions()));
 
   public constructor() {
     effect(() => {

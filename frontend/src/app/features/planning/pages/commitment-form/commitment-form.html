@@ -48,13 +48,17 @@
           (change)="setSubcategory($any($event.target).value)"
         >
           <option value="">Escolha</option>
-          @for (choice of subcategoryOptions(); track choice.subcategory.id) {
-            <option
-              [value]="choice.subcategory.id"
-              [selected]="choice.subcategory.id === subcategoryId()"
-            >
-              {{ choice.categoryName }} › {{ choice.subcategory.name }}
-            </option>
+          @for (group of subcategoryGroups(); track group.categoryName) {
+            <optgroup [label]="group.categoryName">
+              @for (choice of group.options; track choice.subcategory.id) {
+                <option
+                  [value]="choice.subcategory.id"
+                  [selected]="choice.subcategory.id === subcategoryId()"
+                >
+                  {{ choice.subcategory.name }}
+                </option>
+              }
+            </optgroup>
           }
         </select>
       </label>

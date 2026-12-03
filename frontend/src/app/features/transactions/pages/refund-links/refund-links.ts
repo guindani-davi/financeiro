@@ -16,6 +16,7 @@ import { ApiError, errorMessageOf } from '../../../../core/http/api-error';
 import { MoneyInput } from '../../../../ui/money-input/money-input';
 import { TransactionsStore } from '../../state/transactions.store';
 import { formatDay, TRANSACTION_TYPE_LABELS } from '../../transaction-labels';
+import { groupByCategory } from '../../../../ui/category-groups/category-groups';
 
 /** Vínculo em edição: o que será gravado, o rótulo e uma chave para o `track`. */
 interface DraftLink extends RefundLinkBody {
@@ -88,6 +89,7 @@ export class RefundLinks {
   protected readonly incomeOptions = computed(() =>
     this.store.subcategoryOptions(CategoryKind.INCOME, false),
   );
+  protected readonly incomeGroups = computed(() => groupByCategory(this.incomeOptions()));
 
   /** Vinculado nesta versão salva, por alvo (para devolver o que já é deste reembolso). */
   private readonly savedAmounts = computed(() => {

@@ -35,6 +35,7 @@ import { TransactionsStore } from '../../state/transactions.store';
 import { TransactionAttachments } from './transaction-attachments';
 import { RecordHistory } from '../../../history/record-history';
 import { ConfirmService } from '../../../../ui/confirm-dialog/confirm.service';
+import { groupByCategory } from '../../../../ui/category-groups/category-groups';
 
 function todayInSaoPaulo(): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
@@ -171,6 +172,8 @@ export class TransactionForm {
       keep,
     );
   });
+
+  protected readonly subcategoryGroups = computed(() => groupByCategory(this.subcategoryOptions()));
 
   protected readonly itemsTotal = computed(() =>
     this.items().reduce((sum, item) => sum + (item.amountCents ?? 0), 0),

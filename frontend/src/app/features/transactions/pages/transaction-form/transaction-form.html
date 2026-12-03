@@ -201,14 +201,18 @@
                   (change)="updateItem(item.key, { subcategoryId: $any($event.target).value })"
                 >
                   <option value="" disabled [selected]="!item.subcategoryId">Subcategoria…</option>
-                  @for (option of subcategoryOptions(); track option.subcategory.id) {
-                    <option
-                      [value]="option.subcategory.id"
-                      [selected]="option.subcategory.id === item.subcategoryId"
-                    >
-                      {{ option.categoryName }} › {{ option.subcategory.name
-                      }}{{ option.subcategory.isPrivate ? ' (privada)' : '' }}
-                    </option>
+                  @for (group of subcategoryGroups(); track group.categoryName) {
+                    <optgroup [label]="group.categoryName">
+                      @for (option of group.options; track option.subcategory.id) {
+                        <option
+                          [value]="option.subcategory.id"
+                          [selected]="option.subcategory.id === item.subcategoryId"
+                        >
+                          {{ option.subcategory.name
+                          }}{{ option.subcategory.isPrivate ? ' (privada)' : '' }}
+                        </option>
+                      }
+                    </optgroup>
                   }
                 </select>
                 <app-money-input

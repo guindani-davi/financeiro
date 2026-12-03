@@ -117,7 +117,7 @@ Todas as contas são manuais. Não há carga inicial de contas: a produção foi
 
 ### 5.2 Categorias e subcategorias
 
-- **Dois níveis**: Categoria → Subcategoria. Na interface aparece como "Categoria › Subcategoria".
+- **Dois níveis**: Categoria → Subcategoria. Nos seletores, cada categoria é um grupo e as linhas mostram só a subcategoria; nas listas e relatórios aparece como "Categoria › Subcategoria".
 - **Duas árvores** independentes: **despesas** e **receitas**.
 - **Unicidade**: o nome da subcategoria é único **dentro da sua categoria** (`UNIQUE (category_id, lower(name))`), e o nome da categoria é único dentro do seu tipo. Assim, "Saúde › Outros" e "Pet Shop › Outros" podem coexistir.
 - Cada item de transação aponta para o **ID da subcategoria**; a categoria é deduzida dela.
