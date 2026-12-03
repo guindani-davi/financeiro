@@ -23,6 +23,18 @@ describe('card-bills', () => {
     expect(bills[0]).toMatchObject({ closingDate: '2026-12-03', dueDate: '2026-12-10' });
   });
 
+  it('no dia do fechamento a fatura já está fechada', () => {
+    const bill = (today: string) =>
+      cardBills(
+        [{ referenceMonth: '2026-11-01', chargesCents: 30_000, paymentsCents: 0 }],
+        3,
+        10,
+        today,
+      )[0]?.status;
+    expect(bill('2026-11-02')).toBe(CardBillStatus.OPEN);
+    expect(bill('2026-11-03')).toBe(CardBillStatus.UNPAID);
+  });
+
   it('fatura só de estorno (crédito) conta como paga', () => {
     const [bill] = cardBills(
       [{ referenceMonth: '2026-10-01', chargesCents: -5_000, paymentsCents: 0 }],

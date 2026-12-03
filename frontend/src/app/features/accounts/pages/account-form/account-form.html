@@ -116,8 +116,9 @@
           <app-field-error [field]="accountForm.dueDay" />
         </div>
         <p class="col-span-2 -mt-2 text-xs text-muted">
-          O app monta a fatura de cada mês: a compra entra na fatura que fecha no mesmo dia ou
-          depois dela, e conta no mês do vencimento
+          O app monta a fatura de cada mês: a compra feita até a véspera do fechamento entra na
+          fatura que fecha naquele mês; a do próprio dia do fechamento já vai para a seguinte. Ela
+          conta no mês do vencimento
         </p>
       </div>
     }
