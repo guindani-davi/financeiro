@@ -7,7 +7,7 @@ import {
 } from '../../../database/errors/postgres-error.mapper.js';
 import { InvalidPasswordResetTokenException } from '../../exceptions/invalid-password-reset-token/invalid-password-reset-token.exception.js';
 import { PasswordResetToken, RefreshToken } from '../../models/auth-tokens.model.js';
-import { IAuthRepository, type NewToken } from '../i.auth.repository.js';
+import { IAuthRepository, type NewToken, type PasswordResetLimits } from '../i.auth.repository.js';
 
 const SESSION: EntityLabels = { definite: 'a sessão', indefinite: 'uma sessão' };
 const RESET: EntityLabels = { definite: 'o pedido de redefinição', indefinite: 'um pedido' };
@@ -76,21 +76,21 @@ export class AuthRepository extends IAuthRepository {
     if (error) throw toDomainException(error, SESSION);
   }
 
-  public async storePasswordResetToken(token: NewToken): Promise<void> {
-    const { error } = await this.database.client
-      .from('password_reset_tokens')
-      .insert(this.toInsert(token));
+  public async replacePasswordResetToken(
+    token: NewToken,
+    limits: PasswordResetLimits,
+  ): Promise<boolean> {
+    const { data, error } = await this.database.client.rpc('start_password_reset', {
+      p_id: token.id,
+      p_user_id: token.userId,
+      p_hashed_token: token.hashedToken,
+      p_expires_at: token.expiresAt.toISOString(),
+      p_now: this.clock.nowIso(),
+      p_max_per_hour: limits.maxPerHour,
+      p_max_per_day: limits.maxPerDay,
+    });
     if (error) throw toDomainException(error, RESET);
-  }
-
-  public async invalidatePasswordResetTokens(userId: string): Promise<void> {
-    const now = this.clock.nowIso();
-    const { error } = await this.database.client
-      .from('password_reset_tokens')
-      .update({ used_at: now, updated_at: now, updated_by: userId })
-      .eq('user_id', userId)
-      .is('used_at', null);
-    if (error) throw toDomainException(error, RESET);
+    return data === true;
   }
 
   public async getActivePasswordResetTokenByHash(

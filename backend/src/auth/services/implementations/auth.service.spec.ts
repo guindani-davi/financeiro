@@ -220,6 +220,30 @@ describe('AuthService', () => {
       ).rejects.toBeInstanceOf(InvalidPasswordResetTokenException);
     });
 
+    it('limita os pedidos por usuário: 3 por hora e 5 por dia, sem mudar a resposta', async () => {
+      const { service, emailService, clock } = setup();
+      for (let request = 0; request < 4; request++) {
+        await expect(
+          service.startPasswordReset({ email: 'davi@example.com' }),
+        ).resolves.toBeUndefined();
+      }
+      expect(emailService.sent).toHaveLength(AuthService.RESET_MAX_PER_HOUR);
+
+      // O link em uso continua valendo: o pedido recusado não invalida nada.
+      const lastToken = decodeURIComponent(
+        emailService.sent.at(-1)?.resetUrl.split('#token=')[1] ?? '',
+      );
+      await expect(
+        service.completePasswordReset({ token: lastToken, newPassword: 'nova-senha-bem-longa' }),
+      ).resolves.toBeUndefined();
+
+      clock.advanceMinutes(61);
+      for (let request = 0; request < 3; request++) {
+        await service.startPasswordReset({ email: 'davi@example.com' });
+      }
+      expect(emailService.sent).toHaveLength(AuthService.RESET_MAX_PER_DAY);
+    });
+
     it('link expira em 1 hora', async () => {
       const { service, emailService, clock } = setup();
       await service.startPasswordReset({ email: 'davi@example.com' });

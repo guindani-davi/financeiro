@@ -1,5 +1,10 @@
 import type { PasswordResetToken, RefreshToken } from '../models/auth-tokens.model.js';
 
+export interface PasswordResetLimits {
+  readonly maxPerHour: number;
+  readonly maxPerDay: number;
+}
+
 export interface NewToken {
   readonly id: string;
   readonly userId: string;
@@ -21,9 +26,14 @@ export abstract class IAuthRepository {
 
   public abstract revokeAllRefreshTokens(userId: string): Promise<void>;
 
-  public abstract storePasswordResetToken(token: NewToken): Promise<void>;
-
-  public abstract invalidatePasswordResetTokens(userId: string): Promise<void>;
+  /**
+   * Invalida os links anteriores e guarda o novo, numa transação, só se o usuário estiver abaixo
+   * dos limites de pedidos por hora e por dia. Devolve false (sem mudar nada) acima deles.
+   */
+  public abstract replacePasswordResetToken(
+    token: NewToken,
+    limits: PasswordResetLimits,
+  ): Promise<boolean>;
 
   public abstract getActivePasswordResetTokenByHash(
     hashedToken: string,
