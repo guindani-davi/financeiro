@@ -19,7 +19,9 @@ sequenceDiagram
     alt já existe renovação em andamento
         TR-->>AI: mesma Promise (aguarda)
     else nenhuma em andamento
+        Note over TR: Web Locks (até 15 s de espera; depois renova sem a trava)
         TR->>API: POST /api/auth/refresh + X-Requested-With (cookie HttpOnly vai sozinho)
+        Note over TR,API: prazo de 10 s; sem resposta, sem rede ou 5xx: repete uma vez<br/>(o back-end aceita o token antigo se a resposta anterior se perdeu)
         alt refresh válido
             API-->>TR: 200 { accessToken } + Set-Cookie (novo refresh)
             TR->>SS: start(novo token, usuário)
@@ -36,3 +38,5 @@ sequenceDiagram
 ```
 
 Se a chamada repetida também receber `401`, o interceptor não tenta de novo: limpa a sessão e manda para o login. Isso evita laço infinito.
+
+Depois de um tempo parado, a conexão pode estar morta: sem prazo, a renovação ficava pendurada (a navegação "travava") e, como o servidor já tinha trocado o token, o cookie antigo era tratado como roubo no próximo uso. Por isso a renovação tem prazo, é repetida uma vez em falha transitória e o back-end tolera, por 60 s, a resposta perdida.

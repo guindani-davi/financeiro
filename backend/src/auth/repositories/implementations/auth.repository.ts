@@ -43,6 +43,9 @@ export class AuthRepository extends IAuthRepository {
       ...(options.expectedHashedPassword === undefined
         ? {}
         : { p_expected_hashed_password: options.expectedHashedPassword }),
+      ...(options.reuseGraceSeconds === undefined
+        ? {}
+        : { p_reuse_grace_seconds: options.reuseGraceSeconds }),
     });
     if (error) throw toDomainException(error, SESSION);
     return data as IssueRefreshTokenOutcome;
