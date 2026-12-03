@@ -45,7 +45,8 @@ export function billStatus(
   today: string,
 ): CardBillStatus {
   if (totalCents <= 0 || paidCents >= totalCents) return CardBillStatus.PAID;
-  if (today <= closingDate) return CardBillStatus.OPEN;
+  // Fecha no começo do dia do fechamento: nesse dia ela já está fechada.
+  if (today < closingDate) return CardBillStatus.OPEN;
   return paidCents > 0 ? CardBillStatus.PARTIALLY_PAID : CardBillStatus.UNPAID;
 }
 

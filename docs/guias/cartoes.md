@@ -8,7 +8,7 @@ Os cartões são lançados à mão, como todas as contas. O app calcula a fatura
 
 Em **Contas**, na conta do tipo *Cartão de crédito*:
 
-- **Dia do fechamento**: o dia em que a fatura fecha (está no app do banco). Compras depois desse dia vão para a fatura seguinte.
+- **Dia do fechamento**: o dia em que a fatura fecha (está no app do banco). Como nos bancos, a fatura fecha no começo desse dia: compras feitas **no próprio dia do fechamento** ou depois dele já vão para a fatura seguinte.
 - **Dia do vencimento**: o dia em que a fatura vence.
 - Num mês mais curto (ex.: dia 31 em fevereiro), vale o último dia do mês.
 - **Saldo inicial**: o que você devia no cartão na data do saldo, negativo (ex.: −R$ 1.200,00).
@@ -24,10 +24,11 @@ Em **Novo lançamento** (ou no **Rápido**), escolha o cartão como conta e lanc
 
 | Fecha / vence | Data da compra | Fatura (competência) |
 |---|---|---|
-| dia 3 / dia 10 | 03/nov | fecha 03/nov, vence 10/nov → nov/2026 |
-| dia 3 / dia 10 | 04/nov | fecha 03/dez, vence 10/dez → dez/2026 |
-| dia 25 / dia 5 | 25/nov | fecha 25/nov, vence 05/dez → dez/2026 |
-| dia 25 / dia 5 | 26/nov | fecha 25/dez, vence 05/jan → jan/2027 |
+| dia 1 / dia 8 | 31/out | fecha 01/nov, vence 08/nov → nov/2026 |
+| dia 1 / dia 8 | 01/nov | fecha 01/dez, vence 08/dez → dez/2026 |
+| dia 1 / dia 8 | 02/nov | fecha 01/dez, vence 08/dez → dez/2026 |
+| dia 25 / dia 5 | 24/nov | fecha 25/nov, vence 05/dez → dez/2026 |
+| dia 25 / dia 5 | 25/nov | fecha 25/dez, vence 05/jan → jan/2027 |
 
 ## Compra parcelada
 

@@ -367,7 +367,7 @@ Ficam como estavam: G1, G3 a G7, G15 a G19, G21 a G27, G29 a G34.
 ### UC-18 Gerenciar cartões, faturas e parcelamentos
 
 - **Cartão**: a conta `credit_card` tem **dia de fechamento** e **dia de vencimento** (1–31; num mês mais curto, vale o último dia). Os dois vão juntos e só existem no cartão. Sem eles, o cartão funciona, mas a tela do cartão pede os dias para montar as faturas.
-- **Competência das compras** = mês do vencimento da fatura em que caem. A compra entra na fatura que fecha no mesmo dia ou depois dela; a fatura vence no dia de vencimento seguinte ao fechamento (no mesmo mês, se o dia de vencimento é maior que o de fechamento; senão, no mês seguinte). O formulário e o lançamento rápido preenchem a competência assim; a pessoa pode trocar.
+- **Competência das compras** = mês do vencimento da fatura em que caem. A fatura fecha no começo do dia do fechamento: a compra entra na fatura que fecha depois dela, e a feita no próprio dia do fechamento já cai na seguinte (como nos bancos); a fatura vence no dia de vencimento seguinte ao fechamento (no mesmo mês, se o dia de vencimento é maior que o de fechamento; senão, no mês seguinte). O formulário e o lançamento rápido preenchem a competência assim; a pessoa pode trocar.
 - **Fatura calculada** (não há cadastro de fatura), por competência:
   - **total** = compras − estornos do cartão naquela competência;
   - **pagamentos** = transferências que entram no cartão. Eles formam um caixa único que quita as faturas **mais antigas primeiro**, como o banco faz;
