@@ -1,5 +1,13 @@
 import type { PasswordResetToken, RefreshToken } from '../models/auth-tokens.model.js';
 
+/** issued: gravado; reused: o token a trocar já estava revogado; invalid: usuário arquivado ou senha trocada. */
+export type IssueRefreshTokenOutcome = 'issued' | 'reused' | 'invalid';
+
+export interface IssueRefreshTokenOptions {
+  readonly rotateFrom?: string;
+  readonly expectedHashedPassword?: string;
+}
+
 export interface PasswordResetLimits {
   readonly maxPerHour: number;
   readonly maxPerDay: number;
@@ -14,7 +22,15 @@ export interface NewToken {
 
 /** Tokens de sessão e de redefinição de senha. Sempre recebe e grava só o hash. */
 export abstract class IAuthRepository {
-  public abstract storeRefreshToken(token: NewToken): Promise<void>;
+  /**
+   * Grava o refresh token novo numa transação que trava o usuário (a mesma da redefinição de
+   * senha). `rotateFrom` revoga o token trocado; `expectedHashedPassword` exige que a senha não
+   * tenha mudado desde a conferência do login.
+   */
+  public abstract issueRefreshToken(
+    token: NewToken,
+    options: IssueRefreshTokenOptions,
+  ): Promise<IssueRefreshTokenOutcome>;
 
   /** Procura em qualquer estado (ativo, revogado ou expirado), para detectar reuso. */
   public abstract getRefreshTokenByHash(hashedToken: string): Promise<RefreshToken | null>;

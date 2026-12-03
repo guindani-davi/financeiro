@@ -19,7 +19,11 @@ import { InvalidPasswordResetTokenException } from '../../exceptions/invalid-pas
 import { InvalidRefreshTokenException } from '../../exceptions/invalid-refresh-token/invalid-refresh-token.exception.js';
 import { IssuedSession } from '../../models/auth-tokens.model.js';
 import { LoginAttemptLimiter } from '../../policies/login-attempt-limiter.js';
-import { IAuthRepository } from '../../repositories/i.auth.repository.js';
+import {
+  IAuthRepository,
+  type IssueRefreshTokenOptions,
+  type IssueRefreshTokenOutcome,
+} from '../../repositories/i.auth.repository.js';
 import { IAuthService } from '../i.auth.service.js';
 
 export interface AccessTokenPayload {
@@ -93,8 +97,15 @@ export class AuthService extends IAuthService {
       throw new InvalidCredentialsException();
     }
 
+    // A sessão só nasce se a senha conferida ainda for a atual (a redefinição pode ter terminado
+    // durante a comparação, que é lenta).
+    const issued = await this.issueSession(user, { expectedHashedPassword: user.hashedPassword });
+    if (issued.outcome !== 'issued') {
+      await this.loginAttemptLimiter.registerFailure(attemptId, user.id);
+      throw new InvalidCredentialsException();
+    }
     await this.loginAttemptLimiter.registerSuccess(attemptId, user.id);
-    return this.issueSession(user);
+    return issued.session;
   }
 
   public async refresh(refreshToken: string | null): Promise<IssuedSession> {
@@ -110,17 +121,32 @@ export class AuthService extends IAuthService {
     }
 
     // Token já usado apresentado de novo: sinal de roubo. Encerra todas as sessões do usuário.
-    if (stored.isRevoked() || !(await this.authRepository.revokeRefreshTokenIfActive(stored))) {
-      this.logger.warn(`Reuso de refresh token detectado para o usuário ${stored.userId}`);
-      await this.authRepository.revokeAllRefreshTokens(stored.userId);
-      throw new InvalidRefreshTokenException();
+    if (stored.isRevoked()) {
+      return this.rejectReuse(stored.userId);
     }
 
     const user = await this.usersService.findActiveById(stored.userId);
     if (!user) {
+      await this.authRepository.revokeRefreshTokenIfActive(stored);
       throw new InvalidRefreshTokenException();
     }
-    return this.issueSession(user);
+
+    // Troca atômica: revoga o apresentado e grava o novo na mesma transação que trava o usuário,
+    // para a redefinição de senha nunca ficar no meio.
+    const issued = await this.issueSession(user, { rotateFrom: stored.id });
+    if (issued.outcome === 'reused') {
+      return this.rejectReuse(stored.userId);
+    }
+    if (issued.outcome !== 'issued') {
+      throw new InvalidRefreshTokenException();
+    }
+    return issued.session;
+  }
+
+  private async rejectReuse(userId: string): Promise<never> {
+    this.logger.warn(`Reuso de refresh token detectado para o usuário ${userId}`);
+    await this.authRepository.revokeAllRefreshTokens(userId);
+    throw new InvalidRefreshTokenException();
   }
 
   public async logout(refreshToken: string | null): Promise<void> {
@@ -171,28 +197,43 @@ export class AuthService extends IAuthService {
     await this.authRepository.completePasswordReset(token, hashedPassword);
   }
 
-  private async issueSession(user: User): Promise<IssuedSession> {
+  private async issueSession(
+    user: User,
+    options: IssueRefreshTokenOptions,
+  ): Promise<
+    | { outcome: 'issued'; session: IssuedSession }
+    | { outcome: Exclude<IssueRefreshTokenOutcome, 'issued'> }
+  > {
+    const refreshToken = this.tokenHasher.generate();
+    const refreshTokenExpiresAt = this.addMinutes(this.refreshTokenTtlDays * 24 * 60);
+    const outcome = await this.authRepository.issueRefreshToken(
+      {
+        id: this.idGenerator.generate(),
+        userId: user.id,
+        hashedToken: this.tokenHasher.hash(refreshToken),
+        expiresAt: refreshTokenExpiresAt,
+      },
+      options,
+    );
+    if (outcome !== 'issued') {
+      return { outcome };
+    }
+
     const payload: AccessTokenPayload = { sub: user.id };
     const accessToken = await this.jwtService.signAsync(payload, {
       expiresIn: this.accessTokenTtlSeconds,
     });
 
-    const refreshToken = this.tokenHasher.generate();
-    const refreshTokenExpiresAt = this.addMinutes(this.refreshTokenTtlDays * 24 * 60);
-    await this.authRepository.storeRefreshToken({
-      id: this.idGenerator.generate(),
-      userId: user.id,
-      hashedToken: this.tokenHasher.hash(refreshToken),
-      expiresAt: refreshTokenExpiresAt,
-    });
-
-    return new IssuedSession(
-      accessToken,
-      this.addMinutes(this.accessTokenTtlSeconds / 60),
-      refreshToken,
-      refreshTokenExpiresAt,
-      user.toSafe(),
-    );
+    return {
+      outcome: 'issued',
+      session: new IssuedSession(
+        accessToken,
+        this.addMinutes(this.accessTokenTtlSeconds / 60),
+        refreshToken,
+        refreshTokenExpiresAt,
+        user.toSafe(),
+      ),
+    };
   }
 
   private addMinutes(minutes: number): Date {

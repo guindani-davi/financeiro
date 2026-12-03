@@ -29,17 +29,17 @@ sequenceDiagram
         S->>R: revokeAllRefreshTokens(userId)
         S-->>C: InvalidRefreshTokenException
     else ativo
-        S->>R: revokeRefreshTokenIfActive(token)
-        R->>DB: update revoked_at = now where id and revoked_at is null
-        alt outra requisição usou antes (0 linhas)
+        S->>US: findActiveById(userId)
+        Note over S,US: arquivado → revoga o token e InvalidRefreshTokenException
+        S->>TH: generate() + hash()
+        S->>R: issueRefreshToken(novo hash, expiresAt, rotateFrom = token)
+        R->>DB: issue_refresh_token: trava o usuário, revoga o apresentado e grava o novo numa transação
+        Note over R,DB: a mesma trava da redefinição de senha: as duas nunca se intercalam
+        alt outra requisição usou antes ('reused')
             S->>R: revokeAllRefreshTokens(userId)
             S-->>C: InvalidRefreshTokenException
-        else revogado agora
-            S->>US: findActiveById(userId)
-            Note over S,US: arquivado → InvalidRefreshTokenException
+        else 'issued'
             S->>J: signAsync({ sub: userId })
-            S->>TH: generate() + hash()
-            S->>R: storeRefreshToken(novo hash, expiresAt)
             S-->>C: IssuedSession
             C->>C: RefreshTokenCookie.set(res, novo refreshToken, expiresAt)
             C-->>W: 200 { data: { accessToken, accessTokenExpiresAt, user } } + Set-Cookie

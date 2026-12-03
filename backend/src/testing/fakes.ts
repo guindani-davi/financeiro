@@ -17,6 +17,8 @@ import {
 } from '../auth/models/auth-tokens.model.js';
 import {
   IAuthRepository,
+  type IssueRefreshTokenOptions,
+  type IssueRefreshTokenOutcome,
   type NewToken,
   type PasswordResetLimits,
 } from '../auth/repositories/i.auth.repository.js';
@@ -152,9 +154,29 @@ export class FakeAuthRepository extends IAuthRepository {
     super();
   }
 
-  public storeRefreshToken(token: NewToken): Promise<void> {
+  /** Mesma ordem da função SQL: confere o usuário, troca o token e grava o novo. */
+  public issueRefreshToken(
+    token: NewToken,
+    options: IssueRefreshTokenOptions,
+  ): Promise<IssueRefreshTokenOutcome> {
+    const rotated = options.rotateFrom
+      ? this.refreshTokens.find((candidate) => candidate.id === options.rotateFrom)
+      : undefined;
+    const currentPassword = this.passwords.get(token.userId);
+    if (
+      options.expectedHashedPassword !== undefined &&
+      currentPassword !== undefined &&
+      currentPassword !== options.expectedHashedPassword
+    ) {
+      if (rotated && !rotated.revokedAt) rotated.revokedAt = this.clock.now();
+      return Promise.resolve('invalid');
+    }
+    if (options.rotateFrom !== undefined) {
+      if (!rotated || rotated.revokedAt) return Promise.resolve('reused');
+      rotated.revokedAt = this.clock.now();
+    }
     this.refreshTokens.push({ ...token, revokedAt: null, usedAt: null });
-    return Promise.resolve();
+    return Promise.resolve('issued');
   }
 
   public getRefreshTokenByHash(hashedToken: string): Promise<RefreshToken | null> {

@@ -2387,6 +2387,18 @@ export type Database = {
         }[];
       };
       investment_balance_at: { Args: { p_account_id: string; p_date: string }; Returns: number };
+      issue_refresh_token: {
+        Args: {
+          p_expected_hashed_password?: string;
+          p_expires_at: string;
+          p_hashed_token: string;
+          p_id: string;
+          p_now: string;
+          p_rotate_from?: string;
+          p_user_id: string;
+        };
+        Returns: string;
+      };
       list_transactions: {
         Args: { p_filters: Json; p_limit: number; p_page: number; p_viewer_id: string };
         Returns: Json;
