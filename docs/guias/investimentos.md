@@ -11,6 +11,8 @@ Uma conta por caixinha, em **Contas › Nova conta**, tipo **Investimento**:
 
 Depois, cada caixinha aparece em **Patrimônio › Investimentos**.
 
+Para **renomear**, toque no lápis ao lado do nome, na própria caixinha. O nome muda em todo o app; saldo, retratos e movimentos continuam os mesmos.
+
 ## Registrar o saldo (retrato)
 
 Na caixinha, **Registrar saldo**: a data e o valor que o app do banco mostra.

@@ -8,12 +8,20 @@ import {
   InvestmentMovementKind,
   type SaveInvestmentSnapshotBody,
 } from '@financeiro/shared';
-import { of } from 'rxjs';
+import { DomainExceptionCode } from '@financeiro/shared';
+import { of, throwError } from 'rxjs';
+import { ApiError } from '../../../../core/http/api-error';
 import { InvestmentsApi } from '../../data/investments.api';
 import { InvestmentAccountPage } from './investment-account';
 
 const ACCOUNTS = [
-  { id: 'box', type: AccountType.INVESTMENT, nickname: 'Caixinha Turbo', archivedAt: null },
+  {
+    id: 'box',
+    type: AccountType.INVESTMENT,
+    nickname: 'Caixinha Turbo',
+    archivedAt: null,
+    updatedAt: 'v1',
+  },
   { id: 'chk', type: AccountType.CHECKING, nickname: 'Conta Nubank', archivedAt: null },
 ] as unknown as Account[];
 
@@ -77,6 +85,9 @@ describe('InvestmentAccountPage', () => {
   let fixture: ComponentFixture<InvestmentAccountPage>;
   const snapshots: SaveInvestmentSnapshotBody[] = [];
   const movements: CreateInvestmentMovementBody[] = [];
+  const renames: { accountId: string; nickname: string; updatedAt: string }[] = [];
+  let accountLoads = 0;
+  let renameError: unknown = null;
 
   const text = () => (fixture.nativeElement as HTMLElement).textContent?.replace(/\s+/g, ' ') ?? '';
   const element = <T extends HTMLElement>(selector: string) =>
@@ -100,6 +111,9 @@ describe('InvestmentAccountPage', () => {
   beforeEach(async () => {
     snapshots.length = 0;
     movements.length = 0;
+    renames.length = 0;
+    accountLoads = 0;
+    renameError = null;
     TestBed.configureTestingModule({
       imports: [InvestmentAccountPage],
       providers: [
@@ -107,7 +121,15 @@ describe('InvestmentAccountPage', () => {
         {
           provide: InvestmentsApi,
           useValue: {
-            listAccounts: () => of(ACCOUNTS),
+            listAccounts: () => {
+              accountLoads += 1;
+              return of(ACCOUNTS);
+            },
+            renameAccount: (accountId: string, nickname: string, updatedAt: string) => {
+              renames.push({ accountId, nickname, updatedAt });
+              if (renameError) return throwError(() => renameError);
+              return of({ ...ACCOUNTS[0], nickname, updatedAt: 'v2' });
+            },
             detail: () => of(DETAIL),
             saveSnapshot: (_: string, body: SaveInvestmentSnapshotBody) => {
               snapshots.push(body);
@@ -172,5 +194,77 @@ describe('InvestmentAccountPage', () => {
         counterpartAccountId: 'chk',
       },
     ]);
+  });
+
+  describe('renomear', () => {
+    const renameButton = () => element<HTMLButtonElement>('button[aria-label="Renomear caixinha"]');
+    const nameInput = () => element<HTMLInputElement>('#investment-name');
+    const submitName = async () => {
+      element<HTMLFormElement>('form[aria-label="Renomear caixinha"]').requestSubmit();
+      await settle();
+    };
+    const heading = () => element('h1').textContent?.trim();
+
+    beforeEach(async () => {
+      renameButton().click();
+      await settle();
+    });
+
+    it('abre com o nome atual e salva só o apelido com a versão da conta', async () => {
+      expect(nameInput().value).toBe('Caixinha Turbo');
+      type('#investment-name', '  Reserva de emergência  ');
+      await submitName();
+      expect(renames).toEqual([
+        { accountId: 'box', nickname: 'Reserva de emergência', updatedAt: 'v1' },
+      ]);
+      expect(nameInput()).toBeNull();
+      expect(heading()).toBe('Reserva de emergência');
+    });
+
+    it('não aceita nome vazio nem maior que 60 caracteres', async () => {
+      type('#investment-name', '   ');
+      await submitName();
+      expect(text()).toContain('Informe o nome da caixinha.');
+      type('#investment-name', 'x'.repeat(61));
+      await submitName();
+      expect(text()).toContain('O nome pode ter até 60 caracteres.');
+      expect(renames).toEqual([]);
+      expect(nameInput()).not.toBeNull();
+    });
+
+    it('Cancelar e Esc voltam ao nome sem chamar a API', async () => {
+      type('#investment-name', 'Outro nome');
+      button('Cancelar').click();
+      await settle();
+      expect(heading()).toBe('Caixinha Turbo');
+
+      renameButton().click();
+      await settle();
+      expect(nameInput().value).toBe('Caixinha Turbo');
+      nameInput().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      await settle();
+      expect(nameInput()).toBeNull();
+      expect(renames).toEqual([]);
+    });
+
+    it('o mesmo nome só fecha, sem chamar a API', async () => {
+      await submitName();
+      expect(nameInput()).toBeNull();
+      expect(renames).toEqual([]);
+    });
+
+    it('alteração simultânea: mostra a mensagem, mantém o rascunho e recarrega a conta', async () => {
+      renameError = new ApiError(
+        DomainExceptionCode.CONCURRENT_MODIFICATION,
+        'Alguém alterou este registro.',
+        409,
+      );
+      const loadsBefore = accountLoads;
+      type('#investment-name', 'Novo nome');
+      await submitName();
+      expect(text()).toContain('Alguém alterou este registro.');
+      expect(nameInput().value).toBe('Novo nome');
+      expect(accountLoads).toBe(loadsBefore + 1);
+    });
   });
 });

@@ -35,7 +35,7 @@ describe('Investimentos (e2e)', () => {
   let checking: string;
   let box: string;
 
-  const as = (method: 'get' | 'post' | 'delete', path: string) =>
+  const as = (method: 'get' | 'post' | 'patch' | 'delete', path: string) =>
     request(app.getHttpServer())[method](`/api${path}`).set('Authorization', `Bearer ${token}`);
 
   const balanceOf = async (accountId: string): Promise<number> =>
@@ -175,6 +175,31 @@ describe('Investimentos (e2e)', () => {
     expect(response.status).toBe(204);
     expect(await balanceOf(checking)).toBe(500_000 - 50_000);
     expect((await detail()).movements).toHaveLength(1);
+  });
+
+  it('renomear a caixinha troca só o apelido e mantém saldo e movimentos', async () => {
+    const before = (await as('get', `/accounts/${box}`)).body.data;
+    const detailBefore = (await as('get', `/investments/${box}`)).body.data;
+    const renamed = await as('patch', `/accounts/${box}`).send({
+      nickname: `  Reserva ${suffix}  `,
+      updatedAt: before.updatedAt,
+    });
+    expect(renamed.status).toBe(200);
+    expect(renamed.body.data).toMatchObject({
+      id: box,
+      nickname: `Reserva ${suffix}`,
+      type: AccountType.INVESTMENT,
+      ownerId: before.ownerId,
+      openingBalanceCents: before.openingBalanceCents,
+    });
+    expect((await as('get', `/investments/${box}`)).body.data).toEqual(detailBefore);
+
+    // A versão antiga não sobrescreve a nova.
+    const stale = await as('patch', `/accounts/${box}`).send({
+      nickname: 'Outro nome',
+      updatedAt: before.updatedAt,
+    });
+    expect(stale.status).toBe(409);
   });
 
   it('valida o movimento e bloqueia a caixinha nos outros fluxos', async () => {

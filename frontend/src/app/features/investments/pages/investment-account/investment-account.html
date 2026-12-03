@@ -9,7 +9,52 @@
   <p class="alert alert-error alert-soft mt-4" role="alert">{{ message }}</p>
 } @else if (data(); as detail) {
   <div class="mt-2 flex flex-wrap items-center justify-between gap-2">
-    <h1 class="text-2xl font-medium">{{ account()?.nickname ?? 'Caixinha' }}</h1>
+    @if (renaming()) {
+      <form
+        class="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:min-w-0 sm:flex-1"
+        aria-label="Renomear caixinha"
+        novalidate
+        (submit)="$event.preventDefault(); saveRename()"
+      >
+        <input
+          #nameInput
+          id="investment-name"
+          class="input w-full sm:w-auto sm:min-w-0 sm:flex-1 sm:max-w-sm"
+          type="text"
+          aria-label="Nome da caixinha"
+          [attr.aria-invalid]="nameError() ? true : null"
+          [attr.aria-describedby]="nameError() ? 'investment-name-error' : null"
+          [maxLength]="nameMaxLength"
+          [value]="nameDraft()"
+          (input)="nameDraft.set($any($event.target).value)"
+          (keydown.escape)="cancelRename()"
+        />
+        <button class="btn btn-primary" type="submit" [disabled]="savingName()">Salvar</button>
+        <button class="btn" type="button" [disabled]="savingName()" (click)="cancelRename()">
+          Cancelar
+        </button>
+        @if (nameError(); as message) {
+          <p id="investment-name-error" class="w-full text-sm text-error" role="alert">
+            {{ message }}
+          </p>
+        }
+      </form>
+    } @else {
+      <div class="flex min-w-0 items-center gap-1">
+        <h1 class="truncate text-2xl font-medium">{{ account()?.nickname ?? 'Caixinha' }}</h1>
+        @if (account()) {
+          <button
+            class="btn btn-ghost btn-sm btn-square"
+            type="button"
+            aria-label="Renomear caixinha"
+            title="Renomear caixinha"
+            (click)="startRename()"
+          >
+            <svg lucidePencil></svg>
+          </button>
+        }
+      </div>
+    }
     <div class="flex gap-2">
       <button
         class="btn"
