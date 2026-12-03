@@ -24,14 +24,17 @@ sequenceDiagram
     alt e-mail não cadastrado
         Note over S: não faz nada, mas responde igual
     else cadastrado
-        S->>R: invalidatePasswordResetTokens(userId)
-        Note over S,R: invalida pedidos anteriores
         S->>TH: generate()
         TH-->>S: token (aleatório)
         S->>TH: hash(token)
-        S->>R: storePasswordResetToken(userId, sha256, agora + 1h)
-        S->>E: sendPasswordReset(email, token)
-        E->>RS: envia e-mail com link APP_URL/reset-password#token=...
+        S->>R: replacePasswordResetToken(userId, sha256, agora + 1h, limites)
+        Note over S,R: start_password_reset (atômica): até 3 pedidos por hora e 5 por dia<br/>por usuário; invalida os anteriores e grava o novo
+        alt acima do limite
+            Note over S: não grava nem envia nada, mas responde igual
+        else dentro do limite
+            S->>E: sendPasswordReset(email, token)
+            E->>RS: envia e-mail com link APP_URL/reset-password#token=...
+        end
     end
     S-->>C: void
     C-->>W: 204 (sempre)

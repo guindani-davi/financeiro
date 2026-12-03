@@ -2424,6 +2424,18 @@ export type Database = {
         Args: { p_audit: Json; p_expected_updated_at: string; p_links: Json; p_refund_id: string };
         Returns: boolean;
       };
+      start_password_reset: {
+        Args: {
+          p_expires_at: string;
+          p_hashed_token: string;
+          p_id: string;
+          p_max_per_day: number;
+          p_max_per_hour: number;
+          p_now: string;
+          p_user_id: string;
+        };
+        Returns: boolean;
+      };
       update_transaction_with_items: {
         Args: { p_expected_updated_at: string; p_items: Json; p_transaction: Json };
         Returns: boolean;

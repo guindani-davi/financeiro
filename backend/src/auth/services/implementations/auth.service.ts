@@ -28,6 +28,10 @@ export interface AccessTokenPayload {
 
 @Injectable()
 export class AuthService extends IAuthService {
+  /** Pedidos de redefinição por usuário: protege a cota de e-mails e o link em uso. */
+  public static readonly RESET_MAX_PER_HOUR = 3;
+  public static readonly RESET_MAX_PER_DAY = 5;
+
   private readonly logger = new Logger(AuthService.name);
   private readonly authRepository: IAuthRepository;
   private readonly usersService: IUsersService;
@@ -131,14 +135,21 @@ export class AuthService extends IAuthService {
       return; // mesma resposta para e-mail inexistente: não revela quem é cadastrado
     }
 
-    await this.authRepository.invalidatePasswordResetTokens(user.id);
     const token = this.tokenHasher.generate();
-    await this.authRepository.storePasswordResetToken({
-      id: this.idGenerator.generate(),
-      userId: user.id,
-      hashedToken: this.tokenHasher.hash(token),
-      expiresAt: this.addMinutes(this.passwordResetTtlMinutes),
-    });
+    const created = await this.authRepository.replacePasswordResetToken(
+      {
+        id: this.idGenerator.generate(),
+        userId: user.id,
+        hashedToken: this.tokenHasher.hash(token),
+        expiresAt: this.addMinutes(this.passwordResetTtlMinutes),
+      },
+      { maxPerHour: AuthService.RESET_MAX_PER_HOUR, maxPerDay: AuthService.RESET_MAX_PER_DAY },
+    );
+    if (!created) {
+      // Acima do limite: mesma resposta, sem e-mail (a cota do provedor é pequena).
+      this.logger.warn(`Limite de pedidos de redefinição atingido para o usuário ${user.id}`);
+      return;
+    }
 
     // O token vai no fragmento (#), que o navegador nunca envia a servidores.
     const resetUrl = `${this.appUrl}/reset-password#token=${encodeURIComponent(token)}`;
