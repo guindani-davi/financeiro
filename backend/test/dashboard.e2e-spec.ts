@@ -113,6 +113,12 @@ describe('Painel do mês (e2e, Supabase local)', () => {
     await app.close();
   });
 
+  it('cada conta do saldo vem com o tipo', async () => {
+    const data = await dashboard('bia');
+    const own = data.accounts.find((account) => account.nickname.startsWith('Conta painel bia'));
+    expect(own?.type).toBe(AccountType.CHECKING);
+  });
+
   it('totais do mês incluem a mesada dos dois', async () => {
     const data = await dashboard('bia');
     expect(data).toMatchObject({

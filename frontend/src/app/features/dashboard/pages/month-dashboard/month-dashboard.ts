@@ -5,6 +5,7 @@ import { LucideChevronLeft, LucideChevronRight, LucidePlus } from '@lucide/angul
 import { MoneyPipe } from '../../../../core/formatting/money.pipe';
 import { errorMessageOf } from '../../../../core/http/api-error';
 import { MoneyValue } from '../../../../ui/money/money';
+import { groupAccountsByType } from '../../../../ui/account-groups/account-groups';
 import { dayMonth } from '../../../planning/planning-labels';
 import { DashboardStore } from '../../state/dashboard.store';
 
@@ -19,7 +20,7 @@ export class MonthDashboardPage {
   protected readonly errorMessageOf = errorMessageOf;
   protected readonly dayMonth = dayMonth;
 
-  /** Contas agrupadas por dono, na ordem em que vieram (dono primeiro, casal por último). */
+  /** Contas agrupadas por dono (casal por último) e, dentro dele, por tipo. */
   protected readonly accountGroups = computed(() => {
     const groups = new Map<string, AccountBalance[]>();
     for (const account of this.store.dashboard()?.accounts ?? []) {
@@ -31,7 +32,7 @@ export class MonthDashboardPage {
       .sort(([a], [b]) => (a === 'Casal' ? 1 : b === 'Casal' ? -1 : a.localeCompare(b, 'pt-BR')))
       .map(([owner, accounts]) => ({
         owner,
-        accounts,
+        types: groupAccountsByType(accounts),
         totalCents: accounts.reduce((sum, account) => sum + account.balanceCents, 0),
       }));
   });

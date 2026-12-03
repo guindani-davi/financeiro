@@ -3,7 +3,7 @@ import { RouterLink } from '@angular/router';
 import { LucideLandmark, LucidePlus } from '@lucide/angular';
 import { MoneyPipe } from '../../../../core/formatting/money.pipe';
 import { errorMessageOf } from '../../../../core/http/api-error';
-import { ACCOUNT_TYPE_GROUP_LABELS } from '../../account-labels';
+import { ACCOUNT_TYPE_GROUP_LABELS } from '../../../../ui/account-groups/account-groups';
 import { AccountsStore } from '../../state/accounts.store';
 
 @Component({

@@ -1,6 +1,6 @@
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import type { MonthDashboard } from '@financeiro/shared';
+import { AccountType, type MonthDashboard } from '@financeiro/shared';
 import { type Observable, of } from 'rxjs';
 import { IDashboardApi } from '../../data/i.dashboard.api';
 import { DashboardStore } from '../../state/dashboard.store';
@@ -90,13 +90,31 @@ const DATA: MonthDashboard = {
       nickname: 'Conta Itaú',
       ownerId: 'u1',
       ownerName: 'Davi',
+      type: AccountType.CHECKING,
       balanceCents: 50_000,
+    },
+    {
+      accountId: 'a3',
+      nickname: 'Cartão Nubank',
+      ownerId: 'u1',
+      ownerName: 'Davi',
+      type: AccountType.CREDIT_CARD,
+      balanceCents: -120_000,
+    },
+    {
+      accountId: 'a4',
+      nickname: 'Caixinha',
+      ownerId: 'u1',
+      ownerName: 'Davi',
+      type: AccountType.CHECKING,
+      balanceCents: 10_000,
     },
     {
       accountId: 'a2',
       nickname: 'Apartamento',
       ownerId: null,
       ownerName: 'Casal',
+      type: AccountType.FINANCING,
       balanceCents: -30_000_000,
     },
   ],
@@ -144,6 +162,36 @@ describe('MonthDashboardPage', () => {
     expect(text).toContain('Mesada — Josy');
     expect(text).toContain('Parcela do apartamento');
     expect(text).toContain('Casal');
+  });
+
+  it('separa as contas de cada dono por tipo, com o subtotal', async () => {
+    const root = await render();
+    const cards = [...root.querySelectorAll('section[aria-labelledby="accounts-title"] .card')];
+    const read = (card: Element) => ({
+      owner: card.querySelector('h3')?.textContent?.trim(),
+      types: [...card.querySelectorAll('h4')].map((title) => {
+        const block = title.parentElement!.parentElement!;
+        return [
+          title.textContent?.trim(),
+          title.nextElementSibling?.textContent?.replace(/\s+/g, ' ').trim(),
+          [...block.querySelectorAll('li span.truncate')].map((item) => item.textContent?.trim()),
+        ];
+      }),
+    });
+    expect(cards.map(read)).toEqual([
+      {
+        owner: 'Davi',
+        types: [
+          ['Contas correntes', 'R$ 600,00', ['Caixinha', 'Conta Itaú']],
+          ['Cartões de crédito', '-R$ 1.200,00', ['Cartão Nubank']],
+        ],
+      },
+      { owner: 'Casal', types: [['Financiamentos', '-R$ 300.000,00', ['Apartamento']]] },
+    ]);
+    const negative = [...root.querySelectorAll('h4 + span')].find((span) =>
+      span.textContent?.includes('1.200,00'),
+    );
+    expect(negative?.classList).toContain('text-error');
   });
 
   it('mostra os cartões: em aberto nas fechadas e a fatura atual (UC-60)', async () => {

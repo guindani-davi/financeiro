@@ -1,3 +1,4 @@
+import type { AccountType } from '../../accounts/enums/account-type.enum.js';
 import type { BudgetTotals, UpcomingBill } from '../../budget/models/budget.model.js';
 import type { ReserveProgress } from '../../reserves/models/reserve.model.js';
 
@@ -29,6 +30,7 @@ export interface AccountBalance {
   /** `null` = conta do casal. */
   ownerId: string | null;
   ownerName: string;
+  type: AccountType;
   balanceCents: number;
 }
 

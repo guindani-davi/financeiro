@@ -301,16 +301,28 @@
               {{ group.totalCents | money }}
             </span>
           </div>
-          <ul class="text-secondary-ink mt-3 grid gap-2 text-sm">
-            @for (account of group.accounts; track account.accountId) {
-              <li class="flex justify-between gap-4">
-                <span class="truncate">{{ account.nickname }}</span>
-                <span class="money" [class.text-error]="account.balanceCents < 0">
-                  {{ account.balanceCents | money }}
-                </span>
-              </li>
+          <div class="mt-3 grid gap-4">
+            @for (type of group.types; track type.type) {
+              <div>
+                <div class="flex items-baseline justify-between gap-4 text-xs text-muted">
+                  <h4>{{ type.label }}</h4>
+                  <span class="money" [class.text-error]="type.totalCents < 0">
+                    {{ type.totalCents | money }}
+                  </span>
+                </div>
+                <ul class="text-secondary-ink mt-1 grid gap-2 text-sm">
+                  @for (account of type.accounts; track account.accountId) {
+                    <li class="flex justify-between gap-4">
+                      <span class="truncate">{{ account.nickname }}</span>
+                      <span class="money" [class.text-error]="account.balanceCents < 0">
+                        {{ account.balanceCents | money }}
+                      </span>
+                    </li>
+                  }
+                </ul>
+              </div>
             }
-          </ul>
+          </div>
         </div>
       } @empty {
         <p class="text-muted text-sm">
