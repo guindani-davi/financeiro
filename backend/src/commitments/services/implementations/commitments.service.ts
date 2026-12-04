@@ -120,6 +120,8 @@ export class CommitmentsService extends ICommitmentsService {
 
     const audit = this.audit(context);
     const archived = body.archived ?? current.archived;
+    const archivedAt =
+      current.archived && !archived ? await this.repository.findArchivedAt(id) : null;
     const updated = await this.repository.update(
       id,
       { ...this.toData(body), archived },
@@ -134,6 +136,11 @@ export class CommitmentsService extends ICommitmentsService {
       // As ocorrências passadas ficam como estão; as futuras ainda previstas são puladas.
       const nextMonth = addMonths(monthOf(this.today()), 1);
       await this.repository.skipExpectedFrom(id, nextMonth, audit);
+    }
+    if (archivedAt !== null) {
+      // Desarquivar devolve o que o arquivamento pulou, do mês atual em diante. As puladas à mão
+      // (ou alteradas depois) e as de meses que já passaram continuam puladas.
+      await this.repository.restoreSkippedByArchive(id, archivedAt, monthOf(this.today()), audit);
     }
     await this.ensureAround(context.userId);
     return this.get(id);

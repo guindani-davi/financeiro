@@ -98,6 +98,20 @@ export abstract class ICommitmentsRepository {
     audit: AuditStamp,
   ): Promise<void>;
 
+  /** Quando o compromisso foi arquivado (`null` se não está arquivado ou não existe). */
+  public abstract findArchivedAt(commitmentId: string): Promise<string | null>;
+
+  /**
+   * Desfaz o arquivamento nas ocorrências: as que ele pulou (sem pagamento e sem alteração
+   * depois, isto é, com `updated_at` igual a `archivedAt`) voltam a previstas, a partir do mês.
+   */
+  public abstract restoreSkippedByArchive(
+    commitmentId: string,
+    archivedAt: string,
+    fromMonth: string,
+    audit: AuditStamp,
+  ): Promise<void>;
+
   /** `ensure_commitment_occurrences`: devolve quantas criou. */
   public abstract ensureOccurrences(
     fromMonth: string,

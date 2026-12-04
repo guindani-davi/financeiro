@@ -165,6 +165,33 @@ export class CommitmentsRepository extends ICommitmentsRepository {
     if (error) throw toDomainException(error, OCCURRENCES);
   }
 
+  public async findArchivedAt(commitmentId: string): Promise<string | null> {
+    const { data, error } = await this.database.client
+      .from('commitments')
+      .select('archived_at')
+      .eq('id', commitmentId)
+      .maybeSingle();
+    if (error) throw toDomainException(error, LABELS);
+    return data?.archived_at ?? null;
+  }
+
+  public async restoreSkippedByArchive(
+    commitmentId: string,
+    archivedAt: string,
+    fromMonth: string,
+    audit: AuditStamp,
+  ): Promise<void> {
+    const { error } = await this.database.client
+      .from('commitment_occurrences')
+      .update({ status: 'expected', ...this.updated(audit) })
+      .eq('commitment_id', commitmentId)
+      .eq('status', 'skipped')
+      .is('transaction_id', null)
+      .eq('updated_at', archivedAt)
+      .gte('reference_month', fromMonth);
+    if (error) throw toDomainException(error, OCCURRENCES);
+  }
+
   public async ensureOccurrences(
     fromMonth: string,
     toMonth: string,
