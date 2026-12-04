@@ -73,6 +73,12 @@
           (input)="dueDay.set($any($event.target).valueAsNumber)"
         />
       </label>
+      @if (isEdit()) {
+        <p class="-mt-2 text-xs text-muted sm:col-span-2 sm:text-right">
+          O vencimento muda as contas ainda em aberto. As pagas e as puladas ficam com a data que
+          tinham
+        </p>
+      }
     </div>
 
     <fieldset class="card bg-base-100 border border-base-300 grid gap-3 p-5 sm:grid-cols-2">
@@ -115,15 +121,21 @@
           />
         </div>
         @if (isEdit()) {
-          <label class="block">
-            <span class="field-label">Vale a partir de</span>
-            <input
-              class="input w-full"
-              type="month"
-              [value]="toMonthInput(newAmountFrom())"
-              (change)="setNewAmountFrom($any($event.target).value)"
-            />
-          </label>
+          @if (amountCents() !== null) {
+            <label class="block">
+              <span class="field-label">Vale a partir de</span>
+              <input
+                class="input w-full"
+                type="month"
+                [value]="toMonthInput(newAmountFrom())"
+                (change)="setNewAmountFrom($any($event.target).value)"
+              />
+            </label>
+          } @else {
+            <p class="self-end pb-2 text-sm text-muted">
+              Informe o novo valor para escolher a partir de quando ele vale
+            </p>
+          }
         }
       } @else {
         <p class="text-sm text-muted sm:col-span-2">

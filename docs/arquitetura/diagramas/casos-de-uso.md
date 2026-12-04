@@ -412,13 +412,13 @@ Ficam como estavam: G1, G3 a G7, G15 a G19, G21 a G27, G29 a G34.
   - `fixed`: o valor da versão vigente (G16);
   - `estimated`: a média dos valores pagos nas **3 últimas ocorrências pagas**; sem histórico, o valor da versão vigente;
   - `monthly_input`: sem valor até alguém informar no mês (ex.: parcela do apartamento). Enquanto falta, a ocorrência mostra "a informar" e entra nos avisos (UC-38).
-- **Arquivar**: o compromisso deixa de gerar ocorrências; as ocorrências futuras ainda previstas viram `skipped`. As passadas ficam como estão.
+- **Arquivar**: o compromisso deixa de gerar ocorrências; as ocorrências futuras ainda previstas viram `skipped`. As passadas ficam como estão. **Desarquivar** devolve a `expected` só as que o arquivamento pulou (sem pagamento e sem alteração depois), do mês atual em diante; as puladas à mão continuam puladas.
 - **Tela** (Planejamento › Contas da casa): o mês em lista por vencimento, com status (prevista, paga, atrasada, pulada), valor previsto x pago, quem pagou e de qual conta, e o comprovante da transação ligada. Abas despesas/receitas; total previsto, pago e a pagar do mês.
 
 ### UC-31 Gerar ocorrências do mês
 
 - Feita pelo job diário (UC-38) para o mês atual e o seguinte, e ao abrir um mês na tela (G18).
-- Vencimento = dia de vencimento no mês (limitado ao último dia). Valor previsto conforme o tipo de valor, calculado **na geração**; trocar o valor do compromisso atualiza as ocorrências ainda previstas a partir do mês da nova versão.
+- Vencimento = dia de vencimento no mês (limitado ao último dia). Valor previsto conforme o tipo de valor, calculado **na geração**; trocar o valor do compromisso atualiza as ocorrências ainda previstas a partir do mês da nova versão (na edição, o mês só aparece depois de informar o valor novo). Trocar o dia de vencimento também só muda as ocorrências ainda previstas: as pagas e as puladas ficam com a data que tinham, e a tela de edição avisa isso.
 - O valor previsto de **uma** ocorrência pode ser editado (é assim que se informa o `monthly_input`), sem mexer no compromisso.
 
 ### UC-32 Vincular pagamento a ocorrência

@@ -310,6 +310,50 @@ describe('Compromissos e ocorrências (e2e)', () => {
     expect(occurrence?.status).toBe(OccurrenceStatus.SKIPPED);
   });
 
+  it('desarquivar devolve só o que o arquivamento pulou', async () => {
+    const created = (
+      await as('ana', 'post', '/commitments').send(
+        fields({ name: `Academia ${suffix}`, subcategoryId: sub['Outras/Streaming'], dueDay: 5 }),
+      )
+    ).body.data as Commitment;
+    const january = await occurrenceOf('ana', created.id, '2027-01-01');
+    const february = await occurrenceOf('ana', created.id, '2027-02-01');
+    // Fevereiro pulado à mão antes de arquivar: continua pulado depois.
+    const skipped = await as('ana', 'post', `/commitment-occurrences/${february.id}/skip`).send({
+      notes: null,
+      updatedAt: february.updatedAt,
+    });
+    expect(skipped.status).toBe(200);
+
+    const { amounts: _amounts, archived: _archived, id: _id, kind: _kind, ...rest } = created;
+    const setArchived = async (archived: boolean, updatedAt: string) => {
+      const response = await as('ana', 'patch', `/commitments/${created.id}`).send({
+        ...rest,
+        startMonth: undefined,
+        newAmount: null,
+        archived,
+        updatedAt,
+      });
+      expect(response.status).toBe(200);
+      return response.body.data as Commitment;
+    };
+    const statusOf = async (id: string, month: string) => {
+      const occurrence = await occurrenceOf('ana', created.id, month);
+      expect(occurrence.id).toBe(id);
+      return occurrence.status;
+    };
+
+    // Duas voltas seguidas: cada desarquivar desfaz o arquivamento anterior.
+    let current = created;
+    for (let round = 0; round < 2; round += 1) {
+      current = await setArchived(true, current.updatedAt);
+      expect(await statusOf(january.id, '2027-01-01')).toBe(OccurrenceStatus.SKIPPED);
+      current = await setArchived(false, current.updatedAt);
+      expect(await statusOf(january.id, '2027-01-01')).toBe(OccurrenceStatus.EXPECTED);
+      expect(await statusOf(february.id, '2027-02-01')).toBe(OccurrenceStatus.SKIPPED);
+    }
+  });
+
   it('sugere o lançamento da subcategoria; ignorar vale só para quem ignorou', async () => {
     const december = await occurrenceOf('ana', light.id, '2026-12-01');
     const paid = (await expense('2026-12-28', 17_500)).body.data;
