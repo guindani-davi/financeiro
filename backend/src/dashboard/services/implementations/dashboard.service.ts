@@ -124,6 +124,7 @@ export class DashboardService extends IDashboardService {
           nickname: account.nickname,
           ownerId: account.ownerId,
           ownerName: nameOf(account.ownerId),
+          type: account.type,
           balanceCents: account.balanceCents,
         })),
     };

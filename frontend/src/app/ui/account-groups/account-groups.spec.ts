@@ -1,5 +1,5 @@
 import { AccountType } from '@financeiro/shared';
-import { groupAccountsByOwner } from './account-groups';
+import { groupAccountsByOwner, groupAccountsByType } from './account-groups';
 
 describe('groupAccountsByOwner', () => {
   const users = [
@@ -72,5 +72,37 @@ describe('groupAccountsByOwner', () => {
 
   it('sem contas, sem grupos', () => {
     expect(groupAccountsByOwner([], users)).toEqual([]);
+  });
+});
+
+describe('groupAccountsByType', () => {
+  const balance = (type: AccountType, nickname: string, balanceCents: number) => ({
+    type,
+    nickname,
+    balanceCents,
+  });
+
+  it('segue a ordem do campo Tipo, ordena pelo apelido e soma cada tipo', () => {
+    const groups = groupAccountsByType([
+      balance(AccountType.INVESTMENT, 'Caixinha', 500),
+      balance(AccountType.CREDIT_CARD, 'Cartão', -300),
+      balance(AccountType.CHECKING, 'Nubank', 200),
+      balance(AccountType.CHECKING, 'Itaú', 100),
+    ]);
+    expect(
+      groups.map((group) => [
+        group.label,
+        group.totalCents,
+        group.accounts.map((item) => item.nickname),
+      ]),
+    ).toEqual([
+      ['Contas correntes', 300, ['Itaú', 'Nubank']],
+      ['Cartões de crédito', -300, ['Cartão']],
+      ['Investimentos', 500, ['Caixinha']],
+    ]);
+  });
+
+  it('sem contas, sem grupos', () => {
+    expect(groupAccountsByType([])).toEqual([]);
   });
 });

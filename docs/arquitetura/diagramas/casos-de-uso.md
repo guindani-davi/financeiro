@@ -289,7 +289,7 @@ flowchart LR
   - **receitas**, **despesas** e **saldo do mês**, só com `expense` e `income` (transferências e ajustes ficam fora);
   - despesas **por categoria**, com as subcategorias ao abrir;
   - **mesada** do outro usuário como uma linha só na lista de despesas ("Mesada — Josy: R$ 420"); a própria mesada aparece na categoria Mesada, com o detalhe. As linhas sempre somam o total de despesas. Uma receita marcada como privada segue a mesma regra ("Privado — {nome}");
-  - **saldo atual de cada conta** ativa.
+  - **saldo atual de cada conta** ativa, agrupado por dono (o casal por último) e, dentro dele, por tipo (com o subtotal de cada tipo, na ordem do campo "Tipo").
 - Sem orçamento, compromissos, reservas e valores a receber, que chegam nas fases 3 a 5.
 
 ## Catálogo
