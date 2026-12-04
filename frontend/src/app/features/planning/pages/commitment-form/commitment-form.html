@@ -72,12 +72,13 @@
           [value]="dueDay()"
           (input)="dueDay.set($any($event.target).valueAsNumber)"
         />
-        @if (isEdit()) {
-          <span class="mt-1 block text-xs text-muted">
-            Muda as contas ainda em aberto. As pagas e as puladas ficam com a data que tinham
-          </span>
-        }
       </label>
+      @if (isEdit()) {
+        <p class="-mt-2 text-xs text-muted sm:col-span-2 sm:text-right">
+          O vencimento muda as contas ainda em aberto. As pagas e as puladas ficam com a data que
+          tinham
+        </p>
+      }
     </div>
 
     <fieldset class="card bg-base-100 border border-base-300 grid gap-3 p-5 sm:grid-cols-2">
