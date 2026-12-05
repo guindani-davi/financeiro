@@ -74,8 +74,12 @@
 
   @if (archived()) {
     <p class="alert alert-warning alert-soft mt-4">
-      Caixinha arquivada: dá para excluir movimentos e retratos. Para lançar, reative em
-      <a class="link link-hover link-primary" [routerLink]="['/accounts', accountId()]">Contas</a>
+      <span
+        >Caixinha arquivada: dá para excluir movimentos e retratos. Para lançar, reative em
+        <a class="link link-hover link-primary" [routerLink]="['/accounts', accountId()]"
+          >Contas</a
+        ></span
+      >
     </p>
   }
 
