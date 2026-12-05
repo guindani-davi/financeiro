@@ -78,6 +78,26 @@ export class TransferForm {
       );
   });
 
+  /**
+   * Aporte, resgate ou amortização extra: nasce e se corrige na tela da caixinha ou do
+   * financiamento, que também acertam o saldo de lá. Aqui só mostramos o caminho.
+   */
+  protected readonly managedBy = computed<
+    { kind: 'investment'; accountId: string } | { kind: 'financing' } | null
+  >(() => {
+    const original = this.original();
+    if (!original) return null;
+    const accounts = [original.fromAccountId, original.toAccountId].map((id) =>
+      this.store.account(id),
+    );
+    const box = accounts.find((account) => account?.type === AccountType.INVESTMENT);
+    if (box) return { kind: 'investment', accountId: box.id };
+    if (accounts.some((account) => account?.type === AccountType.FINANCING)) {
+      return { kind: 'financing' };
+    }
+    return null;
+  });
+
   protected readonly accountGroups = computed(() =>
     groupAccountsByOwner(this.accountOptions(), this.store.users()),
   );

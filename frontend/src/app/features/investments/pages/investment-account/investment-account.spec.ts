@@ -11,6 +11,7 @@ import {
 import { DomainExceptionCode } from '@financeiro/shared';
 import { of, throwError } from 'rxjs';
 import { ApiError } from '../../../../core/http/api-error';
+import { ConfirmService } from '../../../../ui/confirm-dialog/confirm.service';
 import { InvestmentsApi } from '../../data/investments.api';
 import { InvestmentAccountPage } from './investment-account';
 
@@ -108,6 +109,8 @@ describe('InvestmentAccountPage', () => {
   const renames: { accountId: string; nickname: string; updatedAt: string }[] = [];
   let accountLoads = 0;
   let renameError: unknown = null;
+  let boxArchivedAt: string | null = null;
+  const deleted: string[] = [];
 
   const text = () => (fixture.nativeElement as HTMLElement).textContent?.replace(/\s+/g, ' ') ?? '';
   const element = <T extends HTMLElement>(selector: string) =>
@@ -134,6 +137,8 @@ describe('InvestmentAccountPage', () => {
     renames.length = 0;
     accountLoads = 0;
     renameError = null;
+    boxArchivedAt = null;
+    deleted.length = 0;
     TestBed.configureTestingModule({
       imports: [InvestmentAccountPage],
       providers: [
@@ -143,7 +148,11 @@ describe('InvestmentAccountPage', () => {
           useValue: {
             listAccounts: () => {
               accountLoads += 1;
-              return of(ACCOUNTS);
+              return of(
+                ACCOUNTS.map((account) =>
+                  account.id === 'box' ? { ...account, archivedAt: boxArchivedAt } : account,
+                ),
+              );
             },
             listUsers: () =>
               of([
@@ -163,6 +172,14 @@ describe('InvestmentAccountPage', () => {
             createMovement: (_: string, body: CreateInvestmentMovementBody) => {
               movements.push(body);
               return of(DETAIL.movements[0]);
+            },
+            archiveMovement: (_: string, id: string) => {
+              deleted.push(`movement:${id}`);
+              return of(undefined);
+            },
+            deleteSnapshot: (_: string, id: string) => {
+              deleted.push(`snapshot:${id}`);
+              return of(undefined);
             },
           },
         },
@@ -234,6 +251,33 @@ describe('InvestmentAccountPage', () => {
       ['Davi', ['Conta Nubank']],
       ['Josy', ['Conta Itaú']],
     ]);
+  });
+
+  it('caixinha arquivada: avisa, esconde os lançamentos e o renomear, mas deixa excluir', async () => {
+    boxArchivedAt = '2026-12-01T00:00:00Z';
+    fixture = TestBed.createComponent(InvestmentAccountPage);
+    fixture.componentRef.setInput('accountId', 'box');
+    await settle();
+    expect(text()).toContain(
+      'Caixinha arquivada: dá para excluir movimentos e retratos. Para lançar, reative em Contas',
+    );
+    expect(button('Registrar saldo')).toBeUndefined();
+    expect(button('Aporte ou resgate')).toBeUndefined();
+    expect(element('button[aria-label="Renomear caixinha"]')).toBeNull();
+
+    const confirm = TestBed.inject(ConfirmService);
+    const excluir = () =>
+      [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')].filter(
+        (candidate) => candidate.textContent?.trim() === 'Excluir',
+      );
+    expect(excluir()).toHaveLength(2);
+    excluir()[0]!.click();
+    confirm.answer(true);
+    await settle();
+    excluir()[1]!.click();
+    confirm.answer(true);
+    await settle();
+    expect(deleted).toEqual(['movement:mov', 'snapshot:snap']);
   });
 
   describe('renomear', () => {

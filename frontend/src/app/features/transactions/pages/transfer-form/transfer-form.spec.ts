@@ -1,8 +1,10 @@
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
+import { of } from 'rxjs';
 import {
   FakeTransactionsApi,
   MY_ACCOUNT,
+  MY_BOX,
   MY_CARD,
   PARTNER_ACCOUNT,
   SHARED_ACCOUNT,
@@ -130,5 +132,25 @@ describe('TransferForm', () => {
       amountCents: 6_000,
       updatedAt: stored.updatedAt,
     });
+  });
+
+  it('aporte na caixinha: manda para a caixinha, sem formulário nem excluir', async () => {
+    vi.spyOn(api, 'listAccounts').mockReturnValue(of([MY_ACCOUNT, MY_BOX]));
+    api.storeTransfer('tr-box', {
+      fromAccountId: MY_ACCOUNT.id,
+      toAccountId: MY_BOX.id,
+      amountCents: 40_000,
+      transactionDate: '2026-11-10',
+      referenceMonth: '2026-11-01',
+      description: 'Aporte',
+    });
+    await open('tr-box');
+    const root = element(fixture);
+    expect(root.textContent?.replace(/\s+/g, ' ')).toContain(
+      'Este é um aporte ou resgate: corrija ou exclua na caixinha',
+    );
+    expect(root.querySelector('a[href="/wealth/investments/acc-box"]')).not.toBeNull();
+    expect(root.querySelector('form')).toBeNull();
+    expect(root.textContent).not.toContain('Excluir transferência');
   });
 });

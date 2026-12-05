@@ -37,7 +37,7 @@
     } @else {
       <div class="flex min-w-0 items-center gap-1">
         <h1 class="truncate text-2xl font-medium">{{ account()?.nickname ?? 'Caixinha' }}</h1>
-        @if (account()) {
+        @if (account() && !archived()) {
           <button
             class="btn btn-ghost btn-sm btn-square"
             type="button"
@@ -50,25 +50,38 @@
         }
       </div>
     }
-    <div class="flex gap-2">
-      <button
-        class="btn"
-        type="button"
-        [attr.aria-expanded]="panel() === 'snapshot'"
-        (click)="open('snapshot')"
-      >
-        Registrar saldo
-      </button>
-      <button
-        class="btn btn-primary"
-        type="button"
-        [attr.aria-expanded]="panel() === 'movement'"
-        (click)="open('movement')"
-      >
-        Aporte ou resgate
-      </button>
-    </div>
+    @if (!archived()) {
+      <div class="flex gap-2">
+        <button
+          class="btn"
+          type="button"
+          [attr.aria-expanded]="panel() === 'snapshot'"
+          (click)="open('snapshot')"
+        >
+          Registrar saldo
+        </button>
+        <button
+          class="btn btn-primary"
+          type="button"
+          [attr.aria-expanded]="panel() === 'movement'"
+          (click)="open('movement')"
+        >
+          Aporte ou resgate
+        </button>
+      </div>
+    }
   </div>
+
+  @if (archived()) {
+    <p class="alert alert-warning alert-soft mt-4">
+      <span
+        >Caixinha arquivada: dá para excluir movimentos e retratos. Para lançar, reative em
+        <a class="link link-hover link-primary" [routerLink]="['/accounts', accountId()]"
+          >Contas</a
+        ></span
+      >
+    </p>
+  }
 
   @if (renaming() && nameError(); as message) {
     <p id="investment-name-error" class="mt-1 text-sm text-error" role="alert">{{ message }}</p>

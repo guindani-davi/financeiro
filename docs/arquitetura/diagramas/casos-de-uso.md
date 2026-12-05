@@ -572,6 +572,8 @@ Ficam como estavam: G1, G3 a G7, G15 a G19, G21 a G27, G29 a G34.
 - A caixinha **não** aceita transferência comum nem despesa/receita: aporte e resgate passam sempre por esta tela (assim o saldo e o rendimento ficam certos).
 - **Ajuste**: aumenta ou diminui o saldo sem passar pela conta corrente (raro; o normal é registrar um retrato, UC-51).
 - **Corrigir = excluir e lançar de novo.** Excluir arquiva o movimento e as pontas (auditado).
+- Em Lançamentos, abrir uma das pontas não mostra o formulário de transferência: a tela diz que é um aporte ou resgate e leva à caixinha, onde se corrige ou exclui. A amortização extra leva a Patrimônio › Financiamento (UC-56). (Revisto em 2026-12-05.)
+- **Caixinha arquivada** (G6): não recebe aporte, resgate, ajuste nem retrato, e não se renomeia, mas **dá para excluir** os movimentos e os retratos dela (a tela avisa e esconde o resto). Em Investimentos, **Mostrar arquivadas** lista as caixinhas arquivadas com o link para cada uma. Para lançar de novo, reativa-se a conta em Contas. (Revisto em 2026-12-05.)
 
 ### UC-51 Registrar saldo de investimento
 
