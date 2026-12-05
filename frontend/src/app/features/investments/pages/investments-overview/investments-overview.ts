@@ -28,6 +28,12 @@ export class InvestmentsOverviewPage implements OnInit {
   protected readonly data = signal<InvestmentsOverview | null>(null);
   protected readonly accounts = signal<Account[]>([]);
   protected readonly error = signal<string | null>(null);
+  protected readonly showArchived = signal(false);
+
+  /** Arquivadas não entram no total, mas abrem para excluir aportes e retratos. */
+  protected readonly archivedBoxes = computed(() =>
+    this.accounts().filter((account) => account.archivedAt !== null),
+  );
 
   protected readonly boxes = computed(() => {
     const data = this.data();
@@ -54,6 +60,10 @@ export class InvestmentsOverviewPage implements OnInit {
     } catch (error) {
       this.error.set(errorMessageOf(error));
     }
+  }
+
+  protected toggleArchived(event: Event): void {
+    this.showArchived.set((event.target as HTMLInputElement).checked);
   }
 
   protected monthLabel(isoDate: string): string {
