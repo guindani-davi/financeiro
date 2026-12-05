@@ -103,6 +103,8 @@ export class InvestmentAccountPage {
   protected readonly account = computed(() =>
     this.accounts().find((account) => account.id === this.accountId()),
   );
+  /** Caixinha arquivada: só dá para excluir movimentos e retratos. */
+  protected readonly archived = computed(() => (this.account()?.archivedAt ?? null) !== null);
   protected readonly checkingAccounts = computed(() =>
     this.accounts().filter(
       (account) => account.type === AccountType.CHECKING && account.archivedAt === null,
