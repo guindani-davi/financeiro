@@ -235,4 +235,85 @@ describe('Investimentos (e2e)', () => {
     });
     expect(snapshotOnChecking.status).toBe(400);
   });
+
+  it('na caixinha arquivada, só dá para excluir movimentos e retratos', async () => {
+    const created = await as('post', '/accounts').send({
+      ownerId: null,
+      institutionId: NUBANK,
+      type: AccountType.INVESTMENT,
+      nickname: `Arquivada ${suffix}`,
+      openingBalanceCents: 0,
+      openingBalanceDate: opening,
+    });
+    // Conta do casal não serve para caixinha? Usa o dono da conta corrente.
+    const owner = (await as('get', `/accounts/${checking}`)).body.data.ownerId;
+    const archivedBox =
+      created.status === 201
+        ? (created.body.data.id as string)
+        : ((
+            await as('post', '/accounts').send({
+              ownerId: owner,
+              institutionId: NUBANK,
+              type: AccountType.INVESTMENT,
+              nickname: `Arquivada ${suffix}`,
+              openingBalanceCents: 0,
+              openingBalanceDate: opening,
+            })
+          ).body.data.id as string);
+    const checkingBefore = await balanceOf(checking);
+
+    const deposit = await as('post', `/investments/${archivedBox}/movements`).send({
+      kind: InvestmentMovementKind.DEPOSIT,
+      movementDate: day(12),
+      grossCents: 40_000,
+      counterpartAccountId: checking,
+    });
+    expect(deposit.status).toBe(201);
+    const snapshot = await as('post', `/investments/${archivedBox}/snapshots`).send({
+      snapshotDate: day(26),
+      balanceCents: 40_500,
+    });
+    expect(snapshot.status).toBe(201);
+    expect(await balanceOf(checking)).toBe(checkingBefore - 40_000);
+
+    const current = (await as('get', `/accounts/${archivedBox}`)).body.data;
+    const archived = await as('patch', `/accounts/${archivedBox}`).send({
+      archived: true,
+      updatedAt: current.updatedAt,
+    });
+    expect(archived.status).toBe(200);
+
+    // Lançar continua bloqueado.
+    const newDeposit = await as('post', `/investments/${archivedBox}/movements`).send({
+      kind: InvestmentMovementKind.DEPOSIT,
+      movementDate: day(13),
+      grossCents: 1_000,
+      counterpartAccountId: checking,
+    });
+    expect(newDeposit.status).toBe(422);
+    const newSnapshot = await as('post', `/investments/${archivedBox}/snapshots`).send({
+      snapshotDate: day(27),
+      balanceCents: 1,
+    });
+    expect(newSnapshot.status).toBe(422);
+
+    // Excluir funciona: as duas pontas do aporte saem e o saldo da corrente volta.
+    const data: InvestmentAccountDetail = (await as('get', `/investments/${archivedBox}`)).body
+      .data;
+    const removedMovement = await as(
+      'delete',
+      `/investments/${archivedBox}/movements/${data.movements[0]!.id}`,
+    );
+    expect(removedMovement.status).toBe(204);
+    expect(await balanceOf(checking)).toBe(checkingBefore);
+    const removedSnapshot = await as(
+      'delete',
+      `/investments/${archivedBox}/snapshots/${data.snapshots[0]!.id}`,
+    );
+    expect(removedSnapshot.status).toBe(204);
+    const after: InvestmentAccountDetail = (await as('get', `/investments/${archivedBox}`)).body
+      .data;
+    expect(after.movements).toHaveLength(0);
+    expect(after.snapshots).toHaveLength(0);
+  });
 });
