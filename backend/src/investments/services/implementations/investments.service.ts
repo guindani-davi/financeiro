@@ -123,7 +123,8 @@ export class InvestmentsService extends IInvestmentsService {
   }
 
   public async deleteSnapshot(accountId: string, snapshotId: string): Promise<void> {
-    const account = await this.investmentAccount(accountId, true);
+    // Excluir vale também na caixinha arquivada: arquivar só impede o que é novo.
+    const account = await this.investmentAccount(accountId);
     if (!(await this.repository.deleteSnapshot(account.id, snapshotId))) {
       throw new EntityNotFoundException('o retrato');
     }
@@ -147,7 +148,8 @@ export class InvestmentsService extends IInvestmentsService {
     movementId: string,
     context: RequestContext,
   ): Promise<void> {
-    const account = await this.investmentAccount(accountId, true);
+    // Excluir vale também na caixinha arquivada (as duas pontas saem juntas).
+    const account = await this.investmentAccount(accountId);
     if (!(await this.repository.archiveMovement(account.id, movementId, context.userId))) {
       throw new EntityNotFoundException('o movimento');
     }

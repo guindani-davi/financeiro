@@ -8,6 +8,35 @@
 @if (error(); as message) {
   <p class="alert alert-error alert-soft mt-4" role="alert">{{ message }}</p>
 } @else if (data()) {
+  @if (archivedBoxes().length > 0) {
+    <label class="mt-4 inline-flex items-center gap-2 text-sm text-secondary-ink">
+      <input
+        type="checkbox"
+        class="checkbox checkbox-sm"
+        [checked]="showArchived()"
+        (change)="toggleArchived($event)"
+      />
+      Mostrar arquivadas
+    </label>
+    @if (showArchived()) {
+      <ul
+        class="card bg-base-100 border border-base-300 mt-2 divide-y divide-base-300"
+        aria-label="Caixinhas arquivadas"
+      >
+        @for (box of archivedBoxes(); track box.id) {
+          <li>
+            <a
+              class="flex items-center justify-between gap-3 px-5 py-3 hover:bg-base-200"
+              [routerLink]="[box.id]"
+            >
+              <span class="font-medium">{{ box.nickname }}</span>
+              <span class="badge badge-ghost badge-sm">arquivada</span>
+            </a>
+          </li>
+        }
+      </ul>
+    }
+  }
   @if (boxes().length === 0) {
     <p class="alert alert-warning alert-soft mt-4">
       Nenhuma conta de investimento ainda. Crie uma por caixinha em
