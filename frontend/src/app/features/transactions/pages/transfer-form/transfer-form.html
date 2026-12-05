@@ -18,6 +18,26 @@
     aria-busy="true"
     aria-label="Carregando"
   ></div>
+} @else if (managedBy(); as managed) {
+  <p class="alert alert-info alert-soft mt-6 max-w-3xl" role="status">
+    @if (managed.kind === 'investment') {
+      <span
+        >Este é um aporte ou resgate: corrija ou exclua na
+        <a
+          class="link link-hover link-primary"
+          [routerLink]="['/wealth/investments', managed.accountId]"
+          >caixinha</a
+        ></span
+      >
+    } @else {
+      <span
+        >Esta é uma amortização do financiamento: corrija ou exclua em
+        <a class="link link-hover link-primary" routerLink="/wealth/financing"
+          >Patrimônio › Financiamento</a
+        ></span
+      >
+    }
+  </p>
 } @else {
   <form
     [formRoot]="transferForm"

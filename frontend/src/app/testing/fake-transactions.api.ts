@@ -94,6 +94,19 @@ export const PARTNER_ACCOUNT = new Account(
   null,
   AT,
 );
+/** Caixinha arquivada de ME: o aporte para ela é corrigido na tela da caixinha. */
+export const MY_BOX = new Account(
+  'acc-box',
+  ME.id,
+  'inst-nubank',
+  AccountType.INVESTMENT,
+  'Caixinha Turbo',
+  0,
+  '2026-11-01',
+  0,
+  AT,
+  AT,
+);
 
 const sub = (id: string, categoryId: string, name: string, isPrivate = false) =>
   new Subcategory(id, categoryId, name, isPrivate, false, 1, null, AT);
