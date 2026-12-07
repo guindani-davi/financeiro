@@ -40,7 +40,7 @@
             <button
               class="btn btn-xs join-item"
               type="button"
-              [class.btn-active]="!countMonthReceivables()"
+              [class.btn-neutral]="!countMonthReceivables()"
               [attr.aria-pressed]="!countMonthReceivables()"
               (click)="countMonthReceivables.set(false)"
             >
@@ -49,7 +49,7 @@
             <button
               class="btn btn-xs join-item"
               type="button"
-              [class.btn-active]="countMonthReceivables()"
+              [class.btn-neutral]="countMonthReceivables()"
               [attr.aria-pressed]="countMonthReceivables()"
               (click)="countMonthReceivables.set(true)"
             >
@@ -92,8 +92,8 @@
     </div>
   </section>
 
-  <div class="mt-6 grid items-start gap-6 lg:grid-cols-3">
-    <div class="grid gap-6 lg:col-span-2">
+  <div class="mt-6 grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
+    <div class="grid min-w-0 grid-cols-1 gap-6 lg:col-span-2">
       @if (!store.hasMovement()) {
         <div
           class="text-muted rounded-box border border-dashed border-base-300 p-8 text-center text-sm"
@@ -102,90 +102,45 @@
           <a class="link link-hover link-primary" routerLink="/transactions/new">Lançar agora</a>
         </div>
       } @else {
-        <section aria-labelledby="expenses-title">
-          <div class="mb-3 flex items-baseline justify-between gap-4">
-            <h2 id="expenses-title" class="text-base font-medium">Despesas por categoria</h2>
-            <span class="text-muted money text-sm">{{ data.expenseCents | money }}</span>
-          </div>
-          <ul class="card divide-y divide-base-300 border border-base-300 bg-base-100">
-            @for (category of data.expenseCategories; track category.name) {
-              <li class="px-5 py-4">
-                @if (category.subcategories.length > 0) {
-                  <details class="group">
-                    <summary
-                      class="flex cursor-pointer list-none items-baseline justify-between gap-4"
-                    >
-                      <span class="flex min-w-0 items-center gap-2">
-                        <svg
-                          lucideChevronRight
-                          class="text-muted shrink-0 transition-transform group-open:rotate-90"
-                        ></svg>
-                        <span class="truncate">{{ category.name }}</span>
-                      </span>
-                      <span class="money shrink-0">{{ category.totalCents | money }}</span>
-                    </summary>
-                    <ul class="text-secondary-ink mt-2 grid gap-1 pl-7 text-sm">
-                      @for (
-                        subcategory of category.subcategories;
-                        track subcategory.subcategoryId
-                      ) {
-                        <li class="flex justify-between gap-4">
-                          <span class="truncate">{{ subcategory.name }}</span>
-                          <span class="money">{{ subcategory.totalCents | money }}</span>
-                        </li>
-                      }
-                    </ul>
-                  </details>
-                } @else {
-                  <div class="flex items-baseline justify-between gap-4">
-                    <span class="min-w-0 truncate pl-7">{{ category.name }}</span>
-                    <span class="money shrink-0">{{ category.totalCents | money }}</span>
-                  </div>
+        @for (chart of charts(); track chart.kind) {
+          <section
+            class="card border border-base-300 bg-base-100 p-5"
+            [attr.aria-labelledby]="chart.kind + '-title'"
+          >
+            <div class="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+              <h2 [id]="chart.kind + '-title'" class="text-base font-medium">
+                {{ chart.title }}
+                @if (chart.open; as category) {
+                  <span class="text-muted"> › {{ category.name }}</span>
                 }
-                @if (category.benefitCents > 0) {
-                  <p class="text-muted mt-1 pl-7 text-xs">
-                    benefícios <span class="money">{{ category.benefitCents | money }}</span> ·
-                    bolso
-                    <span class="money">{{
-                      category.totalCents - category.benefitCents | money
-                    }}</span>
-                  </p>
-                }
-                <div class="mt-3 ml-7 h-1.5 rounded-full bg-base-200" aria-hidden="true">
-                  <div
-                    class="h-1.5 rounded-full"
-                    [class.bg-primary]="!category.isPrivateSummary"
-                    [class.bg-neutral]="category.isPrivateSummary"
-                    [style.width]="barWidth(category.totalCents)"
-                  ></div>
-                </div>
-              </li>
-            } @empty {
-              <li class="text-muted px-5 py-4 text-sm">Nenhuma despesa</li>
+              </h2>
+              <span class="text-muted money text-sm">{{ chart.totalCents | money }}</span>
+            </div>
+            @if (chart.open) {
+              <button
+                class="btn btn-ghost btn-xs -ml-2 mb-2 self-start"
+                type="button"
+                (click)="openCategory(chart.kind, null)"
+              >
+                <svg lucideChevronLeft></svg>
+                Todas as categorias
+              </button>
             }
-          </ul>
-        </section>
-
-        <section aria-labelledby="incomes-title">
-          <div class="mb-3 flex items-baseline justify-between gap-4">
-            <h2 id="incomes-title" class="text-base font-medium">Receitas por categoria</h2>
-            <span class="text-muted money text-sm">{{ data.incomeCents | money }}</span>
-          </div>
-          <ul class="card divide-y divide-base-300 border border-base-300 bg-base-100">
-            @for (category of data.incomeCategories; track category.name) {
-              <li class="flex items-baseline justify-between gap-4 px-5 py-3">
-                <span class="min-w-0 truncate">{{ category.name }}</span>
-                <span class="money shrink-0">{{ category.totalCents | money }}</span>
-              </li>
-            } @empty {
-              <li class="text-muted px-5 py-3 text-sm">Nenhuma receita</li>
+            @if (chart.bars.length === 0) {
+              <p class="text-muted text-sm">{{ chart.empty }}</p>
+            } @else {
+              <app-bar-chart
+                [bars]="chart.bars"
+                [label]="chart.title"
+                (select)="openCategory(chart.kind, $event)"
+              />
             }
-          </ul>
-        </section>
+          </section>
+        }
       }
     </div>
 
-    <aside class="grid gap-6" aria-label="A receber e patrimônio">
+    <aside class="grid min-w-0 grid-cols-1 gap-6" aria-label="A receber e patrimônio">
       @if (data.receivables.monthOpenCents > 0 || data.receivables.overdueOpenCents > 0) {
         <a
           class="card border border-base-300 bg-base-100 p-5 transition-colors hover:border-base-content/30"
@@ -221,7 +176,7 @@
               <button
                 class="btn btn-xs join-item"
                 type="button"
-                [class.btn-active]="!countAllReceivables()"
+                [class.btn-neutral]="!countAllReceivables()"
                 [attr.aria-pressed]="!countAllReceivables()"
                 (click)="countAllReceivables.set(false)"
               >
@@ -230,7 +185,7 @@
               <button
                 class="btn btn-xs join-item"
                 type="button"
-                [class.btn-active]="countAllReceivables()"
+                [class.btn-neutral]="countAllReceivables()"
                 [attr.aria-pressed]="countAllReceivables()"
                 (click)="countAllReceivables.set(true)"
               >

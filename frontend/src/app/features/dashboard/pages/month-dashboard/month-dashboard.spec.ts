@@ -29,9 +29,16 @@ const DATA: MonthDashboard = {
       name: 'Moradia',
       totalCents: 1_000_000,
       isPrivateSummary: false,
+      order: 1,
       benefitCents: 0,
       subcategories: [
-        { subcategoryId: 'sub-rent', name: 'Parcela do apartamento', totalCents: 1_000_000 },
+        {
+          subcategoryId: 'sub-rent',
+          name: 'Parcela do apartamento',
+          totalCents: 1_000_000,
+          benefitCents: 0,
+          order: 1,
+        },
       ],
     },
     {
@@ -39,6 +46,7 @@ const DATA: MonthDashboard = {
       name: 'Mesada — Josy',
       totalCents: 200_000,
       isPrivateSummary: true,
+      order: 2,
       benefitCents: 0,
       subcategories: [],
     },
@@ -49,6 +57,7 @@ const DATA: MonthDashboard = {
       name: 'Salário',
       totalCents: 1_000_000,
       isPrivateSummary: false,
+      order: 3,
       benefitCents: 0,
       subcategories: [],
     },
@@ -100,7 +109,25 @@ describe('MonthDashboardPage', () => {
     expect(text).toContain('-R$ 2.300,00');
     expect(text).toMatch(/Inclui\s*R\$\s*300,00 que as pessoas ainda devem do mês/);
     expect(text).toContain('Mesada — Josy');
-    expect(text).toContain('Parcela do apartamento');
+    expect(text).toContain('Receitas por categoria');
+  });
+
+  it('tocar numa categoria abre as subcategorias; "Todas as categorias" volta', async () => {
+    const root = await render();
+    const bar = (start: string) =>
+      [...root.querySelectorAll<HTMLButtonElement>('app-bar-chart button[aria-label]')].find(
+        (item) => item.getAttribute('aria-label')!.startsWith(start),
+      );
+    expect(bar('Mesada — Josy')!.getAttribute('aria-label')).not.toContain('Abrir');
+    bar('Moradia')!.click();
+    await settle();
+    expect(root.querySelector('#expense-title')?.textContent).toContain('› Moradia');
+    expect(bar('Parcela do apartamento')).toBeDefined();
+
+    button(root, 'Todas as categorias').click();
+    await settle();
+    expect(root.querySelector('#expense-title')?.textContent).not.toContain('›');
+    expect(bar('Moradia')).toBeDefined();
   });
 
   it('não mostra planejamento, cartões nem o saldo das contas', async () => {

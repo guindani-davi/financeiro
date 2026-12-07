@@ -5,6 +5,10 @@ export interface SubcategoryTotal {
   subcategoryId: string;
   name: string;
   totalCents: number;
+  /** Parte do total que passou por contas de benefício (Caju). */
+  benefitCents: number;
+  /** Ordem da subcategoria na categoria (a das Configurações). */
+  order: number;
 }
 
 /**
@@ -20,6 +24,8 @@ export interface CategoryTotal {
   subcategories: SubcategoryTotal[];
   /** Linha que junta os itens privados de outro usuário. */
   isPrivateSummary: boolean;
+  /** Ordem da categoria (a das Configurações); a linha privada vem por último. */
+  order: number;
 }
 
 /** O que as pessoas devem ao casal, visto do mês (UC-60, UC-44). */

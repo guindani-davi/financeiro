@@ -1,0 +1,132 @@
+<div class="flex flex-wrap items-center justify-between gap-3">
+  <div class="join" role="group" aria-label="Ordenar">
+    <button
+      class="btn btn-xs join-item"
+      type="button"
+      [class.btn-neutral]="sort() === 'total'"
+      [attr.aria-pressed]="sort() === 'total'"
+      (click)="sort.set('total')"
+    >
+      Maior valor
+    </button>
+    <button
+      class="btn btn-xs join-item"
+      type="button"
+      [class.btn-neutral]="sort() === 'order'"
+      [attr.aria-pressed]="sort() === 'order'"
+      (click)="sort.set('order')"
+    >
+      Ordem das categorias
+    </button>
+  </div>
+  @if (hasBenefit()) {
+    <label class="inline-flex items-center gap-2 text-xs text-secondary-ink">
+      <input
+        type="checkbox"
+        class="checkbox checkbox-xs"
+        [checked]="stacked()"
+        (change)="toggleStacked($event)"
+      />
+      Bolso x benefício
+    </label>
+  }
+</div>
+
+<p class="mt-3 min-h-5 text-sm" aria-live="polite">
+  @if (activeBar(); as bar) {
+    <span>{{ bar.label }}</span>
+    <span class="money ml-2">{{ bar.totalCents | money }}</span>
+    <span class="text-muted ml-1 text-xs">{{ percent(bar.totalCents) }}%</span>
+    @if (showStacked() && bar.benefitCents > 0) {
+      <span class="text-muted ml-2 text-xs">
+        bolso <span class="money">{{ bar.totalCents - bar.benefitCents | money }}</span> · benefício
+        <span class="money">{{ bar.benefitCents | money }}</span>
+      </span>
+    }
+  } @else {
+    <span class="text-muted">Toque numa barra para ver o valor</span>
+  }
+</p>
+
+<div class="mt-5 flex gap-2" role="group" [attr.aria-label]="label()">
+  <div class="text-muted relative h-48 w-14 shrink-0 text-right text-[11px]" aria-hidden="true">
+    @for (tick of axis().ticks; track tick) {
+      <span class="money absolute right-0 translate-y-1/2" [style.bottom]="height(tick)">{{
+        compact(tick)
+      }}</span>
+    }
+  </div>
+  <div class="min-w-0 flex-1 overflow-x-auto">
+    <div class="relative h-48" [style.min-width.px]="sorted().length * 44">
+      @for (tick of axis().ticks; track tick) {
+        <div
+          class="absolute inset-x-0 border-t border-base-content/10"
+          aria-hidden="true"
+          [style.bottom]="height(tick)"
+        ></div>
+      }
+      <div class="absolute inset-0 flex items-end gap-2 px-1">
+        @for (bar of sorted(); track bar.key) {
+          <button
+            type="button"
+            class="flex h-full min-w-9 flex-1 cursor-pointer items-end justify-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            [class.opacity-60]="active() !== null && active() !== bar.key"
+            [attr.aria-label]="
+              bar.label +
+              ', ' +
+              (bar.totalCents | money) +
+              ', ' +
+              percent(bar.totalCents) +
+              '%' +
+              (bar.selectable ? '. Abrir subcategorias' : '')
+            "
+            (mouseenter)="active.set(bar.key)"
+            (focus)="active.set(bar.key)"
+            (click)="choose(bar)"
+          >
+            <span class="flex w-full max-w-12 flex-col" [style.height]="height(bar.totalCents)">
+              @if (showStacked() && bar.benefitCents > 0) {
+                <span
+                  class="bg-primary/40 rounded-t-sm"
+                  [style.flex-grow]="bar.benefitCents"
+                ></span>
+                <span
+                  class="bg-primary"
+                  [style.flex-grow]="bar.totalCents - bar.benefitCents"
+                ></span>
+              } @else {
+                <span
+                  class="grow rounded-t-sm"
+                  [class.bg-primary]="!bar.muted"
+                  [class.bg-neutral]="bar.muted"
+                ></span>
+              }
+            </span>
+          </button>
+        }
+      </div>
+    </div>
+    <div
+      class="mt-2 flex gap-2 px-1"
+      aria-hidden="true"
+      [style.min-width.px]="sorted().length * 44"
+    >
+      @for (bar of sorted(); track bar.key) {
+        <span class="text-muted min-w-9 flex-1 truncate text-center text-[11px]">{{
+          bar.label
+        }}</span>
+      }
+    </div>
+  </div>
+</div>
+
+@if (showStacked()) {
+  <p class="text-muted mt-3 flex gap-4 text-xs" aria-hidden="true">
+    <span class="inline-flex items-center gap-1"
+      ><span class="bg-primary size-2 rounded-full"></span>Bolso</span
+    >
+    <span class="inline-flex items-center gap-1"
+      ><span class="bg-primary/40 size-2 rounded-full"></span>Benefício</span
+    >
+  </p>
+}

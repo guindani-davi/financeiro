@@ -25,8 +25,11 @@ const REPORT: PeriodReport = {
       name: 'Alimentação',
       totalCents: 30_000,
       benefitCents: 0,
-      subcategories: [{ subcategoryId: 'market', name: 'Mercado', totalCents: 30_000 }],
+      subcategories: [
+        { subcategoryId: 'market', name: 'Mercado', totalCents: 30_000, benefitCents: 0, order: 1 },
+      ],
       isPrivateSummary: false,
+      order: 1,
     },
     {
       categoryId: null,
@@ -35,6 +38,7 @@ const REPORT: PeriodReport = {
       benefitCents: 0,
       subcategories: [],
       isPrivateSummary: true,
+      order: 2,
     },
   ],
   expenseSeries: [
