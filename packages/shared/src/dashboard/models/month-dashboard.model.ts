@@ -22,6 +22,16 @@ export interface CategoryTotal {
   isPrivateSummary: boolean;
 }
 
+/** O que as pessoas devem ao casal, visto do mês (UC-60, UC-44). */
+export interface DashboardReceivables {
+  /** Partes dos lançamentos da competência ainda em aberto. */
+  monthOpenCents: number;
+  /** Partes de competências anteriores ainda em aberto. */
+  overdueOpenCents: number;
+  /** Tudo o que está em aberto, de qualquer mês, já abatido o crédito das pessoas. */
+  totalOpenCents: number;
+}
+
 /** Painel do mês, versão simples (UC-60), por competência. */
 export interface MonthDashboard {
   /** `AAAA-MM-01`. */
@@ -34,8 +44,11 @@ export interface MonthDashboard {
   expenseCategories: CategoryTotal[];
   /** Do maior para o menor. A soma é `incomeCents`. */
   incomeCategories: CategoryTotal[];
-  /** Quanto as pessoas devem ao casal, somado (UC-44). */
-  receivableOpenCents: number;
+  /**
+   * O que as pessoas devem (UC-44). As despesas acima já tiram as partes delas: o saldo real do
+   * mês é `balanceCents − receivables.monthOpenCents`.
+   */
+  receivables: DashboardReceivables;
   /** Receitas em contas de benefício (Caju). Renda = `incomeCents` − isto (UC-45). */
   benefitIncomeCents: number;
   /**

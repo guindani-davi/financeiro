@@ -46,6 +46,9 @@ describe('A receber e baixas (e2e)', () => {
   const as = (method: 'get' | 'post' | 'put' | 'delete', path: string) =>
     request(app.getHttpServer())[method](`/api${path}`).set('Authorization', `Bearer ${token}`);
 
+  const dashboard = async (referenceMonth: string): Promise<MonthDashboard> =>
+    (await as('get', `/dashboard?referenceMonth=${referenceMonth}`)).body.data;
+
   const detail = async (): Promise<PersonReceivableDetail> =>
     (await as('get', `/receivables/${father.id}`)).body.data;
 
@@ -160,6 +163,8 @@ describe('A receber e baixas (e2e)', () => {
       creditAmountCents: 10_000,
       openAmountCents: 10_000,
     });
+    // No Início, o do mês é por parte: o crédito não abate nenhuma ainda.
+    expect((await dashboard(month)).receivables.monthOpenCents).toBe(20_000);
   });
 
   it('aplicar o crédito quita a próxima parte', async () => {
@@ -172,6 +177,13 @@ describe('A receber e baixas (e2e)', () => {
       expect.objectContaining({ expectedAmountCents: 20_000, receivedAmountCents: 10_000 }),
     ]);
     expect(after.refunds.map((entry) => entry.amountCents).sort()).toEqual([10_000, 30_000]);
+
+    // O que ficou em aberto em julho é o do mês em julho e vira atrasado em agosto.
+    const july = await dashboard(month);
+    const august = await dashboard(`${year}-08-01`);
+    expect(july.receivables.monthOpenCents).toBe(10_000);
+    expect(august.receivables.monthOpenCents).toBe(0);
+    expect(august.receivables.overdueOpenCents - july.receivables.overdueOpenCents).toBe(10_000);
   });
 
   it('dar baixa no que falta vira despesa no mês dela; desfazer volta a parte', async () => {
@@ -204,7 +216,7 @@ describe('A receber e baixas (e2e)', () => {
     const august = (await as('get', `/dashboard?referenceMonth=${year}-08-01`)).body
       .data as MonthDashboard;
     expect(august.expenseCents).toBe(10_000);
-    expect(typeof august.receivableOpenCents).toBe('number');
+    expect((await dashboard(month)).receivables.monthOpenCents).toBe(0);
 
     const undone = await as(
       'delete',

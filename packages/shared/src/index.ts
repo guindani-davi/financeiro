@@ -85,6 +85,7 @@ export type {
 
 export type {
   CategoryTotal,
+  DashboardReceivables,
   MonthDashboard,
   SubcategoryTotal,
 } from './dashboard/models/month-dashboard.model.js';

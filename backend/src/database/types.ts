@@ -2315,6 +2315,13 @@ export type Database = {
           withdrawals_cents: number;
         }[];
       };
+      get_month_receivables: {
+        Args: { p_reference_month: string };
+        Returns: {
+          month_open_cents: number;
+          overdue_open_cents: number;
+        }[];
+      };
       get_month_totals: {
         Args: { p_reference_month: string };
         Returns: {

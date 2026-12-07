@@ -51,8 +51,9 @@ export class DashboardService extends IDashboardService {
   }
 
   public async getMonth(referenceMonth: string, context: RequestContext): Promise<MonthDashboard> {
-    const [rows, accounts, users, receivables, reserves] = await Promise.all([
+    const [rows, monthReceivables, accounts, users, receivables, reserves] = await Promise.all([
       this.repository.monthTotals(referenceMonth),
+      this.repository.monthReceivables(referenceMonth),
       this.accountsService.list(),
       this.usersService.listActiveSafe(),
       this.receivablesService.summary(),
@@ -83,7 +84,11 @@ export class DashboardService extends IDashboardService {
       balanceCents: incomeCents - expenseCents,
       expenseCategories,
       incomeCategories,
-      receivableOpenCents: receivables.totalOpenCents,
+      receivables: {
+        monthOpenCents: monthReceivables.monthOpenCents,
+        overdueOpenCents: monthReceivables.overdueOpenCents,
+        totalOpenCents: receivables.totalOpenCents,
+      },
       benefitIncomeCents: rows
         .filter((row) => row.kind === CategoryKind.INCOME)
         .reduce((sum, row) => sum + row.benefitCents, 0),
