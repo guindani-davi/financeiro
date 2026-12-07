@@ -5,7 +5,11 @@ import {
   type EntityLabels,
   toDomainException,
 } from '../../../database/errors/postgres-error.mapper.js';
-import { IDashboardRepository, type KindedMonthTotalRow } from '../i.dashboard.repository.js';
+import {
+  IDashboardRepository,
+  type KindedMonthTotalRow,
+  type MonthReceivablesRow,
+} from '../i.dashboard.repository.js';
 import { mergeBenefitRows } from '../../../transactions/policies/allowance-privacy.policy.js';
 
 const LABELS: EntityLabels = { definite: 'o painel', indefinite: 'um painel' };
@@ -39,5 +43,17 @@ export class DashboardRepository extends IDashboardRepository {
         totalCents: row.total_cents,
       })),
     );
+  }
+
+  public async monthReceivables(referenceMonth: string): Promise<MonthReceivablesRow> {
+    const { data, error } = await this.database.client.rpc('get_month_receivables', {
+      p_reference_month: referenceMonth,
+    });
+    if (error) throw toDomainException(error, LABELS);
+    const row = data[0];
+    return {
+      monthOpenCents: row?.month_open_cents ?? 0,
+      overdueOpenCents: row?.overdue_open_cents ?? 0,
+    };
   }
 }

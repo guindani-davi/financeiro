@@ -18,7 +18,7 @@ export interface AccountOwnerGroup<T> {
 /** Ordem dos tipos dentro do dono (a mesma do campo "Tipo" e da página Contas). */
 const TYPE_ORDER: readonly AccountType[] = Object.values(AccountType);
 
-/** Título do grupo de contas de um tipo (página Contas e Início). */
+/** Título do grupo de contas de um tipo (página Contas). */
 export const ACCOUNT_TYPE_GROUP_LABELS: Readonly<Record<AccountType, string>> = {
   [AccountType.CHECKING]: 'Contas correntes',
   [AccountType.CREDIT_CARD]: 'Cartões de crédito',
@@ -26,38 +26,6 @@ export const ACCOUNT_TYPE_GROUP_LABELS: Readonly<Record<AccountType, string>> = 
   [AccountType.BENEFIT]: 'Benefícios',
   [AccountType.FINANCING]: 'Financiamentos',
 };
-
-/** As contas de um tipo, com o título do grupo e a soma dos saldos. */
-export interface AccountTypeBalanceGroup<T> {
-  readonly type: AccountType;
-  readonly label: string;
-  readonly accounts: readonly T[];
-  readonly totalCents: number;
-}
-
-/**
- * Separa as contas por tipo, na ordem do campo "Tipo", e dentro do tipo pelo apelido. Tipos sem
- * conta não aparecem.
- */
-export function groupAccountsByType<
-  T extends {
-    readonly type: AccountType;
-    readonly nickname: string;
-    readonly balanceCents: number;
-  },
->(accounts: readonly T[]): AccountTypeBalanceGroup<T>[] {
-  return TYPE_ORDER.map((type) => {
-    const ofType = accounts
-      .filter((account) => account.type === type)
-      .sort((a, b) => a.nickname.localeCompare(b.nickname, 'pt-BR'));
-    return {
-      type,
-      label: ACCOUNT_TYPE_GROUP_LABELS[type],
-      accounts: ofType,
-      totalCents: ofType.reduce((sum, account) => sum + account.balanceCents, 0),
-    };
-  }).filter((group) => group.accounts.length > 0);
-}
 
 /**
  * Agrupa as contas por dono, como na página Contas: os usuários na ordem em que vieram e o casal

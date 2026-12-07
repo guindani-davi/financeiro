@@ -51,11 +51,18 @@ describe('AllowancePrivacyPolicy.groupMonthTotals (painel)', () => {
       benefitCents: 0,
       subcategories: [],
       isPrivateSummary: true,
+      order: Number.MAX_SAFE_INTEGER,
     });
     // A própria mesada aparece com o detalhe, na categoria normal.
     const own = grouped.find((item) => item.name === 'Mesada');
     expect(own?.subcategories).toEqual([
-      { subcategoryId: 'sub-Mesada-Mesada básica', name: 'Mesada básica', totalCents: 7_000 },
+      {
+        subcategoryId: 'sub-Mesada-Mesada básica',
+        name: 'Mesada básica',
+        totalCents: 7_000,
+        benefitCents: 0,
+        order: 1,
+      },
     ]);
   });
 
@@ -84,5 +91,25 @@ describe('AllowancePrivacyPolicy.groupMonthTotals (painel)', () => {
     ]);
     const [food] = policy.groupMonthTotals(merged, ANA, label);
     expect(food).toMatchObject({ totalCents: 190_000, benefitCents: 150_000 });
+    // O benefício também por subcategoria, para o gráfico empilhado do Início.
+    expect(food?.subcategories).toEqual([
+      expect.objectContaining({ name: 'Mercado', totalCents: 190_000, benefitCents: 150_000 }),
+    ]);
+  });
+
+  it('leva a ordem das Configurações (categoria e subcategoria)', () => {
+    const grouped = policy.groupMonthTotals(
+      [
+        { ...row('Moradia', 'Aluguel', ANA, 100_000), categoryOrder: 1, subcategoryOrder: 2 },
+        { ...row('Lazer', 'Cinema', ANA, 9_000), categoryOrder: 7, subcategoryOrder: 3 },
+      ],
+      ANA,
+      label,
+    );
+    expect(grouped.map((item) => [item.name, item.order])).toEqual([
+      ['Moradia', 1],
+      ['Lazer', 7],
+    ]);
+    expect(grouped[1]?.subcategories[0]?.order).toBe(3);
   });
 });

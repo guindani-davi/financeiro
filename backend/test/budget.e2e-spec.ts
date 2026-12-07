@@ -10,7 +10,6 @@ import {
   CLIENT_HEADER_VALUE,
   CommitmentAmountType,
   DomainExceptionCode,
-  type MonthDashboard,
   TransactionType,
 } from '@financeiro/shared';
 import type { NestExpressApplication } from '@nestjs/platform-express';
@@ -198,14 +197,5 @@ describe('Orçamento e previsto × realizado (e2e)', () => {
         .status,
     ).toBe(204);
     expect(line(await budget('ana'), 'Alimentação').source).toBe(BudgetSource.LINE);
-  });
-
-  it('o Início traz o resumo do orçamento e as contas a vencer', async () => {
-    const response = await as('ana', 'get', `/dashboard?referenceMonth=${month}`);
-    expect(response.status).toBe(200);
-    const dashboard = response.body.data as MonthDashboard;
-    // O mês ficou em Emergência no teste anterior: vale o valor em emergência.
-    expect(dashboard.budget.budgetedCents).toBeGreaterThanOrEqual(120_000);
-    expect(Array.isArray(dashboard.upcomingBills)).toBe(true);
   });
 });

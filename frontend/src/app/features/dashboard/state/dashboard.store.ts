@@ -19,11 +19,6 @@ export class DashboardStore {
   public readonly isLoading = this.resource.isLoading;
   public readonly error = this.resource.error;
 
-  /** Para as barras: a maior categoria de despesa vale 100%. */
-  public readonly largestExpense = computed(() =>
-    Math.max(1, ...(this.dashboard()?.expenseCategories.map((item) => item.totalCents) ?? [])),
-  );
-
   public readonly hasMovement = computed(() => {
     const data = this.dashboard();
     return data !== null && (data.incomeCents > 0 || data.expenseCents > 0);

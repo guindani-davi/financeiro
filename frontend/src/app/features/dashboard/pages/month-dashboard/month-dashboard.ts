@@ -1,43 +1,124 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import type { AccountBalance } from '@financeiro/shared';
+import type { CategoryTotal } from '@financeiro/shared';
 import { LucideChevronLeft, LucideChevronRight, LucidePlus } from '@lucide/angular';
 import { MoneyPipe } from '../../../../core/formatting/money.pipe';
 import { errorMessageOf } from '../../../../core/http/api-error';
+import { BarChart, type BarChartBar } from '../../../../ui/bar-chart/bar-chart';
 import { MoneyValue } from '../../../../ui/money/money';
-import { groupAccountsByType } from '../../../../ui/account-groups/account-groups';
-import { dayMonth } from '../../../planning/planning-labels';
 import { DashboardStore } from '../../state/dashboard.store';
 
 /** Início: painel do mês por competência (UC-60, versão simples). */
 @Component({
   selector: 'app-month-dashboard',
-  imports: [LucideChevronLeft, LucideChevronRight, LucidePlus, RouterLink, MoneyPipe, MoneyValue],
+  imports: [
+    BarChart,
+    LucideChevronLeft,
+    LucideChevronRight,
+    LucidePlus,
+    RouterLink,
+    MoneyPipe,
+    MoneyValue,
+  ],
   templateUrl: './month-dashboard.html',
 })
 export class MonthDashboardPage {
   protected readonly store = inject(DashboardStore);
   protected readonly errorMessageOf = errorMessageOf;
-  protected readonly dayMonth = dayMonth;
 
-  /** Contas agrupadas por dono (casal por último) e, dentro dele, por tipo. */
-  protected readonly accountGroups = computed(() => {
-    const groups = new Map<string, AccountBalance[]>();
-    for (const account of this.store.dashboard()?.accounts ?? []) {
-      const list = groups.get(account.ownerName) ?? [];
-      list.push(account);
-      groups.set(account.ownerName, list);
-    }
-    return [...groups.entries()]
-      .sort(([a], [b]) => (a === 'Casal' ? 1 : b === 'Casal' ? -1 : a.localeCompare(b, 'pt-BR')))
-      .map(([owner, accounts]) => ({
-        owner,
-        types: groupAccountsByType(accounts),
-        totalCents: accounts.reduce((sum, account) => sum + account.balanceCents, 0),
-      }));
+  /** Saldo do mês: real (padrão) ou contando que as pessoas paguem o que devem do mês. */
+  protected readonly countMonthReceivables = signal(false);
+  /** Patrimônio: hoje (padrão) ou contando que as pessoas paguem tudo o que devem. */
+  protected readonly countAllReceivables = signal(false);
+
+  /**
+   * Despesas e saldo do mês. A API já tira as partes das pessoas da despesa (como se pagassem);
+   * o real devolve a parte delas que ainda está em aberto.
+   */
+  protected readonly month = computed(() => {
+    const data = this.store.dashboard();
+    if (!data) return { expenseCents: 0, balanceCents: 0 };
+    const open = this.countMonthReceivables() ? 0 : data.receivables.monthOpenCents;
+    return { expenseCents: data.expenseCents + open, balanceCents: data.balanceCents - open };
   });
 
-  protected barWidth(totalCents: number): string {
-    return `${Math.max(2, Math.round((totalCents / this.store.largestExpense()) * 100))}%`;
+  protected readonly netWorthCents = computed(() => {
+    const data = this.store.dashboard();
+    if (!data) return 0;
+    return data.netWorthCents + (this.countAllReceivables() ? data.receivables.totalOpenCents : 0);
+  });
+
+  /** Categoria aberta em cada gráfico (as barras viram as subcategorias dela). */
+  private readonly opened = signal<Record<ChartKind, string | null>>({
+    expense: null,
+    income: null,
+  });
+
+  /** Despesas e, abaixo, receitas por categoria (ou pelas subcategorias da aberta). */
+  protected readonly charts = computed(() => {
+    const data = this.store.dashboard();
+    if (!data) return [];
+    const chart = (
+      kind: ChartKind,
+      title: string,
+      empty: string,
+      totalCents: number,
+      categories: readonly CategoryTotal[],
+    ) => {
+      const open = categories.find((category) => keyOf(category) === this.opened()[kind]) ?? null;
+      const bars: BarChartBar[] = open
+        ? open.subcategories.map((subcategory) => ({
+            key: subcategory.subcategoryId,
+            label: subcategory.name,
+            totalCents: subcategory.totalCents,
+            benefitCents: subcategory.benefitCents,
+            order: subcategory.order,
+          }))
+        : categories.map((category) => ({
+            key: keyOf(category),
+            label: category.name,
+            totalCents: category.totalCents,
+            benefitCents: category.benefitCents,
+            order: category.order,
+            muted: category.isPrivateSummary,
+            selectable: category.subcategories.length > 0,
+          }));
+      return { kind, title, empty, open, bars, totalCents: open?.totalCents ?? totalCents };
+    };
+    return [
+      chart(
+        'expense',
+        'Despesas por categoria',
+        'Nenhuma despesa',
+        data.expenseCents,
+        data.expenseCategories,
+      ),
+      chart(
+        'income',
+        'Receitas por categoria',
+        'Nenhuma receita',
+        data.incomeCents,
+        data.incomeCategories,
+      ),
+    ];
+  });
+
+  public constructor() {
+    // Outro mês: os gráficos voltam para as categorias.
+    effect(() => {
+      this.store.month();
+      untracked(() => this.opened.set({ expense: null, income: null }));
+    });
   }
+
+  protected openCategory(kind: ChartKind, key: string | null): void {
+    this.opened.update((opened) => ({ ...opened, [kind]: key }));
+  }
+}
+
+type ChartKind = 'expense' | 'income';
+
+/** A linha privada não tem categoria: o nome a identifica. */
+function keyOf(category: CategoryTotal): string {
+  return category.categoryId ?? category.name;
 }

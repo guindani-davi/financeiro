@@ -3,6 +3,9 @@ import { Injectable } from '@nestjs/common';
 import type { TransactionRecord } from '../models/transaction-record.js';
 
 /** Uma linha de `get_month_totals`: total de uma subcategoria para um dono de conta. */
+/** `order` da linha que junta os itens privados de outro usuário: depois das categorias. */
+const PRIVATE_SUMMARY_ORDER = Number.MAX_SAFE_INTEGER;
+
 export interface MonthTotalRow {
   readonly categoryId: string;
   readonly categoryName: string;
@@ -112,7 +115,7 @@ export class AllowancePrivacyPolicy {
     viewerId: string,
     privateLabel: (ownerId: string) => string,
   ): CategoryTotal[] {
-    const categories = new Map<string, CategoryTotal & { order: number }>();
+    const categories = new Map<string, CategoryTotal>();
     const summaries = new Map<string, CategoryTotal>();
 
     for (const row of rows) {
@@ -124,6 +127,8 @@ export class AllowancePrivacyPolicy {
           benefitCents: 0,
           subcategories: [],
           isPrivateSummary: true,
+          // Na ordem das categorias, a linha privada fica por último.
+          order: PRIVATE_SUMMARY_ORDER,
         };
         summary.totalCents += row.totalCents;
         summary.benefitCents += row.benefitCents;
@@ -147,11 +152,14 @@ export class AllowancePrivacyPolicy {
       );
       if (subcategory) {
         subcategory.totalCents += row.totalCents;
+        subcategory.benefitCents += row.benefitCents;
       } else {
         category.subcategories.push({
           subcategoryId: row.subcategoryId,
           name: row.subcategoryName,
           totalCents: row.totalCents,
+          benefitCents: row.benefitCents,
+          order: row.subcategoryOrder,
         });
       }
       categories.set(row.categoryId, category);
@@ -159,7 +167,7 @@ export class AllowancePrivacyPolicy {
 
     const byTotal = (a: CategoryTotal, b: CategoryTotal) => b.totalCents - a.totalCents;
     return [
-      ...[...categories.values()].map(({ order: _order, ...category }) => ({
+      ...[...categories.values()].map((category) => ({
         ...category,
         subcategories: [...category.subcategories].sort((a, b) => b.totalCents - a.totalCents),
       })),

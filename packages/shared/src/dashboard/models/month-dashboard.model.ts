@@ -1,5 +1,3 @@
-import type { AccountType } from '../../accounts/enums/account-type.enum.js';
-import type { BudgetTotals, UpcomingBill } from '../../budget/models/budget.model.js';
 import type { ReserveProgress } from '../../reserves/models/reserve.model.js';
 
 /** Total de uma subcategoria no mês, em centavos (sempre positivo). */
@@ -7,6 +5,10 @@ export interface SubcategoryTotal {
   subcategoryId: string;
   name: string;
   totalCents: number;
+  /** Parte do total que passou por contas de benefício (Caju). */
+  benefitCents: number;
+  /** Ordem da subcategoria na categoria (a das Configurações). */
+  order: number;
 }
 
 /**
@@ -22,33 +24,18 @@ export interface CategoryTotal {
   subcategories: SubcategoryTotal[];
   /** Linha que junta os itens privados de outro usuário. */
   isPrivateSummary: boolean;
+  /** Ordem da categoria (a das Configurações); a linha privada vem por último. */
+  order: number;
 }
 
-export interface AccountBalance {
-  accountId: string;
-  nickname: string;
-  /** `null` = conta do casal. */
-  ownerId: string | null;
-  ownerName: string;
-  type: AccountType;
-  balanceCents: number;
-}
-
-/** Um cartão no Início (UC-60): o que falta pagar e a fatura que ainda não fechou. */
-export interface DashboardCard {
-  accountId: string;
-  nickname: string;
-  /** Sem os dias de fechamento e vencimento: sem faturas calculadas. */
-  hasDays: boolean;
-  /** Em aberto nas faturas fechadas (UC-18). */
-  closedOpenCents: number;
-  /** A fatura do ciclo de hoje; nula sem compras nela (as futuras ficam na tela do cartão). */
-  openBill: {
-    referenceMonth: string;
-    closingDate: string;
-    dueDate: string;
-    totalCents: number;
-  } | null;
+/** O que as pessoas devem ao casal, visto do mês (UC-60, UC-44). */
+export interface DashboardReceivables {
+  /** Partes dos lançamentos da competência ainda em aberto. */
+  monthOpenCents: number;
+  /** Partes de competências anteriores ainda em aberto. */
+  overdueOpenCents: number;
+  /** Tudo o que está em aberto, de qualquer mês, já abatido o crédito das pessoas. */
+  totalOpenCents: number;
 }
 
 /** Painel do mês, versão simples (UC-60), por competência. */
@@ -63,14 +50,11 @@ export interface MonthDashboard {
   expenseCategories: CategoryTotal[];
   /** Do maior para o menor. A soma é `incomeCents`. */
   incomeCategories: CategoryTotal[];
-  /** Contas ativas com o saldo atual. */
-  accounts: AccountBalance[];
-  /** Resumo do orçamento do mês (UC-35). */
-  budget: BudgetTotals;
-  /** Contas da casa de despesa a vencer em até 7 dias e as atrasadas (de qualquer mês). */
-  upcomingBills: UpcomingBill[];
-  /** Quanto as pessoas devem ao casal, somado (UC-44). */
-  receivableOpenCents: number;
+  /**
+   * O que as pessoas devem (UC-44). As despesas acima já tiram as partes delas: o saldo real do
+   * mês é `balanceCents − receivables.monthOpenCents`.
+   */
+  receivables: DashboardReceivables;
   /** Receitas em contas de benefício (Caju). Renda = `incomeCents` − isto (UC-45). */
   benefitIncomeCents: number;
   /**
@@ -80,6 +64,4 @@ export interface MonthDashboard {
   netWorthCents: number;
   /** Reservas ativas, por prioridade (UC-53). */
   reserves: ReserveProgress[];
-  /** Cartões ativos com o que se deve (UC-60 completo). */
-  cards: DashboardCard[];
 }
