@@ -8,7 +8,7 @@ import { MonthDashboardPage } from './month-dashboard';
 
 const DATA: MonthDashboard = {
   referenceMonth: '2026-11-01',
-  receivableOpenCents: 0,
+  receivables: { monthOpenCents: 30_000, overdueOpenCents: 5_000, totalOpenCents: 50_000 },
   benefitIncomeCents: 0,
   netWorthCents: 1_234_500,
   reserves: [
@@ -75,6 +75,9 @@ describe('MonthDashboardPage', () => {
     await fixture.whenStable();
   }
 
+  const button = (root: HTMLElement, label: string) =>
+    [...root.querySelectorAll('button')].find((item) => item.textContent?.trim() === label)!;
+
   async function render(): Promise<HTMLElement> {
     fixture = TestBed.createComponent(MonthDashboardPage);
     await settle();
@@ -92,8 +95,10 @@ describe('MonthDashboardPage', () => {
   it('mostra os totais e a mesada do outro como uma linha', async () => {
     const text = (await render()).textContent?.replace(/\s+/g, ' ') ?? '';
     expect(text).toMatch(/Receitas\s*R\$ 10\.000,00/);
-    expect(text).toMatch(/Despesas\s*R\$ 12\.000,00/);
-    expect(text).toContain('-R$ 2.000,00');
+    // Real: a parte das pessoas ainda em aberto (R$ 300) conta como despesa do casal.
+    expect(text).toMatch(/Despesas\s*R\$ 12\.300,00/);
+    expect(text).toContain('-R$ 2.300,00');
+    expect(text).toMatch(/Inclui\s*R\$\s*300,00 que as pessoas ainda devem do mês/);
     expect(text).toContain('Mesada — Josy');
     expect(text).toContain('Parcela do apartamento');
   });
@@ -110,9 +115,40 @@ describe('MonthDashboardPage', () => {
     }
   });
 
-  it('mostra o patrimônio e as reservas com o % do alvo', async () => {
+  it('"Se pagarem no mês" mostra o saldo e as despesas sem o que as pessoas devem', async () => {
+    const root = await render();
+    button(root, 'Se pagarem no mês').click();
+    await settle();
+    const text = root.textContent?.replace(/\s+/g, ' ') ?? '';
+    expect(text).toMatch(/Despesas\s*R\$ 12\.000,00/);
+    expect(text).toContain('-R$ 2.000,00');
+    expect(button(root, 'Se pagarem no mês').getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('A receber mostra o do mês e o atrasado', async () => {
+    const card = [...(await render()).querySelectorAll('a')].find((link) =>
+      link.textContent?.includes('A receber'),
+    )!;
+    const text = card.textContent?.replace(/\s+/g, ' ') ?? '';
+    expect(text).toMatch(/Do mês\s*R\$\s*300,00/);
+    expect(text).toMatch(/Atrasado\s*R\$\s*50,00/);
+  });
+
+  it('o patrimônio pode contar tudo o que as pessoas devem', async () => {
+    const root = await render();
+    const netWorth = () =>
+      root
+        .querySelector('section[aria-labelledby="net-worth-title"]')
+        ?.textContent?.replace(/\s+/g, ' ') ?? '';
+    expect(netWorth()).toMatch(/R\$\s*12\.345,00/);
+    button(root, 'Se pagarem tudo').click();
+    await settle();
+    expect(netWorth()).toMatch(/R\$\s*12\.845,00/);
+    expect(netWorth()).toMatch(/Inclui\s*R\$\s*500,00 a receber de pessoas/);
+  });
+
+  it('mostra as reservas com o % do alvo', async () => {
     const text = (await render()).textContent?.replace(/\s+/g, ' ') ?? '';
-    expect(text).toMatch(/Patrimônio\s*R\$\s*12\.345,00/);
     expect(text).toMatch(/Reserva de emergência\s*R\$\s*9\.000,00\s*\(30%\)/);
   });
 

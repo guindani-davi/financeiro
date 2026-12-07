@@ -34,10 +34,45 @@
       class="grid grid-cols-2 gap-6 p-6 sm:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,1fr)]"
     >
       <div class="col-span-2 sm:col-span-1">
-        <p class="text-muted text-sm">Saldo do mês</p>
-        <p class="mt-2 text-4xl font-medium" [class.text-error]="data.balanceCents < 0">
-          <app-money [value]="data.balanceCents" />
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <p class="text-muted text-sm">Saldo do mês</p>
+          <div class="join" role="group" aria-label="Como ver o saldo">
+            <button
+              class="btn btn-xs join-item"
+              type="button"
+              [class.btn-active]="!countMonthReceivables()"
+              [attr.aria-pressed]="!countMonthReceivables()"
+              (click)="countMonthReceivables.set(false)"
+            >
+              Real
+            </button>
+            <button
+              class="btn btn-xs join-item"
+              type="button"
+              [class.btn-active]="countMonthReceivables()"
+              [attr.aria-pressed]="countMonthReceivables()"
+              (click)="countMonthReceivables.set(true)"
+            >
+              Se pagarem no mês
+            </button>
+          </div>
+        </div>
+        <p class="mt-2 text-4xl font-medium" [class.text-error]="month().balanceCents < 0">
+          <app-money [value]="month().balanceCents" />
         </p>
+        @if (data.receivables.monthOpenCents > 0) {
+          <p class="text-muted mt-1 text-xs">
+            @if (countMonthReceivables()) {
+              Contando
+              <span class="money">{{ data.receivables.monthOpenCents | money }}</span>
+              que as pessoas devem do mês
+            } @else {
+              Inclui
+              <span class="money">{{ data.receivables.monthOpenCents | money }}</span>
+              que as pessoas ainda devem do mês
+            }
+          </p>
+        }
       </div>
       <div class="border-base-300 sm:border-l sm:pl-6">
         <p class="text-muted text-sm">Receitas</p>
@@ -52,7 +87,7 @@
       </div>
       <div class="border-base-300 sm:border-l sm:pl-6">
         <p class="text-muted text-sm">Despesas</p>
-        <p class="mt-2 text-xl"><app-money [value]="data.expenseCents" /></p>
+        <p class="mt-2 text-xl"><app-money [value]="month().expenseCents" /></p>
       </div>
     </div>
   </section>
@@ -150,58 +185,100 @@
       }
     </div>
 
-    <aside class="grid gap-6" aria-label="Resumo">
-      @if (data.receivableOpenCents > 0) {
+    <aside class="grid gap-6" aria-label="A receber e patrimônio">
+      @if (data.receivables.monthOpenCents > 0 || data.receivables.overdueOpenCents > 0) {
         <a
           class="card border border-base-300 bg-base-100 p-5 transition-colors hover:border-base-content/30"
           routerLink="/planning/receivables"
         >
           <h2 class="text-base font-medium">A receber</h2>
-          <p class="mt-2 text-xl"><app-money [value]="data.receivableOpenCents" /></p>
-          <p class="text-muted mt-1 text-xs">Partes que as pessoas ainda não devolveram</p>
+          <dl class="mt-3 grid gap-2 text-sm">
+            <div class="flex items-baseline justify-between gap-4">
+              <dt class="text-secondary-ink">Do mês</dt>
+              <dd class="money">{{ data.receivables.monthOpenCents | money }}</dd>
+            </div>
+            @if (data.receivables.overdueOpenCents > 0) {
+              <div class="flex items-baseline justify-between gap-4">
+                <dt class="text-secondary-ink">Atrasado</dt>
+                <dd class="money">{{ data.receivables.overdueOpenCents | money }}</dd>
+              </div>
+            }
+          </dl>
+          <p class="text-muted mt-2 text-xs">Partes que as pessoas ainda não devolveram</p>
         </a>
       }
+
+      <section
+        class="card border border-base-300 bg-base-100 p-5"
+        aria-labelledby="net-worth-title"
+      >
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 id="net-worth-title" class="text-base font-medium">
+            <a class="link link-hover" routerLink="/wealth/investments">Patrimônio</a>
+          </h2>
+          @if (data.receivables.totalOpenCents > 0) {
+            <div class="join" role="group" aria-label="Como ver o patrimônio">
+              <button
+                class="btn btn-xs join-item"
+                type="button"
+                [class.btn-active]="!countAllReceivables()"
+                [attr.aria-pressed]="!countAllReceivables()"
+                (click)="countAllReceivables.set(false)"
+              >
+                Hoje
+              </button>
+              <button
+                class="btn btn-xs join-item"
+                type="button"
+                [class.btn-active]="countAllReceivables()"
+                [attr.aria-pressed]="countAllReceivables()"
+                (click)="countAllReceivables.set(true)"
+              >
+                Se pagarem tudo
+              </button>
+            </div>
+          }
+        </div>
+        <p class="mt-2 text-2xl" [class.text-error]="netWorthCents() < 0">
+          <app-money [value]="netWorthCents()" />
+        </p>
+        <p class="text-muted mt-1 text-xs">
+          @if (countAllReceivables() && data.receivables.totalOpenCents > 0) {
+            Inclui
+            <span class="money">{{ data.receivables.totalOpenCents | money }}</span>
+            a receber de pessoas
+          } @else {
+            Contas, benefício e caixinhas, menos o que se deve nos cartões (inclusive parcelas) e no
+            financiamento
+          }
+        </p>
+      </section>
+
+      <a
+        class="card border border-base-300 bg-base-100 p-5 transition-colors hover:border-base-content/30"
+        routerLink="/wealth/reserves"
+      >
+        <h2 class="text-base font-medium">Reservas</h2>
+        @if (data.reserves.length === 0) {
+          <p class="text-muted mt-2 text-sm">Nenhuma reserva ainda</p>
+        } @else {
+          <ul class="mt-3 grid gap-2 text-sm">
+            @for (reserve of data.reserves; track reserve.reserveId) {
+              <li class="flex items-baseline justify-between gap-4">
+                <span class="truncate">{{ reserve.name }}</span>
+                <span class="shrink-0">
+                  <span class="money">{{ reserve.balanceCents | money }}</span>
+                  @if (reserve.percentOfTarget !== null) {
+                    <span class="text-muted ml-1 text-xs">({{ reserve.percentOfTarget }}%)</span>
+                  }
+                </span>
+              </li>
+            }
+          </ul>
+        }
+      </a>
     </aside>
   </div>
-
-  <section class="mt-8 grid gap-6 sm:grid-cols-2" aria-label="Patrimônio">
-    <a
-      class="card border border-base-300 bg-base-100 p-5 transition-colors hover:border-base-content/30"
-      routerLink="/wealth/investments"
-    >
-      <h2 class="text-base font-medium">Patrimônio</h2>
-      <p class="mt-2 text-2xl" [class.text-error]="data.netWorthCents < 0">
-        <app-money [value]="data.netWorthCents" />
-      </p>
-      <p class="text-muted mt-1 text-xs">
-        Contas, benefício e caixinhas, menos o que se deve nos cartões (inclusive parcelas) e no
-        financiamento
-      </p>
-    </a>
-    <a
-      class="card border border-base-300 bg-base-100 p-5 transition-colors hover:border-base-content/30"
-      routerLink="/wealth/reserves"
-    >
-      <h2 class="text-base font-medium">Reservas</h2>
-      @if (data.reserves.length === 0) {
-        <p class="text-muted mt-2 text-sm">Nenhuma reserva ainda</p>
-      } @else {
-        <ul class="mt-3 grid gap-2 text-sm">
-          @for (reserve of data.reserves; track reserve.reserveId) {
-            <li class="flex items-baseline justify-between gap-4">
-              <span class="truncate">{{ reserve.name }}</span>
-              <span class="shrink-0">
-                <span class="money">{{ reserve.balanceCents | money }}</span>
-                @if (reserve.percentOfTarget !== null) {
-                  <span class="text-muted ml-1 text-xs">({{ reserve.percentOfTarget }}%)</span>
-                }
-              </span>
-            </li>
-          }
-        </ul>
-      }
-    </a>
-  </section>
 } @else {
   <div class="mt-6 grid gap-6" aria-busy="true" aria-label="Carregando">
     <div class="skeleton h-32 w-full"></div>
