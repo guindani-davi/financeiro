@@ -84,9 +84,7 @@ export type {
 } from './attachments/models/attachment.model.js';
 
 export type {
-  AccountBalance,
   CategoryTotal,
-  DashboardCard,
   MonthDashboard,
   SubcategoryTotal,
 } from './dashboard/models/month-dashboard.model.js';

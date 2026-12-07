@@ -150,64 +150,7 @@
       }
     </div>
 
-    <aside class="grid gap-6" aria-label="Planejamento">
-      <a
-        class="card border border-base-300 bg-base-100 p-5 transition-colors hover:border-base-content/30"
-        routerLink="/planning/commitments"
-      >
-        <h2 class="text-base font-medium">Contas a vencer</h2>
-        @if (data.upcomingBills.length === 0) {
-          <p class="text-muted mt-2 text-sm">Nada nos próximos 7 dias</p>
-        } @else {
-          <ul class="mt-3 grid gap-2 text-sm">
-            @for (bill of data.upcomingBills.slice(0, 5); track bill.occurrenceId) {
-              <li class="flex items-baseline justify-between gap-4">
-                <span class="min-w-0">
-                  <span class="block truncate">{{ bill.name }}</span>
-                  <span class="text-muted text-xs">
-                    {{ dayMonth(bill.dueDate) }}
-                    @if (bill.isOverdue) {
-                      <span class="badge badge-warning badge-xs ml-1">atrasada</span>
-                    }
-                  </span>
-                </span>
-                <span class="shrink-0">
-                  @if (bill.expectedAmountCents === null) {
-                    <span class="text-muted text-xs">a informar</span>
-                  } @else {
-                    <span class="money">{{ bill.expectedAmountCents | money }}</span>
-                  }
-                </span>
-              </li>
-            }
-          </ul>
-        }
-      </a>
-
-      <a
-        class="card border border-base-300 bg-base-100 p-5 transition-colors hover:border-base-content/30"
-        routerLink="/planning/budget"
-      >
-        <h2 class="text-base font-medium">Orçamento do mês</h2>
-        @if (data.budget.budgetedCents > 0) {
-          <p class="mt-2 text-sm">
-            <span class="money">{{ data.budget.budgetedRealizedCents | money }}</span> gasto
-            @if (data.budget.budgetedPendingCents > 0) {
-              + <span class="money">{{ data.budget.budgetedPendingCents | money }}</span> a pagar
-            }
-            de <span class="money">{{ data.budget.budgetedCents | money }}</span>
-          </p>
-          <progress
-            class="progress progress-primary mt-3 h-1.5"
-            [value]="data.budget.budgetedRealizedCents + data.budget.budgetedPendingCents"
-            [max]="data.budget.budgetedCents"
-          ></progress>
-          <p class="text-muted mt-2 text-xs">Nas categorias com orçamento</p>
-        } @else {
-          <p class="text-muted mt-2 text-sm">Sem orçamento neste mês</p>
-        }
-      </a>
-
+    <aside class="grid gap-6" aria-label="Resumo">
       @if (data.receivableOpenCents > 0) {
         <a
           class="card border border-base-300 bg-base-100 p-5 transition-colors hover:border-base-content/30"
@@ -216,33 +159,6 @@
           <h2 class="text-base font-medium">A receber</h2>
           <p class="mt-2 text-xl"><app-money [value]="data.receivableOpenCents" /></p>
           <p class="text-muted mt-1 text-xs">Partes que as pessoas ainda não devolveram</p>
-        </a>
-      }
-
-      @for (card of data.cards; track card.accountId) {
-        <a
-          class="card border border-base-300 bg-base-100 p-5 transition-colors hover:border-base-content/30"
-          [routerLink]="['/accounts', card.accountId, 'card']"
-        >
-          <h2 class="text-base font-medium">{{ card.nickname }}</h2>
-          @if (!card.hasDays) {
-            <p class="text-muted mt-2 text-sm">
-              Informe o dia do fechamento e o do vencimento para ver as faturas
-            </p>
-          } @else {
-            <p class="mt-2 text-sm">
-              Em aberto nas fechadas:
-              <span class="money">{{ card.closedOpenCents | money }}</span>
-            </p>
-            @if (card.openBill; as bill) {
-              <p class="text-secondary-ink mt-1 text-sm">
-                Fatura atual: <span class="money">{{ bill.totalCents | money }}</span>
-                <span class="text-muted text-xs">
-                  · fecha {{ dayMonth(bill.closingDate) }} · vence {{ dayMonth(bill.dueDate) }}
-                </span>
-              </p>
-            }
-          }
         </a>
       }
     </aside>
@@ -285,61 +201,6 @@
         </ul>
       }
     </a>
-  </section>
-
-  <section class="mt-8" aria-labelledby="accounts-title">
-    <div class="mb-3 flex items-baseline justify-between gap-4">
-      <h2 id="accounts-title" class="text-base font-medium">Saldo das contas</h2>
-      <a class="link link-hover link-primary text-sm" routerLink="/accounts">Ver contas</a>
-    </div>
-    <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-      @for (group of accountGroups(); track group.owner) {
-        <div class="card border border-base-300 bg-base-100 p-5">
-          <div class="flex items-baseline justify-between gap-4">
-            <h3 class="font-medium">{{ group.owner }}</h3>
-            <span
-              class="money shrink-0 text-sm whitespace-nowrap"
-              [class.text-error]="group.totalCents < 0"
-            >
-              {{ group.totalCents | money }}
-            </span>
-          </div>
-          <div class="mt-3 grid gap-4">
-            @for (type of group.types; track type.type) {
-              <div>
-                <div class="flex items-baseline justify-between gap-4 text-xs text-muted">
-                  <h4>{{ type.label }}</h4>
-                  <span
-                    class="money shrink-0 whitespace-nowrap"
-                    [class.text-error]="type.totalCents < 0"
-                  >
-                    {{ type.totalCents | money }}
-                  </span>
-                </div>
-                <ul class="text-secondary-ink mt-1 grid gap-2 text-sm">
-                  @for (account of type.accounts; track account.accountId) {
-                    <li class="flex justify-between gap-4">
-                      <span class="truncate">{{ account.nickname }}</span>
-                      <span
-                        class="money shrink-0 whitespace-nowrap"
-                        [class.text-error]="account.balanceCents < 0"
-                      >
-                        {{ account.balanceCents | money }}
-                      </span>
-                    </li>
-                  }
-                </ul>
-              </div>
-            }
-          </div>
-        </div>
-      } @empty {
-        <p class="text-muted text-sm">
-          Nenhuma conta ativa ·
-          <a class="link link-hover link-primary" routerLink="/accounts/new">Cadastrar conta</a>
-        </p>
-      }
-    </div>
   </section>
 } @else {
   <div class="mt-6 grid gap-6" aria-busy="true" aria-label="Carregando">
