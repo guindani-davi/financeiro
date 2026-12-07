@@ -528,7 +528,7 @@ Ficam como estavam: G1, G3 a G7, G15 a G19, G21 a G27, G29 a G34.
 
 - **A receber** (menu Planejamento ou Lançamentos): por pessoa, o total em aberto (esperado − recebido − baixado − crédito), as partes em aberto (data, descrição e item da transação, esperado, recebido), o crédito disponível e o histórico (reembolsos e baixas).
 - **Aplicar crédito**: usa o crédito da pessoa para quitar partes em aberto.
-- O Início ganha "A receber: R$ X" com o link.
+- O Início mostra o **a receber do mês** (partes ainda em aberto dos lançamentos da competência; cada parcela no seu mês) e o **atrasado** (partes de competências anteriores ainda em aberto), com o link. O crédito das pessoas não abate uma parte específica e só entra no total. (Revisto em 2026-12-07.)
 
 ### UC-45 Registrar benefício Caju
 
@@ -680,7 +680,13 @@ Ficam como estavam: G1, G3 a G7, G15 a G19, G21 a G27, G29 a G34.
 
 ### UC-60 Ver painel do mês (completo)
 
-- Além do que já mostra (receitas, despesas, orçamento, contas a vencer, a receber, patrimônio, reservas, saldos), o Início ganha **faturas de cartão**: por cartão ativo, o que falta pagar nas faturas fechadas e a **fatura atual** (a do ciclo de hoje, pelo fechamento e vencimento; as futuras, de parcelas, ficam na tela do cartão), com fechamento e vencimento e o link para a tela do cartão. Cartão sem os dias pede para informá-los.
+- **Revisto em 2026-12-07** (o Início repaginado; vale no lugar da versão simples e das faturas de cartão):
+  - **Saldo do mês** com duas leituras. **Real** (padrão): as partes das pessoas ainda em aberto no mês contam como despesa do casal. **Se pagarem no mês**: as despesas só com a parte do casal (como se as pessoas já tivessem pagado). Receitas e o detalhe renda/benefícios não mudam.
+  - **Despesas por categoria** e, abaixo, **receitas por categoria** em gráficos de barras verticais: a altura vai até um topo de eixo redondo; passar o mouse ou tocar mostra o valor e o % do total; tocar numa categoria abre as subcategorias dela ("Todas as categorias" volta); ordenar por **maior valor** ou pela **ordem das categorias**; **bolso x benefício** empilha a parte que passou pelo Caju. A mesada do outro continua uma barra só, que não abre.
+  - **A receber**: do mês e atrasado (UC-44).
+  - **Patrimônio** (G35) com **Hoje** e **Se pagarem tudo** (soma tudo o que as pessoas devem, já abatido o crédito delas).
+  - **Reservas** com o saldo e o % do alvo.
+  - Saíram do Início: contas a vencer, orçamento do mês, cartões e o saldo de cada conta (ficam em Planejamento, Contas e na tela do cartão).
 
 ### UC-65 Escolher a aparência
 
