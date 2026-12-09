@@ -94,6 +94,11 @@ describe('MonthDashboardPage', () => {
   }
 
   beforeEach(() => {
+    try {
+      localStorage.removeItem('financeiro.dashboard-chart');
+    } catch {
+      // sem armazenamento: o Início abre em barras
+    }
     api = new FakeDashboardApi();
     TestBed.configureTestingModule({
       imports: [MonthDashboardPage],
@@ -128,6 +133,36 @@ describe('MonthDashboardPage', () => {
     await settle();
     expect(root.querySelector('#expense-title')?.textContent).not.toContain('›');
     expect(bar('Moradia')).toBeDefined();
+  });
+
+  it('Barras | Pizza troca os dois gráficos e lembra a escolha', async () => {
+    const root = await render();
+    expect(root.querySelectorAll('app-bar-chart')).toHaveLength(2);
+
+    button(root, 'Pizza').click();
+    await settle();
+    expect(root.querySelectorAll('app-pie-chart')).toHaveLength(2);
+    expect(root.querySelector('app-bar-chart')).toBeNull();
+    expect(root.textContent).not.toContain('Bolso x benefício');
+    expect(localStorage.getItem('financeiro.dashboard-chart')).toBe('pie');
+  });
+
+  it('abre em pizza quando a escolha está gravada; a legenda abre as subcategorias', async () => {
+    localStorage.setItem('financeiro.dashboard-chart', 'pie');
+    const root = await render();
+    const entry = (start: string) =>
+      [...root.querySelectorAll<HTMLButtonElement>('app-pie-chart li button')].find((item) =>
+        item.getAttribute('aria-label')!.startsWith(start),
+      );
+    expect(button(root, 'Pizza').getAttribute('aria-pressed')).toBe('true');
+    entry('Moradia')!.click();
+    await settle();
+    expect(root.querySelector('#expense-title')?.textContent).toContain('› Moradia');
+    expect(entry('Parcela do apartamento')).toBeDefined();
+
+    button(root, 'Todas as categorias').click();
+    await settle();
+    expect(entry('Moradia')).toBeDefined();
   });
 
   it('não mostra planejamento, cartões nem o saldo das contas', async () => {

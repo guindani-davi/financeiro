@@ -1,29 +1,17 @@
 import { Component, computed, input, output, signal } from '@angular/core';
 import { MoneyPipe } from '../../core/formatting/money.pipe';
+import {
+  type ChartItem,
+  chartItemLabel,
+  type ChartSort,
+  compactMoney,
+  percentOf,
+  sortItems,
+} from '../charts/chart-item';
 
-/** Uma barra do gráfico (valores em centavos, positivos). */
-export interface BarChartBar {
-  readonly key: string;
-  readonly label: string;
-  readonly totalCents: number;
-  /** Parte do total que passou por benefício (Caju); aparece empilhada quando pedido. */
-  readonly benefitCents: number;
-  /** Ordem das Configurações, para "Ordem das categorias". */
-  readonly order: number;
-  /** Linha que não se abre (a mesada do outro): cor neutra. */
-  readonly muted?: boolean;
-  /** Tocar na barra avisa a tela (`select`), por exemplo para abrir as subcategorias. */
-  readonly selectable?: boolean;
-}
-
-export type BarChartSort = 'total' | 'order';
-
-const COMPACT = new Intl.NumberFormat('pt-BR', {
-  style: 'currency',
-  currency: 'BRL',
-  notation: 'compact',
-  maximumFractionDigits: 1,
-});
+/** Uma barra do gráfico: o mesmo item da pizza. */
+export type BarChartBar = ChartItem;
+export type BarChartSort = ChartSort;
 
 /** Topo do eixo num valor redondo (1, 2, 2,5 ou 5 × 10ⁿ por linha) e as linhas da grade. */
 export function chartAxis(maxCents: number, lines = 4): { maxCents: number; ticks: number[] } {
@@ -57,11 +45,7 @@ export class BarChart {
   protected readonly stacked = signal(false);
   protected readonly active = signal<string | null>(null);
 
-  protected readonly sorted = computed(() =>
-    [...this.bars()].sort((a, b) =>
-      this.sort() === 'total' ? b.totalCents - a.totalCents : a.order - b.order,
-    ),
-  );
+  protected readonly sorted = computed(() => sortItems(this.bars(), this.sort()));
   protected readonly totalCents = computed(() =>
     this.bars().reduce((sum, bar) => sum + bar.totalCents, 0),
   );
@@ -79,12 +63,15 @@ export class BarChart {
   }
 
   protected percent(cents: number): number {
-    const total = this.totalCents();
-    return total === 0 ? 0 : Math.round((cents / total) * 100);
+    return percentOf(cents, this.totalCents());
   }
 
   protected compact(cents: number): string {
-    return COMPACT.format(cents / 100);
+    return compactMoney(cents);
+  }
+
+  protected ariaLabel(bar: BarChartBar): string {
+    return chartItemLabel(bar, this.totalCents());
   }
 
   protected toggleStacked(event: Event): void {
