@@ -102,6 +102,28 @@
           <a class="link link-hover link-primary" routerLink="/transactions/new">Lançar agora</a>
         </div>
       } @else {
+        <div class="join -mb-2 justify-self-start" role="group" aria-label="Tipo de gráfico">
+          <button
+            class="btn btn-sm join-item"
+            type="button"
+            [class.btn-neutral]="chartView() === 'bars'"
+            [attr.aria-pressed]="chartView() === 'bars'"
+            (click)="setChartView('bars')"
+          >
+            <svg lucideChartColumn></svg>
+            Barras
+          </button>
+          <button
+            class="btn btn-sm join-item"
+            type="button"
+            [class.btn-neutral]="chartView() === 'pie'"
+            [attr.aria-pressed]="chartView() === 'pie'"
+            (click)="setChartView('pie')"
+          >
+            <svg lucideChartPie></svg>
+            Pizza
+          </button>
+        </div>
         @for (chart of charts(); track chart.kind) {
           <section
             class="card border border-base-300 bg-base-100 p-5"
@@ -129,11 +151,19 @@
             @if (chart.bars.length === 0) {
               <p class="text-muted text-sm">{{ chart.empty }}</p>
             } @else {
-              <app-bar-chart
-                [bars]="chart.bars"
-                [label]="chart.title"
-                (select)="openCategory(chart.kind, $event)"
-              />
+              @if (chartView() === 'pie') {
+                <app-pie-chart
+                  [items]="chart.bars"
+                  [label]="chart.title"
+                  (select)="openCategory(chart.kind, $event)"
+                />
+              } @else {
+                <app-bar-chart
+                  [bars]="chart.bars"
+                  [label]="chart.title"
+                  (select)="openCategory(chart.kind, $event)"
+                />
+              }
             }
           </section>
         }

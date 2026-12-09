@@ -1,0 +1,100 @@
+<div class="join" role="group" aria-label="Ordenar">
+  <button
+    class="btn btn-xs join-item"
+    type="button"
+    [class.btn-neutral]="sort() === 'total'"
+    [attr.aria-pressed]="sort() === 'total'"
+    (click)="sort.set('total')"
+  >
+    Maior valor
+  </button>
+  <button
+    class="btn btn-xs join-item"
+    type="button"
+    [class.btn-neutral]="sort() === 'order'"
+    [attr.aria-pressed]="sort() === 'order'"
+    (click)="sort.set('order')"
+  >
+    Ordem das categorias
+  </button>
+</div>
+
+<div class="mt-5 flex flex-col items-center gap-6 sm:flex-row sm:items-start">
+  <div class="relative size-52 shrink-0">
+    <svg viewBox="0 0 42 42" class="size-full" aria-hidden="true">
+      <circle
+        cx="21"
+        cy="21"
+        r="15.915"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="6"
+        class="text-base-content/5"
+      />
+      @for (slice of slices(); track slice.key) {
+        <circle
+          cx="21"
+          cy="21"
+          r="15.915"
+          fill="none"
+          stroke="currentColor"
+          class="cursor-pointer transition-[stroke-width]"
+          [class.text-primary]="slice.tone === 'primary'"
+          [class.text-base-content]="slice.tone === 'neutral'"
+          [style.opacity]="slice.shade"
+          [attr.stroke-width]="activeSlice() === slice.key ? 7.5 : 6"
+          [attr.stroke-dasharray]="slice.length + ' ' + (100 - slice.length)"
+          [attr.stroke-dashoffset]="dashOffset(slice)"
+          [attr.data-slice]="slice.key"
+          (mouseenter)="active.set(slice.key)"
+          (click)="choose(slice.item, slice.key)"
+        />
+      }
+    </svg>
+    <div
+      class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-10 text-center"
+      aria-live="polite"
+    >
+      <span class="text-muted max-w-full truncate text-xs">{{ center().label }}</span>
+      <span class="money mt-1 text-sm">{{ center().totalCents | money }}</span>
+      @if (center().percent !== null) {
+        <span class="text-muted text-xs">{{ center().percent }}%</span>
+      }
+    </div>
+  </div>
+
+  <ul class="grid w-full min-w-0 gap-1" [attr.aria-label]="label()">
+    @for (item of legend(); track item.key) {
+      @let itemSlice = slice(item);
+      <li>
+        <button
+          type="button"
+          class="flex w-full items-center justify-between gap-3 rounded-field px-2 py-1.5 text-left text-sm hover:bg-base-200 focus-visible:outline-2 focus-visible:outline-primary"
+          [class.bg-base-200]="active() === item.key"
+          [class.cursor-default]="!item.selectable"
+          [attr.aria-label]="ariaLabel(item)"
+          (mouseenter)="active.set(item.key)"
+          (focus)="active.set(item.key)"
+          (click)="choose(item, item.key)"
+        >
+          <span class="flex min-w-0 items-center gap-2">
+            <span
+              class="size-2.5 shrink-0 rounded-full bg-current"
+              [class.text-primary]="itemSlice?.tone === 'primary'"
+              [class.text-base-content]="itemSlice?.tone !== 'primary'"
+              [style.opacity]="itemSlice?.shade ?? 0.18"
+              [attr.data-tone]="itemSlice?.key === item.key ? itemSlice?.tone : 'others'"
+            ></span>
+            <span class="truncate">{{ item.label }}</span>
+          </span>
+          <span class="shrink-0 whitespace-nowrap">
+            <span class="money">{{ item.totalCents | money }}</span>
+            <span class="text-muted ml-1 inline-block w-9 text-right text-xs"
+              >{{ percent(item.totalCents) }}%</span
+            >
+          </span>
+        </button>
+      </li>
+    }
+  </ul>
+</div>

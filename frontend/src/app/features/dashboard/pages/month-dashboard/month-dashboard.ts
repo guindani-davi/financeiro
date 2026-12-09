@@ -1,11 +1,18 @@
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { CategoryTotal } from '@financeiro/shared';
-import { LucideChevronLeft, LucideChevronRight, LucidePlus } from '@lucide/angular';
+import {
+  LucideChartColumn,
+  LucideChartPie,
+  LucideChevronLeft,
+  LucideChevronRight,
+  LucidePlus,
+} from '@lucide/angular';
 import { MoneyPipe } from '../../../../core/formatting/money.pipe';
 import { errorMessageOf } from '../../../../core/http/api-error';
 import { BarChart, type BarChartBar } from '../../../../ui/bar-chart/bar-chart';
 import { MoneyValue } from '../../../../ui/money/money';
+import { PieChart } from '../../../../ui/pie-chart/pie-chart';
 import { DashboardStore } from '../../state/dashboard.store';
 
 /** Início: painel do mês por competência (UC-60, versão simples). */
@@ -13,6 +20,9 @@ import { DashboardStore } from '../../state/dashboard.store';
   selector: 'app-month-dashboard',
   imports: [
     BarChart,
+    PieChart,
+    LucideChartColumn,
+    LucideChartPie,
     LucideChevronLeft,
     LucideChevronRight,
     LucidePlus,
@@ -47,6 +57,18 @@ export class MonthDashboardPage {
     if (!data) return 0;
     return data.netWorthCents + (this.countAllReceivables() ? data.receivables.totalOpenCents : 0);
   });
+
+  /** Barras ou pizza nos dois gráficos; a escolha fica no navegador. */
+  protected readonly chartView = signal<ChartView>(readChartView());
+
+  protected setChartView(view: ChartView): void {
+    this.chartView.set(view);
+    try {
+      localStorage.setItem(CHART_VIEW_KEY, view);
+    } catch {
+      // Sem armazenamento (aba privada): vale só nesta visita.
+    }
+  }
 
   /** Categoria aberta em cada gráfico (as barras viram as subcategorias dela). */
   private readonly opened = signal<Record<ChartKind, string | null>>({
@@ -117,6 +139,17 @@ export class MonthDashboardPage {
 }
 
 type ChartKind = 'expense' | 'income';
+type ChartView = 'bars' | 'pie';
+
+const CHART_VIEW_KEY = 'financeiro.dashboard-chart';
+
+function readChartView(): ChartView {
+  try {
+    return localStorage.getItem(CHART_VIEW_KEY) === 'pie' ? 'pie' : 'bars';
+  } catch {
+    return 'bars';
+  }
+}
 
 /** A linha privada não tem categoria: o nome a identifica. */
 function keyOf(category: CategoryTotal): string {

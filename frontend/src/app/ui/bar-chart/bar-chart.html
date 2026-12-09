@@ -71,15 +71,7 @@
             type="button"
             class="flex h-full min-w-9 flex-1 cursor-pointer items-end justify-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             [class.opacity-60]="active() !== null && active() !== bar.key"
-            [attr.aria-label]="
-              bar.label +
-              ', ' +
-              (bar.totalCents | money) +
-              ', ' +
-              percent(bar.totalCents) +
-              '%' +
-              (bar.selectable ? '. Abrir subcategorias' : '')
-            "
+            [attr.aria-label]="ariaLabel(bar)"
             (mouseenter)="active.set(bar.key)"
             (focus)="active.set(bar.key)"
             (click)="choose(bar)"
