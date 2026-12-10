@@ -10,6 +10,7 @@ export interface TransactionRow {
   readonly account_id: string;
   readonly transaction_date: string;
   readonly reference_month: string;
+  readonly bill_month?: string | null;
   readonly amount_cents: number;
   readonly type: string;
   readonly description: string;
@@ -37,6 +38,8 @@ export interface TransactionData {
   readonly type: TransactionType;
   readonly transactionDate: string;
   readonly referenceMonth: string;
+  /** Cartão: a fatura. O banco tira a competência dela (pela escolha do dono do cartão). */
+  readonly billMonth: string | null;
   /** Já com o sinal. */
   readonly amountCents: number;
   readonly description: string;
@@ -100,6 +103,7 @@ export class TransactionMapper {
         row.updated_at,
         row.installment_number,
         row.installment_count,
+        row.bill_month ?? null,
       ),
       accountOwnerId: row.account_owner_id,
       archivedAt: row.archived_at,
@@ -155,6 +159,7 @@ export class TransactionMapper {
       type: data.type,
       transaction_date: data.transactionDate,
       reference_month: data.referenceMonth,
+      bill_month: data.billMonth,
       amount_cents: data.amountCents,
       description: data.description,
       ...(data.installment && {

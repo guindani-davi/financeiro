@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { DatePipe, LowerCasePipe } from '@angular/common';
 import { Component, computed, inject, input } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
@@ -25,7 +25,7 @@ const STATUS_LABELS: Readonly<Record<CardBillStatus, string>> = {
  */
 @Component({
   selector: 'app-card-summary',
-  imports: [LucideChevronLeft, RouterLink, MoneyPipe, MoneyValue, DatePipe],
+  imports: [LucideChevronLeft, RouterLink, MoneyPipe, MoneyValue, DatePipe, LowerCasePipe],
   templateUrl: './card-summary.html',
 })
 export class CardSummaryPage {
@@ -36,6 +36,8 @@ export class CardSummaryPage {
   protected readonly errorMessageOf = errorMessageOf;
 
   public readonly accountId = input.required<string>();
+  /** `?fatura=AAAA-MM` (o link do aviso): a fatura em destaque no lugar da do ciclo de hoje. */
+  public readonly fatura = input<string>();
 
   protected readonly summary = rxResource({
     params: () => this.accountId(),
@@ -46,10 +48,12 @@ export class CardSummaryPage {
     this.store.accounts().find((account) => account.id === this.accountId()),
   );
 
-  /** A fatura do ciclo de hoje (a que está recebendo as compras). */
+  /** A fatura pedida no link ou a do ciclo de hoje (a que está recebendo as compras). */
   protected readonly currentMonth = computed<string | null>(() => {
     const data = this.summary.value();
     if (!data || data.closingDay === null || data.dueDay === null) return null;
+    const asked = this.fatura();
+    if (asked && /^\d{4}-(0[1-9]|1[0-2])$/.test(asked)) return `${asked}-01`;
     return cardBillMonth(todayInSaoPaulo(), data.closingDay, data.dueDay);
   });
 

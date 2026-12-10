@@ -4,7 +4,10 @@ import { Router, RouterLink } from '@angular/router';
 import {
   AccountType,
   AdjustmentDirection,
+  cardBillDates,
   cardBillMonth,
+  CardCompetence,
+  cardCompetenceMonth,
   CategoryKind,
   DomainExceptionCode,
   HistoryKind,
@@ -15,6 +18,7 @@ import {
   TransactionType,
 } from '@financeiro/shared';
 import { ApiError, errorMessageOf } from '../../../../core/http/api-error';
+import { CardCompetenceService } from '../../../../core/preferences/card-competence.service';
 import { SessionStore } from '../../../../core/session/session.store';
 import { FieldError } from '../../../../ui/field-error/field-error';
 import { MoneyInput } from '../../../../ui/money-input/money-input';
@@ -43,6 +47,8 @@ function todayInSaoPaulo(): string {
 }
 
 /** Lançamento manual (rota `new`) e edição (rota `:transactionId`), com divisão em itens. */
+const MONTH_NAME = new Intl.DateTimeFormat('pt-BR', { month: 'long', timeZone: 'UTC' });
+
 @Component({
   selector: 'app-transaction-form',
   imports: [
@@ -64,6 +70,7 @@ export class TransactionForm {
   protected readonly HistoryKind = HistoryKind;
   private readonly router = inject(Router);
   private readonly session = inject(SessionStore);
+  private readonly competence = inject(CardCompetenceService);
   protected readonly store = inject(TransactionsStore);
 
   /** Parâmetro da rota; ausente no lançamento novo. */
@@ -121,6 +128,34 @@ export class TransactionForm {
     const first = total - base * (count - 1);
     const each = `${count}× de ${Money.fromCents(base).format()}`;
     return first === base ? each : `${each} (a primeira de ${Money.fromCents(first).format()})`;
+  });
+  /** No cartão, o campo de mês é a fatura (UC-18). */
+  protected readonly cardAccount = computed(() => {
+    const account = this.store.account(this.model().accountId);
+    return account?.type === AccountType.CREDIT_CARD &&
+      account.closingDay !== null &&
+      account.dueDay !== null
+      ? account
+      : null;
+  });
+  /** "Vence em 08/01 · conta em dezembro": a competência só quando se sabe a escolha do dono. */
+  protected readonly billHint = computed(() => {
+    const card = this.cardAccount();
+    const month = this.model().referenceMonth;
+    if (!card || month.length !== 7) return null;
+    const bill = `${month}-01`;
+    const { dueDate } = cardBillDates(bill, card.closingDay!, card.dueDay!);
+    const due = `Vence em ${dueDate.slice(8, 10)}/${dueDate.slice(5, 7)}`;
+    const userId = this.session.currentUser()?.id;
+    const mode =
+      card.ownerId === null
+        ? CardCompetence.DUE_MONTH
+        : card.ownerId === userId
+          ? this.competence.mode()
+          : null;
+    if (mode === null) return due;
+    const counts = MONTH_NAME.format(new Date(`${cardCompetenceMonth(bill, mode)}T00:00:00Z`));
+    return `${due} · conta em ${counts}`;
   });
   protected readonly isSavedRefund = computed(
     () => this.original()?.type === TransactionType.REFUND,
@@ -192,6 +227,7 @@ export class TransactionForm {
   protected readonly itemsMessage = computed(() => itemsProblem(this.model(), this.items()));
 
   public constructor() {
+    void this.competence.load();
     this.autoMonth = this.model().referenceMonth;
 
     // A competência acompanha a data (no cartão, o mês da fatura), até a pessoa escolher outra.
@@ -299,7 +335,10 @@ export class TransactionForm {
       this.showItemsProblem.set(true);
       return undefined;
     }
-    const formBody = formToBody(this.model(), this.items());
+    const plainBody = formToBody(this.model(), this.items());
+    const formBody = this.cardAccount()
+      ? { ...plainBody, billMonth: plainBody.referenceMonth }
+      : plainBody;
     const count = this.installments();
     const body =
       this.canInstall() && count > 1 ? { ...formBody, installmentCount: count } : formBody;

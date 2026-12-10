@@ -86,6 +86,8 @@ export class NotificationsService extends INotificationsService {
           accountName: bill.accountName,
           ownerId: bill.ownerId,
           dueDate: bill.dueDate,
+          periodStart: bill.periodStart,
+          periodEnd: bill.periodEnd,
           openCents: bill.totalCents - bill.paidCents,
         })),
       ),

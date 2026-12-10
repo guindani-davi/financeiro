@@ -1,8 +1,9 @@
-import type { Appearance, SafeUser } from '@financeiro/shared';
+import type { Appearance, CardCompetenceSetting, SafeUser } from '@financeiro/shared';
 import { Body, Controller, Get, Put } from '@nestjs/common';
 import { CurrentUser } from '../../../auth/decorators/current-user/current-user.decorator.js';
 import { RequestContext } from '../../../auth/models/request-context.js';
 import { SaveAppearanceBodyDTO } from '../../dtos/appearance.dtos.js';
+import { SaveCardCompetenceBodyDTO } from '../../dtos/card-competence.dtos.js';
 import { IUsersService } from '../../services/i.users.service.js';
 import { IUsersController } from '../i.users.controller.js';
 
@@ -36,5 +37,20 @@ export class UsersController extends IUsersController {
     @Body() body: SaveAppearanceBodyDTO,
   ): Promise<Appearance> {
     return this.usersService.saveAppearance(context.userId, body);
+  }
+
+  @Get('me/card-competence')
+  public getMyCardCompetence(
+    @CurrentUser() context: RequestContext,
+  ): Promise<CardCompetenceSetting> {
+    return this.usersService.getCardCompetence(context.userId);
+  }
+
+  @Put('me/card-competence')
+  public saveMyCardCompetence(
+    @CurrentUser() context: RequestContext,
+    @Body() body: SaveCardCompetenceBodyDTO,
+  ): Promise<CardCompetenceSetting> {
+    return this.usersService.saveCardCompetence(context.userId, body);
   }
 }

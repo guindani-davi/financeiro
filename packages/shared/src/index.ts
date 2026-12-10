@@ -93,6 +93,12 @@ export type {
 export { CardBillStatus } from './cards/models/card-summary.model.js';
 export type { CardBill, CardSummary, InstallmentPlan } from './cards/models/card-summary.model.js';
 export { addMonthsToDate, cardBillDates, cardBillMonth } from './cards/card-cycle.js';
+export {
+  CardCompetence,
+  type CardCompetenceSetting,
+  cardCompetenceMonth,
+  type SaveCardCompetenceBody,
+} from './cards/card-competence.js';
 export { InvestmentMovementKind } from './investments/models/investment.model.js';
 export type {
   InvestmentAccountDetail,

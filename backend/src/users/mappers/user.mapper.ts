@@ -1,4 +1,4 @@
-import { type Appearance, ThemeMode } from '@financeiro/shared';
+import { type Appearance, CardCompetence, ThemeMode } from '@financeiro/shared';
 import { Injectable } from '@nestjs/common';
 import type { Tables, TablesInsert, TablesUpdate } from '../../database/types.js';
 import { User } from '../models/user.model.js';
@@ -30,6 +30,9 @@ export class UserMapper {
         darkTheme: row.theme_dark,
         fixedTheme: row.theme_fixed,
       },
+      row.card_competence === 'month_before_due'
+        ? CardCompetence.MONTH_BEFORE_DUE
+        : CardCompetence.DUE_MONTH,
     );
   }
 

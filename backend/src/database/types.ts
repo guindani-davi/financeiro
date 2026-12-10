@@ -2077,6 +2077,7 @@ export type Database = {
           account_id: string;
           amount_cents: number;
           archived_at: string | null;
+          bill_month: string | null;
           created_at: string;
           created_by: string;
           description: string;
@@ -2096,6 +2097,7 @@ export type Database = {
           account_id: string;
           amount_cents: number;
           archived_at?: string | null;
+          bill_month?: string | null;
           created_at: string;
           created_by: string;
           description: string;
@@ -2114,6 +2116,7 @@ export type Database = {
           account_id?: string;
           amount_cents?: number;
           archived_at?: string | null;
+          bill_month?: string | null;
           created_at?: string;
           created_by?: string;
           description?: string;
@@ -2155,6 +2158,7 @@ export type Database = {
       users: {
         Row: {
           archived_at: string | null;
+          card_competence: Database['public']['Enums']['card_competence'];
           created_at: string;
           created_by: string | null;
           email: string;
@@ -2171,6 +2175,7 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           archived_at?: string | null;
+          card_competence?: Database['public']['Enums']['card_competence'];
           created_at: string;
           created_by?: string | null;
           email: string;
@@ -2186,6 +2191,7 @@ export type Database = {
         };
         Update: {
           archived_at?: string | null;
+          card_competence?: Database['public']['Enums']['card_competence'];
           created_at?: string;
           created_by?: string | null;
           email?: string;
@@ -2454,6 +2460,14 @@ export type Database = {
         Args: { p_audit: Json; p_expected_updated_at: string; p_links: Json; p_refund_id: string };
         Returns: boolean;
       };
+      set_card_competence: {
+        Args: {
+          p_at: string;
+          p_mode: Database['public']['Enums']['card_competence'];
+          p_user_id: string;
+        };
+        Returns: undefined;
+      };
       start_password_reset: {
         Args: {
           p_expires_at: string;
@@ -2479,6 +2493,7 @@ export type Database = {
       account_type: 'checking' | 'credit_card' | 'investment' | 'benefit' | 'financing';
       allowance_kind: 'basic' | 'extra';
       budget_mode: 'normal' | 'emergency';
+      card_competence: 'due_month' | 'month_before_due';
       category_kind: 'expense' | 'income';
       commitment_amount_type: 'fixed' | 'estimated' | 'monthly_input';
       commitment_recurrence: 'monthly';
@@ -2619,6 +2634,7 @@ export const Constants = {
       account_type: ['checking', 'credit_card', 'investment', 'benefit', 'financing'],
       allowance_kind: ['basic', 'extra'],
       budget_mode: ['normal', 'emergency'],
+      card_competence: ['due_month', 'month_before_due'],
       category_kind: ['expense', 'income'],
       commitment_amount_type: ['fixed', 'estimated', 'monthly_input'],
       commitment_recurrence: ['monthly'],

@@ -367,21 +367,22 @@ Ficam como estavam: G1, G3 a G7, G15 a G19, G21 a G27, G29 a G34.
 ### UC-18 Gerenciar cartões, faturas e parcelamentos
 
 - **Cartão**: a conta `credit_card` tem **dia de fechamento** e **dia de vencimento** (1–31; num mês mais curto, vale o último dia). Os dois vão juntos e só existem no cartão. Sem eles, o cartão funciona, mas a tela do cartão pede os dias para montar as faturas.
-- **Competência das compras** = mês do vencimento da fatura em que caem. A fatura fecha no começo do dia do fechamento: a compra entra na fatura que fecha depois dela, e a feita no próprio dia do fechamento já cai na seguinte (como nos bancos); a fatura vence no dia de vencimento seguinte ao fechamento (no mesmo mês, se o dia de vencimento é maior que o de fechamento; senão, no mês seguinte). O formulário e o lançamento rápido preenchem a competência assim; a pessoa pode trocar.
-- **Fatura calculada** (não há cadastro de fatura), por competência:
-  - **total** = compras − estornos do cartão naquela competência;
+- **Fatura de uma compra** (`bill_month`, o mês do vencimento): a fatura fecha no começo do dia do fechamento: a compra entra na fatura que fecha depois dela, e a feita no próprio dia do fechamento já cai na seguinte (como nos bancos); a fatura vence no dia de vencimento seguinte ao fechamento (no mesmo mês, se o dia de vencimento é maior que o de fechamento; senão, no mês seguinte). O formulário (campo **Fatura**) e o lançamento rápido preenchem assim; a pessoa pode trocar. Sem fatura no corpo, o servidor calcula pela data.
+- **Competência das compras** (`reference_month`) sai da fatura e da escolha do **dono do cartão** em Configurações › Cartões (`users.card_competence`): **mês do vencimento** (padrão) ou **mês anterior ao vencimento**. O cartão do casal usa sempre o mês do vencimento. O banco deriva a competência (trigger) e ignora a que vier no corpo; trocar a escolha recalcula os lançamentos dos cartões da pessoa numa transação só (`set_card_competence`).
+- **Fatura calculada** (não há cadastro de fatura), pela fatura de cada lançamento (`bill_month`):
+  - **total** = compras − estornos do cartão naquela fatura;
   - **pagamentos** = transferências que entram no cartão. Eles formam um caixa único que quita as faturas **mais antigas primeiro**, como o banco faz;
   - status **aberta** (ainda não fechou), **paga em parte**, **em aberto** (fechou sem pagamento) ou **paga**.
 - **Compra parcelada** ("Parcelas", de 2 a 48, numa despesa de cartão, no formulário):
   - cria as N parcelas de uma vez, com `installment_number` (1..N), `installment_count` (N) e a `purchase_date`;
   - o valor de cada parcela é o total ÷ N, e os centavos que sobram ficam na **primeira**;
-  - a data de cada parcela é a da compra mais 0..N−1 meses, e a competência, a informada mais 0..N−1 meses;
+  - a data de cada parcela é a da compra mais 0..N−1 meses, e a fatura, a informada mais 0..N−1 meses (a competência de cada uma sai da sua fatura);
   - os itens e o rateio (UC-41) valem para todas, na proporção do valor de cada parcela;
   - editar os itens de uma parcela muda as outras da mesma compra (na proporção); excluir uma parcela exclui só ela.
 - **Tela do cartão** (Contas › cartão): o que falta pagar nas faturas fechadas, o **comprometido** (parcelas em faturas futuras), as compras parceladas (total, quantas faltam) e as faturas por mês (fechamento, vencimento, total, pago, status).
 - **Privacidade**: faturas e totais aparecem para os dois; a lista de compras parceladas segue P2 (as descrições podem ser da mesada).
 - **Pagamento da fatura**: transferência da conta corrente para o cartão (UC-14). Não conta como despesa: as despesas são as compras.
-- **Aviso** `card_bill_due_soon` (UC-38): fatura fechada, com valor a pagar, que vence em até 3 dias.
+- **Aviso** `card_bill_due_soon` (UC-38): fatura fechada, com valor a pagar, que vence em até 3 dias. Título com a data fixa ("Fatura do Nubank vence em 08/12"), corpo com o período das compras e o valor em aberto ("Compras de 01/11 a 30/11 · em aberto: R$ X") e link para o cartão com essa fatura em destaque (`?fatura=AAAA-MM`).
 - Guia de uso: [cartões](../../guias/cartoes.md).
 
 ### O que mais saiu

@@ -154,6 +154,11 @@ export class QuickEntry {
           account.closingDay !== null && account.dueDay !== null
             ? cardBillMonth(this.date(), account.closingDay, account.dueDay)
             : `${this.date().slice(0, 7)}-01`,
+        // No cartão, a fatura da data; a competência sai dela no servidor (UC-18).
+        ...(account.closingDay !== null &&
+          account.dueDay !== null && {
+            billMonth: cardBillMonth(this.date(), account.closingDay, account.dueDay),
+          }),
         amountCents: amount,
         description: this.description().trim() || label,
         items: [{ subcategoryId: this.subcategoryId(), amountCents: amount }],

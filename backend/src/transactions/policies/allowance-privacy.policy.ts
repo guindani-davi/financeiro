@@ -91,6 +91,7 @@ export class AllowancePrivacyPolicy {
       transaction.updatedAt,
       transaction.installmentNumber,
       transaction.installmentCount,
+      transaction.billMonth,
     );
   }
 

@@ -26,7 +26,10 @@ export interface CreateTransactionBody {
   accountId: Transaction['accountId'];
   type: ManualTransactionType;
   transactionDate: Transaction['transactionDate'];
+  /** Competência. No cartão é ignorada: sai da fatura e da escolha do dono do cartão. */
   referenceMonth: Transaction['referenceMonth'];
+  /** Cartão: a fatura (`AAAA-MM-01`, mês do vencimento). Sem ela, sai da data da compra. */
+  billMonth?: string;
   /** Maior que zero. */
   amountCents: number;
   description: Transaction['description'];
@@ -36,7 +39,7 @@ export interface CreateTransactionBody {
   items: TransactionItemBody[];
   /**
    * Compra parcelada no cartão (UC-18): cria as parcelas de uma vez, uma por fatura, a partir
-   * da competência informada. Só em despesa de cartão; de 2 a 48.
+   * da fatura informada. Só em despesa de cartão; de 2 a 48.
    */
   installmentCount?: number;
 }

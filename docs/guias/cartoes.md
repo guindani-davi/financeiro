@@ -19,16 +19,25 @@ Sem os dois dias, a tela do cartão pede para informá-los antes de montar as fa
 
 Em **Novo lançamento** (ou no **Rápido**), escolha o cartão como conta e lance a despesa normalmente.
 
-- A **competência** já vem como o mês do vencimento da fatura em que a compra cai.
-- Dá para trocar a competência na mão, se precisar.
+- No cartão, o campo de mês é a **Fatura**: já vem como a fatura em que a compra cai (pelo vencimento). Dá para trocar na mão, se precisar.
+- Embaixo aparece **"Vence em 08/12 · conta em novembro"**: o mês em que a compra conta (a competência) sai da fatura e da escolha do dono do cartão (veja abaixo).
 
-| Fecha / vence | Data da compra | Fatura (competência) |
+| Fecha / vence | Data da compra | Fatura |
 |---|---|---|
 | dia 1 / dia 8 | 31/out | fecha 01/nov, vence 08/nov → nov/2026 |
 | dia 1 / dia 8 | 01/nov | fecha 01/dez, vence 08/dez → dez/2026 |
 | dia 1 / dia 8 | 02/nov | fecha 01/dez, vence 08/dez → dez/2026 |
 | dia 25 / dia 5 | 24/nov | fecha 25/nov, vence 05/dez → dez/2026 |
 | dia 25 / dia 5 | 25/nov | fecha 25/dez, vence 05/jan → jan/2027 |
+
+## Em que mês a compra conta
+
+Cada um escolhe em **Configurações › Cartões**, e vale para os cartões de que é dono:
+
+- **No mês do vencimento da fatura** (padrão): para quem paga a fatura com o dinheiro que entra no mês em que ela vence. Ex.: fecha dia 29 e vence dia 5; as compras de 29/out a 28/nov vencem em 05/dez e contam em **dezembro**.
+- **No mês anterior ao vencimento**: para quem paga a fatura com o dinheiro que entrou no mês das compras. Ex.: fecha dia 1 e vence dia 8; as compras de 01/nov a 30/nov vencem em 08/dez e contam em **novembro**.
+
+A fatura não muda, só o mês em que as compras aparecem no Início, no Planejamento e nos Relatórios. Trocar a escolha recalcula na hora todos os lançamentos dos seus cartões. O cartão do casal conta sempre no mês do vencimento.
 
 ## Compra parcelada
 
@@ -55,7 +64,9 @@ Os pagamentos quitam as faturas mais antigas primeiro. Pagou só uma parte? Lanc
 
 ## Aviso
 
-Até três dias antes do vencimento de uma fatura fechada com valor a pagar, o dono do cartão (os dois, no cartão do casal) recebe o aviso **Fatura a vencer** (na central e, se quiser, por e-mail). Ele some sozinho quando os pagamentos quitam a fatura.
+Até três dias antes do vencimento de uma fatura fechada com valor a pagar, o dono do cartão (os dois, no cartão do casal) recebe o aviso **Fatura a vencer** (na central e, se quiser, por e-mail), por exemplo "Fatura do Nubank vence em 08/12 · Compras de 01/11 a 30/11 · em aberto: R$ 1.687,69". Abrir o aviso leva à tela do cartão com **essa** fatura em destaque. Ele some sozinho quando os pagamentos quitam a fatura.
+
+Se o último dia para pagar é a véspera do vencimento do banco, informe esse dia como vencimento.
 
 ## Estorno
 

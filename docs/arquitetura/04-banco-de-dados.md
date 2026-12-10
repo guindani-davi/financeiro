@@ -838,6 +838,17 @@ Migration `manual_cards`:
 - O patrimônio (G35, fase 5) subtrai o que falta pagar nas faturas (pelo saldo do cartão).
 - **Testes**: pgTAP `118_card_months` (soma por competência, pagamentos, arquivados fora, dias só no cartão); unitários do ciclo (`card-cycle`), das faturas (`card-bills`) e do parcelamento (`installments`); e2e `cards`.
 
+### 20.5 Fatura x competência no cartão
+
+Migration `card_bill_month`:
+
+- `transactions.bill_month` (`date`, dia 1, nulo fora do cartão): a **fatura** do lançamento (mês do vencimento). Os lançamentos de cartão existentes ficaram com `bill_month = reference_month`.
+- `users.card_competence` (enum `due_month` | `month_before_due`, padrão `due_month`): em que mês as compras dos cartões da pessoa contam.
+- Trigger `transactions_derive_card_competence` (antes de inserir ou mudar conta, fatura ou competência): no cartão, sem `bill_month` usa a competência mandada como fatura; a `reference_month` passa a ser a fatura, ou o mês anterior quando o dono escolheu `month_before_due` (o cartão do casal fica no mês do vencimento). Fora do cartão, `bill_month` fica nulo.
+- `set_card_competence(p_user_id, p_mode, p_at)`: grava a escolha e recalcula a competência dos lançamentos dos cartões da pessoa, numa transação só.
+- `get_card_months` passa a agrupar por `bill_month`; `update_transaction_with_items` grava `bill_month`.
+- **Testes**: pgTAP `132_card_bill_month`; e2e `card-competence`.
+
 ## 21. Fase 6: relatórios e refinamentos
 
 > Escrito no início da fase 6 (2026-11-30). Casos de uso em [casos de uso, fase 6](diagramas/casos-de-uso.md#fase-6--especificação-dos-casos-de-uso).

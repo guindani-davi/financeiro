@@ -100,6 +100,11 @@ export class CreateTransactionBodyDTO implements CreateTransactionBody {
   @IsISO8601({ strict: true })
   public referenceMonth!: CreateTransactionBody['referenceMonth'];
 
+  @IsOptional()
+  @Matches(FIRST_OF_MONTH, { message: 'billMonth deve ser o dia 1 (AAAA-MM-01)' })
+  @IsISO8601({ strict: true })
+  public billMonth?: CreateTransactionBody['billMonth'];
+
   @IsInt()
   @Min(1)
   @Max(MAX_CENTS)

@@ -89,6 +89,14 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'settings/cards',
+        title: 'Cartões · Financeiro',
+        loadComponent: () =>
+          import('./features/card-settings/pages/card-settings/card-settings').then(
+            (m) => m.CardSettings,
+          ),
+      },
+      {
         path: 'settings/categories',
         loadChildren: () =>
           import('./features/categories/categories.routes').then((m) => m.CATEGORIES_ROUTES),
