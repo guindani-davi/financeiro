@@ -828,7 +828,7 @@ Migration `manual_cards`:
 - `accounts.closing_day` e `accounts.due_day` (`smallint`, 1–31, opcionais). Check: os dois juntos, e só no cartão. Sem eles, o cartão não tem faturas calculadas.
 - **Sem tabela de faturas.** `card_bills` sai junto com `transactions.card_bill_id`.
 - **Competência** de uma compra no cartão = mês do vencimento da fatura em que ela cai (`cardBillMonth` no pacote compartilhado, usada pelo formulário e pelo lançamento rápido).
-- **Compra parcelada**: continua com `installment_number`, `installment_count` e `purchase_date`. As parcelas de uma compra são as do mesmo cartão com a mesma data da compra e o mesmo nº de parcelas. O back-end cria as N parcelas ao lançar (`installmentCount` no corpo), com o valor dividido (o resto na primeira) e os itens e partes proporcionais; editar os itens de uma parcela propaga às outras, na proporção.
+- **Compra parcelada**: continua com `installment_number`, `installment_count` e `purchase_date`, e ganha `installment_group_id` (seção 20.6): as parcelas de uma compra são as que têm o mesmo identificador. O back-end cria as N parcelas ao lançar (`installmentCount` no corpo), com o valor dividido (o resto na primeira) e os itens e partes proporcionais; editar os itens de uma parcela propaga às outras, na proporção.
 
 | Função | Faz |
 |---|---|
@@ -918,3 +918,10 @@ Migration `add_user_appearance`. Cada usuário escolhe o tema do DaisyUI em Conf
 - Rotas `GET` e `PUT /users/me/appearance`; tema inexistente → `VALIDATION_FAILED`.
 - Teste pgTAP `124_user_appearance` (padrão e checks).
 
+### 20.6 Identificador da compra parcelada
+
+Até aqui as parcelas de uma compra eram reconhecidas por cartão + data da compra + nº de parcelas. Duas compras diferentes com essa mesma combinação (ex.: duas compras 3x no mesmo dia, no mesmo cartão) viravam uma só, e editar os itens de uma copiava a subcategoria e as partes para a outra.
+
+- `transactions.installment_group_id` (uuid): o mesmo em todas as parcelas da compra, igual ao id da primeira parcela. Obrigatório quando há `installment_count` e nulo fora de parcelamento (check `transactions_installment_group_check`).
+- A cópia dos itens ao editar uma parcela vale só para as parcelas com o mesmo identificador.
+- Parcelas já existentes: o identificador saiu de cartão + data da compra + nº de parcelas + descrição (a edição de uma parcela não muda a descrição das outras), com o id da parcela de menor número.

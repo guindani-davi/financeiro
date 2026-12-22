@@ -2083,6 +2083,7 @@ export type Database = {
           description: string;
           id: string;
           installment_count: number | null;
+          installment_group_id: string | null;
           installment_number: number | null;
           purchase_date: string | null;
           reference_month: string;
@@ -2103,6 +2104,7 @@ export type Database = {
           description: string;
           id: string;
           installment_count?: number | null;
+          installment_group_id?: string | null;
           installment_number?: number | null;
           purchase_date?: string | null;
           reference_month: string;
@@ -2122,6 +2124,7 @@ export type Database = {
           description?: string;
           id?: string;
           installment_count?: number | null;
+          installment_group_id?: string | null;
           installment_number?: number | null;
           purchase_date?: string | null;
           reference_month?: string;

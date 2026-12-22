@@ -114,6 +114,7 @@ erDiagram
         smallint installment_number "parcela n (compra parcelada)"
         smallint installment_count "de N"
         date purchase_date "data da compra parcelada"
+        uuid installment_group_id "parcelas da mesma compra"
         timestamptz archived_at "excluída (G4)"
     }
     transaction_items {

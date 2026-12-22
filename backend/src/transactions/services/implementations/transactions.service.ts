@@ -182,7 +182,12 @@ export class TransactionsService extends ITransactionsService {
                 id: this.idGenerator.generate(),
                 shares: item.shares.map((part) => ({ ...part, id: this.idGenerator.generate() })),
               })),
-        installment: { number: index + 1, count, purchaseDate: data.transactionDate },
+        installment: {
+          number: index + 1,
+          count,
+          purchaseDate: data.transactionDate,
+          groupId: data.id,
+        },
       };
     });
   }
