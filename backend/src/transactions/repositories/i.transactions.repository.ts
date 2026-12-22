@@ -10,6 +10,11 @@ export interface TransactionFilters {
   readonly owner?: string;
   readonly type?: string;
   readonly subcategoryId?: string;
+  readonly categoryId?: string;
+  /** Valor do lançamento, sem sinal. */
+  readonly amountMinCents?: number;
+  readonly amountMaxCents?: number;
+  readonly personId?: string;
   /** Já escapado para `ILIKE` (`%`, `_` e `\`). */
   readonly search?: string;
 }
@@ -17,6 +22,8 @@ export interface TransactionFilters {
 export interface TransactionPage {
   readonly records: readonly TransactionRecord[];
   readonly total: number;
+  /** Soma (com sinal) de tudo o que o filtro encontrou. */
+  readonly sumCents: number;
 }
 
 /** O que de uma transação está ligado a reembolsos (UC-42). */

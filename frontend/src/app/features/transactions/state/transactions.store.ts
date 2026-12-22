@@ -13,26 +13,23 @@ import {
   type CreateTransferBody,
   type ListTransactionsQuery,
   type OccurrenceSuggestion,
-  type PaginatedResponse,
-  ReferenceMonth,
   type Subcategory,
   type Transaction,
-  type TransactionType,
   type Transfer,
   type UpdateTransactionBody,
   type UpdateTransferBody,
 } from '@financeiro/shared';
 import { firstValueFrom } from 'rxjs';
 import { ITransactionsApi } from '../data/i.transactions.api';
+import {
+  defaultTransactionFilters,
+  type TransactionFilters,
+  toListQuery,
+} from './transaction-filters';
+
+export type { TransactionFilters } from './transaction-filters';
 
 const PAGE_SIZE = 50;
-
-export interface TransactionFilters {
-  readonly referenceMonth: ReferenceMonth;
-  readonly accountId: string;
-  readonly type: TransactionType | '';
-  readonly search: string;
-}
 
 export interface SubcategoryOption {
   readonly subcategory: Subcategory;
@@ -57,14 +54,10 @@ export class TransactionsStore {
     (this.peopleResource.value() ?? []).filter((person) => !person.archived),
   );
 
-  private readonly filterState = signal<TransactionFilters>({
-    referenceMonth: ReferenceMonth.fromInstant(new Date()),
-    accountId: '',
-    type: '',
-    search: '',
-  });
+  private readonly filterState = signal<TransactionFilters>(defaultTransactionFilters());
   private readonly loaded = signal<Transaction[]>([]);
   private readonly totalCount = signal(0);
+  private readonly sumOfResult = signal(0);
   private readonly loading = signal(false);
   private readonly failure = signal<unknown>(null);
   private request = 0;
@@ -72,6 +65,10 @@ export class TransactionsStore {
   public readonly filters = this.filterState.asReadonly();
   public readonly transactions = this.loaded.asReadonly();
   public readonly total = this.totalCount.asReadonly();
+  /** Soma (com sinal) de tudo o que o filtro encontrou, não só do que já carregou. */
+  public readonly sumCents = this.sumOfResult.asReadonly();
+  /** Todas as pessoas, inclusive arquivadas, para filtrar quem tem parte. */
+  public readonly allPeople = computed(() => this.peopleResource.value() ?? []);
   public readonly isLoading = this.loading.asReadonly();
   public readonly error = this.failure.asReadonly();
   public readonly hasMore = computed(() => this.loaded().length < this.totalCount());
@@ -92,6 +89,12 @@ export class TransactionsStore {
 
   public setFilters(changes: Partial<TransactionFilters>): Promise<void> {
     this.filterState.update((current) => ({ ...current, ...changes }));
+    return this.reload();
+  }
+
+  /** Troca todos os filtros (ex.: os que vieram no endereço da página). */
+  public replaceFilters(filters: TransactionFilters): Promise<void> {
+    this.filterState.set(filters);
     return this.reload();
   }
 
@@ -264,13 +267,7 @@ export class TransactionsStore {
   }
 
   private filterQuery(): ListTransactionsQuery {
-    const filters = this.filterState();
-    return {
-      referenceMonth: filters.referenceMonth.toIsoDate(),
-      ...(filters.accountId && { accountId: filters.accountId }),
-      ...(filters.type && { type: filters.type }),
-      ...(filters.search.trim() && { search: filters.search.trim() }),
-    };
+    return toListQuery(this.filterState());
   }
 
   private async fetch(page: number, append: boolean): Promise<void> {
@@ -284,6 +281,7 @@ export class TransactionsStore {
       if (request !== this.request) return; // resposta de um filtro antigo
       this.loaded.set(append ? [...this.loaded(), ...result.items] : result.items);
       this.totalCount.set(result.total);
+      this.sumOfResult.set(result.sumCents);
     } catch (error) {
       if (request === this.request) this.failure.set(error);
     } finally {

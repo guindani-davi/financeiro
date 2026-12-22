@@ -1,27 +1,31 @@
 <header class="flex flex-wrap items-center justify-between gap-4">
   <div class="flex items-center gap-2">
     <h1 class="text-2xl font-medium">Lançamentos</h1>
-    <div class="join">
-      <button
-        class="btn btn-ghost btn-sm btn-square join-item"
-        type="button"
-        aria-label="Mês anterior"
-        (click)="changeMonth(-1)"
-      >
-        <svg lucideChevronLeft></svg>
-      </button>
-      <button
-        class="btn btn-ghost btn-sm btn-square join-item"
-        type="button"
-        aria-label="Próximo mês"
-        (click)="changeMonth(1)"
-      >
-        <svg lucideChevronRight></svg>
-      </button>
-    </div>
-    <span class="text-secondary-ink first-letter:uppercase">{{
-      store.filters().referenceMonth.format()
-    }}</span>
+    @if (store.filters().period === 'month') {
+      <div class="join">
+        <button
+          class="btn btn-ghost btn-sm btn-square join-item"
+          type="button"
+          aria-label="Mês anterior"
+          (click)="changeMonth(-1)"
+        >
+          <svg lucideChevronLeft></svg>
+        </button>
+        <button
+          class="btn btn-ghost btn-sm btn-square join-item"
+          type="button"
+          aria-label="Próximo mês"
+          (click)="changeMonth(1)"
+        >
+          <svg lucideChevronRight></svg>
+        </button>
+      </div>
+      <span class="text-secondary-ink first-letter:uppercase">{{
+        store.filters().referenceMonth.format()
+      }}</span>
+    } @else {
+      <span class="text-secondary-ink">{{ datesLabel() }}</span>
+    }
   </div>
   <div class="flex flex-wrap items-center gap-2">
     <button
@@ -85,7 +89,174 @@
   />
 </div>
 
-<p class="text-muted mt-2 text-xs">Pelo mês de competência</p>
+<div class="mt-3 flex flex-wrap items-center gap-2">
+  <button
+    class="btn btn-ghost btn-sm"
+    type="button"
+    aria-controls="more-filters"
+    [attr.aria-expanded]="moreOpen()"
+    (click)="moreOpen.set(!moreOpen())"
+  >
+    <svg lucideSlidersHorizontal></svg>
+    Mais filtros
+    @if (extraCount() > 0) {
+      <span class="badge badge-sm">{{ extraCount() }}</span>
+    }
+  </button>
+  @for (chip of chips(); track chip.key) {
+    <button
+      class="btn btn-xs btn-ghost border border-base-300 font-normal"
+      type="button"
+      [attr.aria-label]="'Remover filtro: ' + chip.label"
+      (click)="removeChip(chip.key)"
+    >
+      {{ chip.label }}
+      <svg lucideX class="size-3"></svg>
+    </button>
+  }
+  @if (hasAnyFilter()) {
+    <button class="btn btn-xs btn-link" type="button" (click)="clearFilters()">
+      Limpar filtros
+    </button>
+  }
+</div>
+
+@if (moreOpen()) {
+  <section
+    id="more-filters"
+    class="card bg-base-100 border border-base-300 mt-3 grid gap-4 p-4 sm:grid-cols-2 lg:grid-cols-3"
+    aria-label="Mais filtros"
+  >
+    <fieldset class="grid gap-2">
+      <legend class="field-label">Período</legend>
+      <div class="join">
+        <button
+          class="btn btn-sm join-item"
+          type="button"
+          [class.btn-active]="store.filters().period === 'month'"
+          [attr.aria-pressed]="store.filters().period === 'month'"
+          (click)="setPeriod('month')"
+        >
+          Mês
+        </button>
+        <button
+          class="btn btn-sm join-item"
+          type="button"
+          [class.btn-active]="store.filters().period === 'dates'"
+          [attr.aria-pressed]="store.filters().period === 'dates'"
+          (click)="setPeriod('dates')"
+        >
+          Datas
+        </button>
+      </div>
+      @if (store.filters().period === 'dates') {
+        <div class="grid grid-cols-2 gap-2">
+          <input
+            class="input w-full"
+            type="date"
+            aria-label="Data inicial"
+            [value]="store.filters().dateFrom"
+            [max]="store.filters().dateTo || null"
+            (change)="setDate('dateFrom', $any($event.target).value)"
+          />
+          <input
+            class="input w-full"
+            type="date"
+            aria-label="Data final"
+            [value]="store.filters().dateTo"
+            [min]="store.filters().dateFrom || null"
+            (change)="setDate('dateTo', $any($event.target).value)"
+          />
+        </div>
+      }
+    </fieldset>
+
+    <div class="grid content-start gap-2">
+      <label class="field-label" for="filter-owner">De quem</label>
+      <select
+        id="filter-owner"
+        class="select w-full"
+        [value]="store.filters().owner"
+        (change)="setOwner($any($event.target).value)"
+      >
+        <option value="">Todos</option>
+        @for (owner of ownerOptions(); track owner.id) {
+          <option [value]="owner.id">{{ owner.name }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="grid content-start gap-2">
+      <label class="field-label" for="filter-category">Categoria</label>
+      <select
+        id="filter-category"
+        class="select w-full"
+        [value]="store.filters().category"
+        (change)="setCategory($any($event.target).value)"
+      >
+        <option value="">Todas as categorias</option>
+        @for (group of categoryGroups(); track group.category.id) {
+          <optgroup [label]="group.category.name">
+            <option [value]="'category:' + group.category.id">
+              {{ group.category.name }} (toda)
+            </option>
+            @for (subcategory of group.subcategories; track subcategory.id) {
+              <option [value]="'subcategory:' + subcategory.id">{{ subcategory.name }}</option>
+            }
+          </optgroup>
+        }
+      </select>
+    </div>
+
+    <fieldset class="grid content-start gap-2">
+      <legend class="field-label">Valor</legend>
+      <div class="grid grid-cols-2 gap-2">
+        <div class="grid gap-1">
+          <span class="text-muted text-xs" aria-hidden="true">De</span>
+          <app-money-input
+            ariaLabel="Valor mínimo"
+            [value]="amountMin()"
+            (valueChange)="setAmount('min', $event)"
+          />
+        </div>
+        <div class="grid gap-1">
+          <span class="text-muted text-xs" aria-hidden="true">Até</span>
+          <app-money-input
+            ariaLabel="Valor máximo"
+            [value]="amountMax()"
+            (valueChange)="setAmount('max', $event)"
+          />
+        </div>
+      </div>
+      @if (amountInvalid()) {
+        <p class="text-error text-xs" role="alert">O mínimo está acima do máximo</p>
+      }
+    </fieldset>
+
+    <div class="grid content-start gap-2">
+      <label class="field-label" for="filter-person">Pessoa com parte</label>
+      <select
+        id="filter-person"
+        class="select w-full"
+        [value]="store.filters().personId"
+        (change)="setPerson($any($event.target).value)"
+      >
+        <option value="">Qualquer pessoa ou ninguém</option>
+        @for (person of store.allPeople(); track person.id) {
+          <option [value]="person.id">{{ person.name }}</option>
+        }
+      </select>
+    </div>
+  </section>
+}
+
+<p class="text-muted mt-3 text-xs">
+  {{ store.filters().period === 'month' ? 'Pelo mês de competência' : 'Pela data do lançamento' }}
+  @if (store.total() > 0) {
+    · {{ store.total() }} {{ store.total() === 1 ? 'lançamento' : 'lançamentos' }} ·
+    <span class="money" aria-label="Soma do resultado">{{ store.sumCents() | money }}</span>
+  }
+</p>
 
 @if (exportError(); as message) {
   <p class="alert alert-error alert-soft mt-4" role="alert">{{ message }}</p>
@@ -102,7 +273,8 @@
   <div
     class="text-muted rounded-box mt-6 border border-dashed border-base-300 p-8 text-center text-sm"
   >
-    Nenhum lançamento neste mês com esses filtros
+    Nenhum lançamento {{ store.filters().period === 'month' ? 'neste mês' : 'neste período' }} com
+    esses filtros
   </div>
 } @else {
   @for (group of store.byDate(); track group.date) {

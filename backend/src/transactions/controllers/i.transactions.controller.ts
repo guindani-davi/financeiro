@@ -1,5 +1,5 @@
 import type { Response } from 'express';
-import type { PaginatedResponse, Transaction } from '@financeiro/shared';
+import type { Transaction, TransactionListResponse } from '@financeiro/shared';
 import type { RequestContext } from '../../auth/models/request-context.js';
 import type {
   ArchiveTransactionQueryDTO,
@@ -12,7 +12,7 @@ export abstract class ITransactionsController {
   public abstract list(
     query: ListTransactionsQueryDTO,
     context: RequestContext,
-  ): Promise<PaginatedResponse<Transaction>>;
+  ): Promise<TransactionListResponse>;
 
   /** Responde o CSV direto (sem o envelope `{ data }`). */
   public abstract exportCsv(

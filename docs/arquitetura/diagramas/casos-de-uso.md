@@ -272,13 +272,19 @@ flowchart LR
 
 ### UC-16 / UC-17 Consultar transações com privacidade da mesada
 
-- **Lista** paginada, mais recente primeiro, com filtros: competência (padrão: mês atual) ou intervalo de datas, conta, dono, tipo, subcategoria e texto na descrição.
+- **Lista** paginada, mais recente primeiro, com filtros:
+  - **período**: competência (padrão: mês atual) ou intervalo pela data do lançamento;
+  - conta, tipo e texto na descrição, sempre à vista;
+  - em **"Mais filtros"**: período, dono da conta (um de vocês ou o casal), categoria inteira ou uma subcategoria, faixa de valor (o valor do lançamento, sem sinal, com os dois limites incluídos) e pessoa com parte num item.
+- Os filtros ficam no **endereço da página**: recarregar ou abrir o link mostra a mesma lista. Os filtros ativos aparecem como etiquetas que dá para remover, e "Limpar filtros" volta ao padrão no mesmo mês.
+- Acima da lista: quantos lançamentos o filtro encontrou e a **soma** deles (com sinal), de todas as páginas.
+- O CSV (UC-62) usa os mesmos filtros.
 - **Detalhe**: dados, itens, anexos e a outra ponta (transferência).
 - **Privacidade (P2)**, aplicada quando quem vê não é o dono da conta:
   - itens em subcategoria privada são removidos;
   - se **todos** os itens forem privados, a transação não aparece (nem na lista, nem no detalhe, nem na busca: o detalhe responde 404);
   - numa transação mista, o valor exibido é a soma dos itens visíveis, sem indicar que existe outra parte;
-  - filtrar por uma subcategoria privada não traz nada do outro;
+  - filtrar por uma subcategoria ou categoria privada não traz nada do outro;
   - anexos: ver UC-15.
 - **Saldos de conta** continuam com o valor real (incluem a mesada).
 - A regra roda em **dois lugares, testados juntos**: o filtro de linhas fica na função SQL da lista (para a paginação e o total ficarem certos) e a remoção dos itens fica no `AllowancePrivacyPolicy`. Um teste de integração cobre os dois com os mesmos casos.

@@ -1,7 +1,7 @@
 import type {
   CreateTransactionBody,
   ListTransactionsQuery,
-  PaginatedResponse,
+  TransactionListResponse,
   Transaction,
   UpdateTransactionBody,
 } from '@financeiro/shared';
@@ -24,7 +24,7 @@ export abstract class ITransactionsService {
   public abstract list(
     query: ListTransactionsQuery,
     context: RequestContext,
-  ): Promise<PaginatedResponse<Transaction>>;
+  ): Promise<TransactionListResponse>;
 
   /**
    * CSV de todos os lançamentos que a lista mostraria com esses filtros (UC-62, G37), sem

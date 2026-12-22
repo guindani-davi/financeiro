@@ -249,4 +249,91 @@ describe('Transações e privacidade da mesada (e2e, Supabase local)', () => {
     const moved = await as('ana', 'get', `/transactions?subcategoryId=${to}`);
     expect(moved.body.data.total).toBe(2);
   });
+  it('filtra por categoria, faixa de valor, pessoa, dono e datas, com a soma do resultado (UC-16)', async () => {
+    const person = (
+      await as('ana', 'post', '/people').send({
+        name: `Mario ${suffix}`,
+        pixKey: null,
+        notes: null,
+      })
+    ).body.data as { id: string };
+    const day = (description: string, subcategoryId: string, cents: number, personCents = 0) => ({
+      accountId: anaAccount.id,
+      type: TransactionType.EXPENSE,
+      transactionDate: '2031-03-15',
+      referenceMonth: '2031-03-01',
+      amountCents: cents,
+      description: `${description} ${suffix}`,
+      items: [
+        {
+          subcategoryId,
+          amountCents: cents,
+          ...(personCents && {
+            shares: [{ personId: person.id, expectedAmountCents: personCents }],
+          }),
+        },
+      ],
+    });
+    for (const body of [
+      day('Filtro mercado', sub['Alimentação/Mercado']!, 12_000, 6_000),
+      day('Filtro gasolina', sub['Transporte/Gasolina']!, 3_000),
+      day('Filtro restaurante', sub['Alimentação/Restaurante']!, 800),
+    ]) {
+      expect((await as('ana', 'post', '/transactions').send(body)).status).toBe(201);
+    }
+    const categories: (CategoryJson & { id: string })[] = (await as('ana', 'get', '/categories'))
+      .body.data;
+    const food = categories.find((category) => category.name === 'Alimentação')!.id;
+
+    const list = async (query: string) => {
+      const response = await as('ana', 'get', `/transactions?accountId=${anaAccount.id}&${query}`);
+      expect(response.status).toBe(200);
+      const data = response.body.data as {
+        items: { description: string }[];
+        sumCents: number;
+      };
+      return {
+        names: data.items.map((item) => item.description.replace(` ${suffix}`, '')).sort(),
+        sumCents: data.sumCents,
+      };
+    };
+
+    expect(await list(`referenceMonth=2031-03-01&categoryId=${food}`)).toEqual({
+      names: ['Filtro mercado', 'Filtro restaurante'],
+      sumCents: -12_800,
+    });
+    expect(
+      (await list('referenceMonth=2031-03-01&amountMinCents=1000&amountMaxCents=5000')).names,
+    ).toEqual(['Filtro gasolina']);
+    expect((await list(`referenceMonth=2031-03-01&personId=${person.id}`)).names).toEqual([
+      'Filtro mercado',
+    ]);
+    expect((await list(`referenceMonth=2031-03-01&owner=${ids.ana}`)).sumCents).toBe(-15_800);
+    expect((await list('dateFrom=2031-03-14&dateTo=2031-03-16')).names).toEqual([
+      'Filtro gasolina',
+      'Filtro mercado',
+      'Filtro restaurante',
+    ]);
+
+    // O CSV usa os mesmos filtros.
+    const csv = await as(
+      'ana',
+      'get',
+      `/transactions/export?accountId=${anaAccount.id}&referenceMonth=2031-03-01&categoryId=${food}`,
+    );
+    expect(csv.status).toBe(200);
+    expect(csv.text).toContain('Filtro restaurante');
+    expect(csv.text).not.toContain('Filtro gasolina');
+
+    for (const invalid of [
+      'referenceMonth=2031-03-01&dateFrom=2031-03-01',
+      'dateFrom=2031-03-20&dateTo=2031-03-10',
+      'amountMinCents=5000&amountMaxCents=1000',
+      'amountMinCents=-1',
+    ]) {
+      const response = await as('ana', 'get', `/transactions?${invalid}`);
+      expect(response.status).toBe(400);
+      expect(response.body.error).toBe(DomainExceptionCode.VALIDATION_FAILED);
+    }
+  });
 });

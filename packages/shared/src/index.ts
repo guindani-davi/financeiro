@@ -64,6 +64,7 @@ export {
 export type {
   CreateTransactionBody,
   ListTransactionsQuery,
+  TransactionListResponse,
   ReclassifySubcategoryBody,
   ReclassifySubcategoryResponse,
   TransactionItemBody,
