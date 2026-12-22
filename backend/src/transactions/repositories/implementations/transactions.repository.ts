@@ -110,17 +110,15 @@ export class TransactionsRepository extends ITransactionsRepository {
   public async installmentSiblingIds(id: string): Promise<string[]> {
     const { data: self, error: selfError } = await this.database.client
       .from('transactions')
-      .select('account_id, purchase_date, installment_count')
+      .select('installment_group_id')
       .eq('id', id)
       .maybeSingle();
     if (selfError) throw toDomainException(selfError, LABELS);
-    if (!self?.purchase_date || !self.installment_count) return [];
+    if (!self?.installment_group_id) return [];
     const { data, error } = await this.database.client
       .from('transactions')
       .select('id')
-      .eq('account_id', self.account_id)
-      .eq('purchase_date', self.purchase_date)
-      .eq('installment_count', self.installment_count)
+      .eq('installment_group_id', self.installment_group_id)
       .neq('id', id)
       .is('archived_at', null);
     if (error) throw toDomainException(error, LABELS);

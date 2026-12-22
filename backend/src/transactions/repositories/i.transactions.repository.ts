@@ -42,8 +42,8 @@ export abstract class ITransactionsRepository {
   public abstract findById(id: string): Promise<TransactionRecord | null>;
 
   /**
-   * As outras parcelas da mesma compra (UC-18): mesma conta, data da compra e nº de parcelas.
-   * Sem data da compra, nenhuma.
+   * As outras parcelas da mesma compra (UC-18), pelo identificador da compra. Fora de
+   * parcelamento, nenhuma.
    */
   public abstract installmentSiblingIds(id: string): Promise<string[]>;
 

@@ -218,4 +218,63 @@ describe('Cartões (e2e)', () => {
       expect.objectContaining({ subcategoryId: delivery, amountCents: 10_001 }),
     ]);
   });
+  it('editar uma parcela não muda outra compra parcelada no mesmo dia e com as mesmas parcelas', async () => {
+    const categories: CategoryJson[] = (await as('get', '/categories')).body.data;
+    const delivery = categories
+      .find((category) => category.name === 'Alimentação')!
+      .subcategories.find((subcategory) => subcategory.name === 'Delivery')!.id;
+    const date = '2026-06-10';
+    const one = await purchase({
+      transactionDate: date,
+      referenceMonth: '2026-07-01',
+      amountCents: 3_000,
+      installmentCount: 3,
+      description: `Primeira ${suffix}`,
+    });
+    const other = await purchase({
+      transactionDate: date,
+      referenceMonth: '2026-07-01',
+      amountCents: 6_000,
+      installmentCount: 3,
+      description: `Segunda ${suffix}`,
+    });
+    expect([one.status, other.status]).toEqual([201, 201]);
+
+    const listed: Transaction[] = (await as('get', `/transactions?accountId=${card}&limit=100`))
+      .body.data.items;
+    const parcelsOf = (items: Transaction[], description: string) =>
+      items.filter((item) => item.description === description);
+    const target = parcelsOf(listed, `Primeira ${suffix}`).find(
+      (item) => item.installmentNumber === 1,
+    )!;
+    const edited = await request(app.getHttpServer())
+      .put(`/api/transactions/${target.id}`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({
+        accountId: card,
+        type: TransactionType.EXPENSE,
+        transactionDate: target.transactionDate,
+        referenceMonth: target.referenceMonth,
+        amountCents: 1_000,
+        description: target.description,
+        items: [{ id: target.items[0]!.id, subcategoryId: delivery, amountCents: 1_000 }],
+        updatedAt: target.updatedAt,
+      });
+    expect(edited.status).toBe(200);
+
+    const after: Transaction[] = (await as('get', `/transactions?accountId=${card}&limit=100`)).body
+      .data.items;
+    // As parcelas da mesma compra seguem a edição...
+    expect(
+      parcelsOf(after, `Primeira ${suffix}`).map((item) => item.items[0]!.subcategoryId),
+    ).toEqual([delivery, delivery, delivery]);
+    // ...e a outra compra, no mesmo dia e com as mesmas 3 parcelas, fica como estava.
+    const untouched = parcelsOf(after, `Segunda ${suffix}`);
+    expect(untouched).toHaveLength(3);
+    for (const item of untouched) {
+      expect(item.items).toEqual([
+        expect.objectContaining({ subcategoryId: market, amountCents: -item.amountCents }),
+      ]);
+    }
+  });
 });

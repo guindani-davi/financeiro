@@ -50,6 +50,8 @@ export interface TransactionData {
     readonly count: number;
     /** `AAAA-MM-DD`. */
     readonly purchaseDate: string;
+    /** O mesmo em todas as parcelas da compra (o id da primeira). */
+    readonly groupId: string;
   };
 }
 
@@ -166,6 +168,7 @@ export class TransactionMapper {
         installment_number: data.installment.number,
         installment_count: data.installment.count,
         purchase_date: data.installment.purchaseDate,
+        installment_group_id: data.installment.groupId,
       }),
     };
   }
