@@ -4,9 +4,7 @@
 -- cartão) viravam uma só: editar uma copiava os itens e as partes para a outra.
 
 alter table public.transactions
-  add column installment_group_id uuid,
-  add constraint transactions_installment_group_check
-    check ((installment_group_id is null) = (installment_count is null));
+  add column installment_group_id uuid;
 
 comment on column public.transactions.installment_group_id is
   'Compra parcelada: igual em todas as parcelas da mesma compra (o id da primeira parcela). Nulo fora de parcelamento.';
@@ -26,6 +24,14 @@ update public.transactions t
      where installment_count is not null
   ) g
  where g.id = t.id;
+
+-- Só depois de preencher as parcelas existentes. As verificações adiadas do update rodam antes,
+-- porque o alter table não pode rodar com elas pendentes.
+set constraints all immediate;
+
+alter table public.transactions
+  add constraint transactions_installment_group_check
+    check ((installment_group_id is null) = (installment_count is null));
 
 drop index public.transactions_installments_idx;
 create index transactions_installment_group_idx on public.transactions (installment_group_id)
