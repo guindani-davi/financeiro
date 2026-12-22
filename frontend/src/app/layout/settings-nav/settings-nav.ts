@@ -11,6 +11,7 @@ export class SettingsNav {
   protected readonly items: readonly SectionTab[] = [
     { path: '/settings/categories', label: 'Categorias' },
     { path: '/settings/people', label: 'Pessoas' },
+    { path: '/settings/cards', label: 'Cartões' },
     { path: '/settings/notifications', label: 'Avisos' },
     { path: '/settings/appearance', label: 'Aparência' },
   ];

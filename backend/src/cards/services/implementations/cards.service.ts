@@ -1,10 +1,17 @@
-import { AccountType, CardBillStatus, type CardSummary, ReferenceMonth } from '@financeiro/shared';
+import {
+  AccountType,
+  addMonthsToDate,
+  CardBillStatus,
+  cardBillDates,
+  type CardSummary,
+  ReferenceMonth,
+} from '@financeiro/shared';
 import { Injectable } from '@nestjs/common';
 import { IAccountsService } from '../../../accounts/services/i.accounts.service.js';
 import type { RequestContext } from '../../../auth/models/request-context.js';
 import { IClock } from '../../../clock/i.clock.js';
 import { ValidationFailedException } from '../../../common/exceptions/domain/implementations/validation-failed/validation-failed.exception.js';
-import { todayInSaoPaulo } from '../../../commitments/policies/months.js';
+import { addDaysTo, todayInSaoPaulo } from '../../../commitments/policies/months.js';
 import { cardBills, installmentPlans } from '../../policies/card-bills.js';
 import { ICardsRepository } from '../../repositories/i.cards.repository.js';
 import { type CardBillDue, ICardsService } from '../i.cards.service.js';
@@ -88,6 +95,12 @@ export class CardsService extends ICardsService {
             accountId: card.id,
             accountName: card.nickname,
             ownerId: card.ownerId,
+            periodStart: cardBillDates(
+              addMonthsToDate(bill.referenceMonth, -1),
+              card.closingDay!,
+              card.dueDay!,
+            ).closingDate,
+            periodEnd: addDaysTo(bill.closingDate, -1),
           });
         }
       }

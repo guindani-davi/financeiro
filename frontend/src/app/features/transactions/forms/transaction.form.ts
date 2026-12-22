@@ -54,7 +54,8 @@ export function transactionToForm(transaction: Transaction): TransactionFormMode
     type: transaction.type as ManualTransactionType,
     accountId: transaction.accountId,
     transactionDate: transaction.transactionDate,
-    referenceMonth: transaction.referenceMonth.slice(0, 7),
+    // No cartão, o campo é a fatura (a competência sai dela no servidor).
+    referenceMonth: (transaction.billMonth ?? transaction.referenceMonth).slice(0, 7),
     amountCents: Math.abs(transaction.amountCents),
     description: transaction.description,
     adjustmentDirection:

@@ -1,6 +1,7 @@
-import type { Appearance } from '@financeiro/shared';
+import type { Appearance, CardCompetence } from '@financeiro/shared';
 import { Injectable } from '@nestjs/common';
 import { IClock } from '../../../clock/i.clock.js';
+import { EntityNotFoundException } from '../../../common/exceptions/domain/implementations/entity-not-found/entity-not-found.exception.js';
 import { IDatabaseClient } from '../../../database/clients/i.database.client.js';
 import {
   type EntityLabels,
@@ -77,5 +78,17 @@ export class UsersRepository extends IUsersRepository {
       .single();
     if (error) throw toDomainException(error, LABELS);
     return this.mapper.toModel(data);
+  }
+
+  public async updateCardCompetence(id: User['id'], mode: CardCompetence): Promise<User> {
+    const { error } = await this.database.client.rpc('set_card_competence', {
+      p_user_id: id,
+      p_mode: mode,
+      p_at: this.clock.nowIso(),
+    });
+    if (error) throw toDomainException(error, LABELS);
+    const user = await this.getById(id);
+    if (!user) throw new EntityNotFoundException('o usuário');
+    return user;
   }
 }

@@ -26,7 +26,7 @@
     @if (currentMonth(); as month) {
       <div
         class="bg-neutral text-neutral-content relative flex aspect-[1.586] w-full flex-col justify-between overflow-hidden rounded-2xl p-6 shadow-sm"
-        aria-label="Fatura atual"
+        [attr.aria-label]="fatura() ? 'Fatura do aviso' : 'Fatura atual'"
       >
         <div
           class="pointer-events-none absolute inset-0 bg-gradient-to-br from-neutral-content/10 to-transparent"
@@ -46,6 +46,9 @@
             <p class="money mt-2 text-xs opacity-70">
               fecha {{ bill.closingDate | date: 'dd/MM' : 'UTC' }} · vence
               {{ bill.dueDate | date: 'dd/MM' : 'UTC' }}
+              @if (bill.status !== Status.OPEN) {
+                · {{ statusLabels[bill.status] | lowercase }}
+              }
             </p>
           } @else {
             <p class="mt-1 text-3xl font-medium"><app-money [value]="0" /></p>

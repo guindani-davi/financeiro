@@ -10,9 +10,10 @@ describe('CardSummaryPage', () => {
   let api: FakeAccountsApi;
   let fixture: ComponentFixture<CardSummaryPage>;
 
-  async function render(): Promise<string> {
+  async function render(fatura?: string): Promise<string> {
     fixture = TestBed.createComponent(CardSummaryPage);
     fixture.componentRef.setInput('accountId', 'acc-card');
+    if (fatura) fixture.componentRef.setInput('fatura', fatura);
     await fixture.whenStable();
     await new Promise((resolve) => setTimeout(resolve));
     await fixture.whenStable();
@@ -74,6 +75,17 @@ describe('CardSummaryPage', () => {
     expect(text).toMatch(/pago R\$\s*300,00/);
     expect(text).toContain('Paga em parte');
     expect(text).toContain('Aberta');
+  });
+
+  it('o link do aviso (?fatura=) põe a fatura dele em destaque, com a situação', async () => {
+    await render('2026-11');
+    const card = (fixture.nativeElement as HTMLElement).querySelector(
+      '[aria-label="Fatura do aviso"]',
+    );
+    const text = card?.textContent?.replace(/\s+/g, ' ') ?? '';
+    expect(text).toMatch(/Fatura de novembro de 2026/i);
+    expect(text).toMatch(/R\$\s*800,00/);
+    expect(text).toContain('vence 10/11 · paga em parte');
   });
 
   it('sem os dias do cartão, pede para informar', async () => {

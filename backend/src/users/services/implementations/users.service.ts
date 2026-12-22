@@ -1,5 +1,6 @@
 import {
   type Appearance,
+  type CardCompetenceSetting,
   findDaisyTheme,
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
@@ -105,5 +106,20 @@ export class UsersService extends IUsersService {
       fixedTheme: appearance.fixedTheme,
     });
     return user.appearance;
+  }
+
+  public async getCardCompetence(id: User['id']): Promise<CardCompetenceSetting> {
+    const user = await this.findActiveById(id);
+    if (!user) throw new EntityNotFoundException('o usuário');
+    return { mode: user.cardCompetence };
+  }
+
+  public async saveCardCompetence(
+    id: User['id'],
+    setting: CardCompetenceSetting,
+  ): Promise<CardCompetenceSetting> {
+    if (!(await this.findActiveById(id))) throw new EntityNotFoundException('o usuário');
+    const user = await this.usersRepository.updateCardCompetence(id, setting.mode);
+    return { mode: user.cardCompetence };
   }
 }

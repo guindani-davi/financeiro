@@ -1,4 +1,9 @@
-import type { Appearance, PlainPassword, SafeUser } from '@financeiro/shared';
+import type {
+  Appearance,
+  CardCompetenceSetting,
+  PlainPassword,
+  SafeUser,
+} from '@financeiro/shared';
 import type { User } from '../models/user.model.js';
 
 export interface CreateUserInput {
@@ -27,4 +32,13 @@ export abstract class IUsersService {
 
   /** Salva a aparência; os temas precisam existir no DaisyUI. Lança `ValidationFailedException`. */
   public abstract saveAppearance(id: User['id'], appearance: Appearance): Promise<Appearance>;
+
+  /** Em que mês as compras dos cartões da pessoa contam (UC-18). */
+  public abstract getCardCompetence(id: User['id']): Promise<CardCompetenceSetting>;
+
+  /** Troca a escolha e recalcula a competência dos lançamentos dos cartões da pessoa. */
+  public abstract saveCardCompetence(
+    id: User['id'],
+    setting: CardCompetenceSetting,
+  ): Promise<CardCompetenceSetting>;
 }

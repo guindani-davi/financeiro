@@ -1,4 +1,4 @@
-import type { Appearance } from '@financeiro/shared';
+import type { Appearance, CardCompetence } from '@financeiro/shared';
 import type { NewUserData } from '../mappers/user.mapper.js';
 import type { User } from '../models/user.model.js';
 
@@ -15,4 +15,7 @@ export abstract class IUsersRepository {
 
   /** Grava a aparência do próprio usuário. */
   public abstract updateAppearance(id: User['id'], appearance: Appearance): Promise<User>;
+
+  /** Troca a escolha e recalcula a competência dos cartões da pessoa (numa transação só). */
+  public abstract updateCardCompetence(id: User['id'], mode: CardCompetence): Promise<User>;
 }

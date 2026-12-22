@@ -36,6 +36,7 @@ export const TransactionsMapper = {
       json.updatedAt,
       json.installmentNumber,
       json.installmentCount,
+      json.billMonth ?? null,
     );
   },
 

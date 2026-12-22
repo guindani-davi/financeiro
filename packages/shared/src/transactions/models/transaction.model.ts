@@ -53,6 +53,11 @@ export class Transaction {
     /** Compra parcelada no cartão: parcela atual e total (`null` = à vista). */
     public readonly installmentNumber: number | null = null,
     public readonly installmentCount: number | null = null,
+    /**
+     * Cartão: a fatura (mês do vencimento, `AAAA-MM-01`). A competência sai dela e da escolha do
+     * dono do cartão (mês do vencimento ou o anterior). `null` fora do cartão.
+     */
+    public readonly billMonth: string | null = null,
   ) {}
 
   public hasItems(): boolean {

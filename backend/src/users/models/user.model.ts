@@ -1,4 +1,4 @@
-import { type Appearance, DEFAULT_APPEARANCE, SafeUser } from '@financeiro/shared';
+import { type Appearance, CardCompetence, DEFAULT_APPEARANCE, SafeUser } from '@financeiro/shared';
 
 /** Usuário completo, só para uso interno do back-end (tem o hash da senha). */
 export class User {
@@ -9,6 +9,8 @@ export class User {
     public readonly hashedPassword: string,
     public readonly archivedAt: Date | null,
     public readonly appearance: Appearance = DEFAULT_APPEARANCE,
+    /** Em que mês as compras dos cartões da pessoa contam (UC-18). */
+    public readonly cardCompetence: CardCompetence = CardCompetence.DUE_MONTH,
   ) {}
 
   public isActive(): boolean {

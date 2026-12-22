@@ -2,6 +2,7 @@ import {
   type Account,
   AccountType,
   addMonthsToDate,
+  cardBillMonth,
   AdjustmentDirection,
   type CreateTransactionBody,
   type ListTransactionsQuery,
@@ -171,6 +172,7 @@ export class TransactionsService extends ITransactionsService {
         id: index === 0 ? data.id : this.idGenerator.generate(),
         transactionDate: addMonthsToDate(data.transactionDate, index),
         referenceMonth: addMonthsToDate(data.referenceMonth, index),
+        billMonth: data.billMonth && addMonthsToDate(data.billMonth, index),
         amountCents: -amount,
         items:
           index === 0
@@ -328,10 +330,24 @@ export class TransactionsService extends ITransactionsService {
       type: body.type,
       transactionDate: body.transactionDate,
       referenceMonth: body.referenceMonth,
+      billMonth: this.billMonth(body, account),
       amountCents: this.signedAmount(body),
       description: body.description.trim(),
       items: this.toItems(body.items, current),
     };
+  }
+
+  /**
+   * Cartão (UC-18): a fatura informada ou a da data da compra. A competência sai dela no banco,
+   * pela escolha do dono do cartão (mês do vencimento ou o anterior).
+   */
+  private billMonth(body: CreateTransactionBody, account: Account): string | null {
+    if (account.type !== AccountType.CREDIT_CARD) return null;
+    if (body.billMonth) return body.billMonth;
+    if (account.closingDay !== null && account.dueDay !== null) {
+      return cardBillMonth(body.transactionDate, account.closingDay, account.dueDay);
+    }
+    return body.referenceMonth;
   }
 
   private assertItemsShape(body: CreateTransactionBody): void {
@@ -531,6 +547,7 @@ export class TransactionsService extends ITransactionsService {
         type: saved.type,
         transactionDate: sibling.transactionDate,
         referenceMonth: sibling.referenceMonth,
+        billMonth: sibling.billMonth,
         amountCents: sibling.amountCents,
         description: sibling.description,
         // Na proporção do valor da parcela; o item na mesma posição e a parte da mesma pessoa

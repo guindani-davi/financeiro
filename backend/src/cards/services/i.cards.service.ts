@@ -7,6 +7,10 @@ export interface CardBillDue extends CardBill {
   readonly accountName: string;
   /** `null` = conta do casal. */
   readonly ownerId: string | null;
+  /** Primeiro dia de compras da fatura (o fechamento anterior), `AAAA-MM-DD`. */
+  readonly periodStart: string;
+  /** Último dia de compras da fatura (a véspera do fechamento), `AAAA-MM-DD`. */
+  readonly periodEnd: string;
 }
 
 /** Faturas e parcelamentos de um cartão (UC-18). */

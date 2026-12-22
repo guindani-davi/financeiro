@@ -18,6 +18,9 @@ export interface OpenCardBill {
   /** `null` = conta do casal. */
   readonly ownerId: string | null;
   readonly dueDate: string;
+  /** Compras da fatura: do fechamento anterior à véspera do fechamento (`AAAA-MM-DD`). */
+  readonly periodStart: string;
+  readonly periodEnd: string;
   readonly openCents: number;
 }
 
@@ -133,9 +136,10 @@ export function notificationDrafts(input: NotificationRulesInput): NotificationD
         userId,
         type: NotificationType.CARD_BILL_DUE_SOON,
         referenceKey: card.billId,
-        title: `Fatura do ${card.accountName} vence ${dueText(input.today, card.dueDate)}`,
-        body: `Em aberto: ${money(card.openCents)}.`,
-        link: `/accounts/${card.accountId}/card`,
+        // Data fixa: o aviso fica como foi escrito até se resolver.
+        title: `Fatura do ${card.accountName} vence em ${dayMonth(card.dueDate)}`,
+        body: `Compras de ${dayMonth(card.periodStart)} a ${dayMonth(card.periodEnd)} · em aberto: ${money(card.openCents)}`,
+        link: `/accounts/${card.accountId}/card?fatura=${card.dueDate.slice(0, 7)}`,
       });
     }
   }

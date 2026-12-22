@@ -1,13 +1,16 @@
+import { signal } from '@angular/core';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import {
   AdjustmentDirection,
+  CardCompetence,
   CategoryKind,
   CommitmentAmountType,
   OccurrenceDisplayStatus,
   OccurrenceStatus,
   TransactionType,
 } from '@financeiro/shared';
+import { CardCompetenceService } from '../../../../core/preferences/card-competence.service';
 import { Session } from '../../../../core/session/session';
 import { SessionStore } from '../../../../core/session/session.store';
 import {
@@ -75,6 +78,13 @@ describe('TransactionForm', () => {
         provideRouter([]),
         TransactionsStore,
         { provide: ITransactionsApi, useValue: api },
+        {
+          provide: CardCompetenceService,
+          useValue: {
+            mode: signal(CardCompetence.MONTH_BEFORE_DUE),
+            load: () => Promise.resolve(),
+          },
+        },
       ],
     });
     TestBed.inject(SessionStore).start(new Session('token', new Date('2026-12-01'), ME));
@@ -242,6 +252,13 @@ describe('TransactionForm', () => {
     await fixture.whenStable();
     // Fecha dia 3 e vence dia 10: compra do dia 20 entra na fatura de dezembro.
     expect(element(fixture).querySelector<HTMLInputElement>('#month')?.value).toBe('2026-12');
+    // No cartão o campo é a fatura; a dica diz o vencimento e o mês em que a compra conta.
+    expect(element(fixture).querySelector('label[for="month"]')?.textContent?.trim()).toBe(
+      'Fatura',
+    );
+    expect(element(fixture).querySelector('#month-hint')?.textContent?.trim()).toBe(
+      'Vence em 10/12 · conta em novembro',
+    );
     setValue(fixture, '#amount', '100,00');
     setValue(fixture, '#description', 'Geladeira');
     setValue(fixture, '[aria-label="Subcategoria do item 1"]', 'sub-market');
@@ -253,6 +270,7 @@ describe('TransactionForm', () => {
     expect(api.created[0]).toMatchObject({
       accountId: MY_CARD.id,
       referenceMonth: '2026-12-01',
+      billMonth: '2026-12-01',
       amountCents: 10_000,
       installmentCount: 3,
     });

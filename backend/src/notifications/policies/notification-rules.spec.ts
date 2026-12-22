@@ -78,6 +78,8 @@ describe('notification-rules', () => {
           accountName: 'Nubank',
           ownerId: 'ana',
           dueDate: '2026-11-30',
+          periodStart: '2026-10-22',
+          periodEnd: '2026-11-21',
           openCents: 150_000,
         },
         {
@@ -86,6 +88,8 @@ describe('notification-rules', () => {
           accountName: 'Nubank',
           ownerId: 'ana',
           dueDate: '2026-12-05',
+          periodStart: '2026-10-22',
+          periodEnd: '2026-11-21',
           openCents: 150_000,
         },
         {
@@ -94,6 +98,8 @@ describe('notification-rules', () => {
           accountName: 'Nubank',
           ownerId: 'ana',
           dueDate: '2026-11-28',
+          periodStart: '2026-10-22',
+          periodEnd: '2026-11-21',
           openCents: 0,
         },
       ],
@@ -103,9 +109,12 @@ describe('notification-rules', () => {
         userId: 'ana',
         type: NotificationType.CARD_BILL_DUE_SOON,
         referenceKey: 'b1',
-        link: '/accounts/acc/card',
+        link: '/accounts/acc/card?fatura=2026-11',
       }),
     ]);
+    // Data fixa no título e o período das compras no corpo: o aviso diz de que fatura é.
+    expect(drafts[0]!.title).toBe('Fatura do Nubank vence em 30/11');
+    expect(drafts[0]!.body).toMatch(/^Compras de 22\/10 a 21\/11 · em aberto: R\$\s*1\.500,00$/);
   });
 
   it('retrato da caixinha: só no último dia do mês, para o dono ou os dois (UC-64)', () => {

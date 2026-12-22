@@ -2,6 +2,8 @@
 import {
   Account,
   type Appearance,
+  CardCompetence,
+  type CardCompetenceSetting,
   DEFAULT_APPEARANCE,
   type Institution,
   type PlainPassword,
@@ -136,6 +138,18 @@ export class FakeUsersService extends IUsersService {
 
   public saveAppearance(_id: string, appearance: Appearance): Promise<Appearance> {
     return Promise.resolve(appearance);
+  }
+
+  public getCardCompetence(id: string): Promise<CardCompetenceSetting> {
+    const user = this.users.find((candidate) => candidate.id === id);
+    return Promise.resolve({ mode: user?.cardCompetence ?? CardCompetence.DUE_MONTH });
+  }
+
+  public saveCardCompetence(
+    _id: string,
+    setting: CardCompetenceSetting,
+  ): Promise<CardCompetenceSetting> {
+    return Promise.resolve(setting);
   }
 }
 
