@@ -120,16 +120,17 @@ describe('TransactionList', () => {
     expect(url).toContain(`categoria=category:${FOOD.id}`);
     expect(url).toContain('dono=shared');
     expect(url).toContain(`pessoa=${FATHER.id}`);
-    expect(buttonNamed('Mais filtros').textContent).toContain('3');
+    // A categoria fica à vista, fora de "Mais filtros".
+    expect(buttonNamed('Mais filtros').textContent).toContain('2');
     expect(
       [...page().querySelectorAll('button[aria-label^="Remover filtro"]')].map((chip) =>
         chip.textContent?.trim(),
       ),
-    ).toEqual(['De Casal', 'Alimentação (toda)', `Parte de ${FATHER.name}`]);
+    ).toEqual(['De Casal', `Parte de ${FATHER.name}`]);
   });
 
-  it('a subcategoria vai como subcategoryId', async () => {
-    await openMoreFilters();
+  it('a categoria fica à vista; a subcategoria vai como subcategoryId', async () => {
+    expect(page().querySelector('#more-filters')).toBeNull();
     choose('#filter-category', 'subcategory:sub-market');
     await settle();
     expect(api.listed.at(-1)).toMatchObject({ subcategoryId: 'sub-market' });
@@ -207,6 +208,21 @@ describe('TransactionList', () => {
     const { page: _page, limit: _limit, ...query } = api.listed.at(-1)!;
     expect(query).toEqual({ referenceMonth: month });
     expect(TestBed.inject(Router).url).toBe(`/?mes=${month.slice(0, 7)}`);
+  });
+  it('a busca na descrição fica em "Mais filtros" e vira etiqueta', async () => {
+    await openMoreFilters();
+    const search = page().querySelector<HTMLInputElement>('#filter-search')!;
+    search.value = 'mercado';
+    search.dispatchEvent(new Event('input'));
+    await new Promise((resolve) => setTimeout(resolve, 350));
+    await settle();
+    expect(api.listed.at(-1)).toMatchObject({ search: 'mercado' });
+    const chip = page().querySelector<HTMLButtonElement>('button[aria-label^="Remover filtro"]')!;
+    expect(chip.textContent?.trim()).toBe('“mercado”');
+    chip.click();
+    await settle();
+    expect(api.listed.at(-1)).not.toHaveProperty('search');
+    expect(search.value).toBe('');
   });
 });
 
