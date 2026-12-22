@@ -119,8 +119,7 @@ export class TransactionList implements OnInit {
       const owner = this.ownerOptions().find((option) => option.id === filters.owner);
       chips.push({ key: 'owner', label: `De ${owner?.name ?? 'outra pessoa'}` });
     }
-    if (filters.category)
-      chips.push({ key: 'category', label: this.categoryLabel(filters.category) });
+    if (filters.search.trim()) chips.push({ key: 'search', label: `“${filters.search.trim()}”` });
     if (filters.amountMinCents !== null || filters.amountMaxCents !== null) {
       chips.push({ key: 'amount', label: amountLabel(filters) });
     }
@@ -238,8 +237,9 @@ export class TransactionList implements OnInit {
       case 'owner':
         this.apply({ owner: '' });
         return;
-      case 'category':
-        this.apply({ category: '' });
+      case 'search':
+        clearTimeout(this.searchTimer);
+        this.apply({ search: '' });
         return;
       case 'amount':
         this.amountMin.set(null);
@@ -293,15 +293,6 @@ export class TransactionList implements OnInit {
     this.amountMax.set(filters.amountMaxCents);
   }
 
-  private categoryLabel(value: string): string {
-    const [kind, id] = value.split(':');
-    if (kind === 'category') {
-      const category = this.store.categories().find((candidate) => candidate.id === id);
-      return category ? `${category.name} (toda)` : 'Categoria';
-    }
-    return id ? this.store.subcategoryLabel(id) : 'Categoria';
-  }
-
   private fileSuffix(): string {
     const filters = this.store.filters();
     if (filters.period === 'month') return filters.referenceMonth.toIsoDate().slice(0, 7);
@@ -330,7 +321,7 @@ export class TransactionList implements OnInit {
   }
 }
 
-type ChipKey = 'period' | 'owner' | 'category' | 'amount' | 'person';
+type ChipKey = 'period' | 'owner' | 'search' | 'amount' | 'person';
 
 /** `AAAA-MM-DD` → "10/12/2026". */
 function shortDate(isoDate: string): string {

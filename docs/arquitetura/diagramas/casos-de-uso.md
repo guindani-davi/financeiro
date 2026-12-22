@@ -274,8 +274,8 @@ flowchart LR
 
 - **Lista** paginada, mais recente primeiro, com filtros:
   - **período**: competência (padrão: mês atual) ou intervalo pela data do lançamento;
-  - conta, tipo e texto na descrição, sempre à vista;
-  - em **"Mais filtros"**: período, dono da conta (um de vocês ou o casal), categoria inteira ou uma subcategoria, faixa de valor (o valor do lançamento, sem sinal, com os dois limites incluídos) e pessoa com parte num item.
+  - conta, tipo e categoria (a categoria inteira ou uma subcategoria), sempre à vista;
+  - em **"Mais filtros"**: período, dono da conta (um de vocês ou o casal), texto na descrição, faixa de valor (o valor do lançamento, sem sinal, com os dois limites incluídos) e pessoa com parte num item.
 - Os filtros ficam no **endereço da página**: recarregar ou abrir o link mostra a mesma lista. Os filtros ativos aparecem como etiquetas que dá para remover, e "Limpar filtros" volta ao padrão no mesmo mês.
 - Acima da lista: quantos lançamentos o filtro encontrou e a **soma** deles (com sinal), de todas as páginas.
 - O CSV (UC-62) usa os mesmos filtros.

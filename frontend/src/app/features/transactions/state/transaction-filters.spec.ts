@@ -117,6 +117,7 @@ describe('transaction-filters', () => {
         ...base,
         period: 'dates',
         category: 'category:c1',
+        search: 'mercado',
         amountMaxCents: 100,
         personId: 'p1',
         owner: 'shared',

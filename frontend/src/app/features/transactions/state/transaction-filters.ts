@@ -71,12 +71,12 @@ export function toListQuery(filters: TransactionFilters): ListTransactionsQuery 
   };
 }
 
-/** Quantos filtros de "Mais filtros" estão ativos (período por datas, dono, categoria, valor, pessoa). */
+/** Quantos filtros de "Mais filtros" estão ativos (período por datas, dono, descrição, valor, pessoa). */
 export function extraFilterCount(filters: TransactionFilters): number {
   return [
     filters.period === 'dates',
     filters.owner !== '',
-    filters.category !== '',
+    filters.search.trim() !== '',
     filters.amountMinCents !== null || filters.amountMaxCents !== null,
     filters.personId !== '',
   ].filter(Boolean).length;
