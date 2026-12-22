@@ -2,7 +2,7 @@ import {
   Account,
   Attachment,
   Category,
-  type PaginatedResponse,
+  type TransactionListResponse,
   SafeUser,
   Subcategory,
   Transaction,
@@ -40,7 +40,7 @@ export const TransactionsMapper = {
     );
   },
 
-  toPage(json: PaginatedResponse<Transaction>): PaginatedResponse<Transaction> {
+  toPage(json: TransactionListResponse): TransactionListResponse {
     return { ...json, items: json.items.map(TransactionsMapper.toTransaction) };
   },
 

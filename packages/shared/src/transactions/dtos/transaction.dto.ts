@@ -1,5 +1,6 @@
 import type { AdjustmentDirection, ManualTransactionType } from '../enums/transaction-type.enum.js';
 import type { SplitShare, Transaction, TransactionItem } from '../models/transaction.model.js';
+import type { PaginatedResponse } from '../../common/api/api-response.js';
 
 export const TRANSACTION_DESCRIPTION_MAX_LENGTH = 200;
 export const TRANSACTION_ITEM_NOTES_MAX_LENGTH = 500;
@@ -59,10 +60,22 @@ export interface ListTransactionsQuery {
   owner?: string;
   type?: Transaction['type'];
   subcategoryId?: string;
+  /** Algum item numa subcategoria desta categoria. */
+  categoryId?: string;
+  /** Valor do lançamento, sem sinal, em centavos. */
+  amountMinCents?: number;
+  amountMaxCents?: number;
+  /** Alguma pessoa (terceiro) com parte num item. */
+  personId?: string;
   /** Texto na descrição. */
   search?: string;
   page?: number;
   limit?: number;
+}
+
+/** A lista de lançamentos, com a soma (com sinal) de tudo o que o filtro encontrou. */
+export interface TransactionListResponse extends PaginatedResponse<Transaction> {
+  sumCents: number;
 }
 
 export interface ReclassifySubcategoryBody {

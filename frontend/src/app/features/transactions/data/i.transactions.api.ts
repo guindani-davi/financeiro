@@ -13,7 +13,7 @@ import type {
   CreateTransactionBody,
   CreateTransferBody,
   ListTransactionsQuery,
-  PaginatedResponse,
+  TransactionListResponse,
   Person,
   SafeUser,
   Transaction,
@@ -25,7 +25,7 @@ import type { Observable } from 'rxjs';
 
 /** Rotas usadas pela feature de lançamentos: /transactions e os dados de apoio. */
 export abstract class ITransactionsApi {
-  public abstract list(query: ListTransactionsQuery): Observable<PaginatedResponse<Transaction>>;
+  public abstract list(query: ListTransactionsQuery): Observable<TransactionListResponse>;
 
   /** CSV de todos os lançamentos com esses filtros (UC-62), sem paginação. */
   public abstract exportCsv(query: ListTransactionsQuery): Observable<Blob>;

@@ -176,6 +176,26 @@ export class ListTransactionsQueryDTO implements ListTransactionsQuery {
   public subcategoryId?: string;
 
   @IsOptional()
+  @IsUUID('all')
+  public categoryId?: string;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  public amountMinCents?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  public amountMaxCents?: number;
+
+  @IsOptional()
+  @IsUUID('all')
+  public personId?: string;
+
+  @IsOptional()
   @IsString()
   @MaxLength(100)
   public search?: string;

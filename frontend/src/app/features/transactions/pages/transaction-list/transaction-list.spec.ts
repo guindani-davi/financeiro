@@ -1,9 +1,12 @@
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
 import { Session } from '../../../../core/session/session';
 import { SessionStore } from '../../../../core/session/session.store';
 import {
   FakeTransactionsApi,
+  FATHER,
+  FOOD,
   ME,
   MY_ACCOUNT,
   MY_CARD,
@@ -83,5 +86,157 @@ describe('TransactionList', () => {
       URL.revokeObjectURL = originalRevoke;
       HTMLAnchorElement.prototype.click = originalClick;
     }
+  });
+  const page = () => fixture.nativeElement as HTMLElement;
+  const buttonNamed = (name: string) =>
+    [...page().querySelectorAll('button')].find((candidate) =>
+      candidate.textContent?.trim().startsWith(name),
+    )!;
+  const choose = (selector: string, value: string) => {
+    const select = page().querySelector<HTMLSelectElement>(selector)!;
+    select.value = value;
+    select.dispatchEvent(new Event('change'));
+  };
+  const openMoreFilters = async () => {
+    buttonNamed('Mais filtros').click();
+    await settle();
+  };
+
+  it('categoria, dono e pessoa vão para a busca e para o endereço da página', async () => {
+    await openMoreFilters();
+    choose('#filter-category', `category:${FOOD.id}`);
+    await settle();
+    choose('#filter-owner', 'shared');
+    await settle();
+    choose('#filter-person', FATHER.id);
+    await settle();
+
+    expect(api.listed.at(-1)).toMatchObject({
+      categoryId: FOOD.id,
+      owner: 'shared',
+      personId: FATHER.id,
+    });
+    const url = TestBed.inject(Router).url;
+    expect(url).toContain(`categoria=category:${FOOD.id}`);
+    expect(url).toContain('dono=shared');
+    expect(url).toContain(`pessoa=${FATHER.id}`);
+    expect(buttonNamed('Mais filtros').textContent).toContain('3');
+    expect(
+      [...page().querySelectorAll('button[aria-label^="Remover filtro"]')].map((chip) =>
+        chip.textContent?.trim(),
+      ),
+    ).toEqual(['De Casal', 'Alimentação (toda)', `Parte de ${FATHER.name}`]);
+  });
+
+  it('a subcategoria vai como subcategoryId', async () => {
+    await openMoreFilters();
+    choose('#filter-category', 'subcategory:sub-market');
+    await settle();
+    expect(api.listed.at(-1)).toMatchObject({ subcategoryId: 'sub-market' });
+    expect(api.listed.at(-1)).not.toHaveProperty('categoryId');
+  });
+
+  it('em Datas, começa com o mês da tela, troca as setas pelo período e busca pela data', async () => {
+    await openMoreFilters();
+    buttonNamed('Datas').click();
+    await settle();
+
+    const month = TestBed.inject(TransactionsStore).filters().referenceMonth.toIsoDate();
+    const last = api.listed.at(-1)!;
+    expect(last.referenceMonth).toBeUndefined();
+    expect(last.dateFrom).toBe(month);
+    expect(last.dateTo?.slice(0, 7)).toBe(month.slice(0, 7));
+    expect(page().querySelector('[aria-label="Mês anterior"]')).toBeNull();
+    expect(page().textContent).toContain('Pela data do lançamento');
+
+    const from = page().querySelector<HTMLInputElement>('input[aria-label="Data inicial"]')!;
+    from.value = '2099-01-01';
+    from.dispatchEvent(new Event('change'));
+    await settle();
+    // A data inicial passou da final: a final vai junto.
+    expect(api.listed.at(-1)).toMatchObject({ dateFrom: '2099-01-01', dateTo: '2099-01-01' });
+  });
+
+  it('faixa de valor: espera parar de digitar e não busca com o mínimo acima do máximo', async () => {
+    await openMoreFilters();
+    const [min, max] = [...page().querySelectorAll<HTMLInputElement>('app-money-input input')];
+    const type = (input: HTMLInputElement, text: string) => {
+      input.value = text;
+      input.dispatchEvent(new Event('input'));
+    };
+    type(max!, '50');
+    type(min!, '80');
+    await settle();
+    await new Promise((resolve) => setTimeout(resolve, 450));
+    await settle();
+    expect(page().textContent).toContain('O mínimo está acima do máximo');
+    expect(api.listed.some((query) => query.amountMinCents !== undefined)).toBe(false);
+
+    type(min!, '10');
+    await new Promise((resolve) => setTimeout(resolve, 450));
+    await settle();
+    expect(api.listed.at(-1)).toMatchObject({ amountMinCents: 1_000, amountMaxCents: 5_000 });
+    expect(page().textContent).toContain('De R$');
+  });
+
+  it('mostra quantos lançamentos e a soma do resultado', async () => {
+    api.stored.clear();
+    await api.create({
+      accountId: MY_ACCOUNT.id,
+      type: 'expense' as never,
+      transactionDate: '2026-12-10',
+      referenceMonth: '2026-12-01',
+      amountCents: 2_500,
+      description: 'Mercado',
+      items: [],
+    });
+    await TestBed.inject(TransactionsStore).reload();
+    await settle();
+    const summary = page().querySelector('[aria-label="Soma do resultado"]');
+    expect(page().textContent).toContain('1 lançamento');
+    expect(summary?.textContent).toContain('25,00');
+  });
+
+  it('Limpar filtros volta ao padrão, no mesmo mês', async () => {
+    await openMoreFilters();
+    choose('#filter-owner', 'shared');
+    await settle();
+    buttonNamed('Limpar filtros').click();
+    await settle();
+    const month = TestBed.inject(TransactionsStore).filters().referenceMonth.toIsoDate();
+    const { page: _page, limit: _limit, ...query } = api.listed.at(-1)!;
+    expect(query).toEqual({ referenceMonth: month });
+    expect(TestBed.inject(Router).url).toBe(`/?mes=${month.slice(0, 7)}`);
+  });
+});
+
+describe('TransactionList (filtros no endereço)', () => {
+  it('abre com os filtros do link e o painel aberto', async () => {
+    const api = new FakeTransactionsApi();
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([{ path: 'transactions', component: TransactionList }]),
+        TransactionsStore,
+        { provide: ITransactionsApi, useValue: api },
+      ],
+    });
+    TestBed.inject(SessionStore).start(new Session('token', new Date('2026-12-01'), ME));
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl(
+      `/transactions?periodo=datas&de=2026-11-01&ate=2026-11-30&categoria=category:${FOOD.id}&min=1000`,
+    );
+    harness.detectChanges();
+    await harness.fixture.whenStable();
+
+    const { page: _page, limit: _limit, ...query } = api.listed.at(-1)!;
+    expect(query).toEqual({
+      dateFrom: '2026-11-01',
+      dateTo: '2026-11-30',
+      categoryId: FOOD.id,
+      amountMinCents: 1_000,
+    });
+    const element = harness.routeNativeElement!;
+    expect(element.querySelector('#more-filters')).not.toBeNull();
+    expect(element.textContent).toContain('01/11/2026 a 30/11/2026');
   });
 });

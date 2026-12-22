@@ -15,7 +15,7 @@ import type {
   CreateTransactionBody,
   CreateTransferBody,
   ListTransactionsQuery,
-  PaginatedResponse,
+  TransactionListResponse,
   Person,
   SafeUser,
   Transaction,
@@ -32,9 +32,9 @@ import { TransactionsMapper } from '../transactions.mapper';
 export class TransactionsHttpApi extends ITransactionsApi {
   private readonly api = inject(ApiClient);
 
-  public list(query: ListTransactionsQuery): Observable<PaginatedResponse<Transaction>> {
+  public list(query: ListTransactionsQuery): Observable<TransactionListResponse> {
     return this.api
-      .get<PaginatedResponse<Transaction>>(`/transactions?${toParams(query).toString()}`)
+      .get<TransactionListResponse>(`/transactions?${toParams(query).toString()}`)
       .pipe(map(TransactionsMapper.toPage));
   }
 

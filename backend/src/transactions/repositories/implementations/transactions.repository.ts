@@ -40,6 +40,7 @@ const FUNCTION_ERRORS = {
 
 interface ListResult {
   readonly total: number;
+  readonly sum_cents: number;
   readonly items: TransactionRow[];
 }
 
@@ -70,7 +71,11 @@ export class TransactionsRepository extends ITransactionsRepository {
     });
     if (error) throw toDomainException(error, LABELS);
     const result = data as unknown as ListResult;
-    return { total: result.total, records: result.items.map((row) => this.mapper.toRecord(row)) };
+    return {
+      total: result.total,
+      sumCents: Number(result.sum_cents),
+      records: result.items.map((row) => this.mapper.toRecord(row)),
+    };
   }
 
   public async findById(id: string): Promise<TransactionRecord | null> {

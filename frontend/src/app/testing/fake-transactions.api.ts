@@ -17,7 +17,7 @@ import {
   type CreateTransactionBody,
   type CreateTransferBody,
   type ListTransactionsQuery,
-  type PaginatedResponse,
+  type TransactionListResponse,
   SafeUser,
   Subcategory,
   Transaction,
@@ -152,9 +152,14 @@ export class FakeTransactionsApi extends ITransactionsApi {
   public readonly archivedTransfers: string[] = [];
   public readonly transfers = new Map<string, Transfer>();
 
-  public list(_query: ListTransactionsQuery): Observable<PaginatedResponse<Transaction>> {
+  /** Filtros pedidos na lista. */
+  public readonly listed: ListTransactionsQuery[] = [];
+
+  public list(query: ListTransactionsQuery): Observable<TransactionListResponse> {
+    this.listed.push(query);
     const items = [...this.stored.values()];
-    return of({ items, total: items.length, page: 1, limit: 50, totalPages: 1 });
+    const sumCents = items.reduce((sum, item) => sum + item.amountCents, 0);
+    return of({ items, total: items.length, sumCents, page: 1, limit: 50, totalPages: 1 });
   }
 
   /** Filtros pedidos no CSV. */

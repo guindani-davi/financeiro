@@ -497,7 +497,7 @@ Todas `security invoker`, `set search_path = ''`, `execute` só para `service_ro
 | `reclassify_subcategory_items(p_from, p_to, p_owner_id, p_audit)` | move os itens de uma subcategoria para outra (só de contas do `p_owner_id`, quando informado) e devolve quantos moveu |
 | `create_transaction_with_items(p_transaction, p_items)` | insere transação e itens |
 | `update_transaction_with_items(p_transaction, p_items, p_expected_updated_at)` | atualiza só se `updated_at` bater, troca os itens; devolve `false` em conflito |
-| `list_transactions(p_viewer_id, p_filters, p_page, p_limit)` | página + total, já sem as transações do outro que só têm itens privados (UC-17) |
+| `list_transactions(p_viewer_id, p_filters, p_page, p_limit)` | página + total + soma (`sum_cents`, com sinal, de todo o resultado), já sem as transações do outro que só têm itens privados (UC-17). Filtros: competência ou datas, conta, dono, tipo, texto, subcategoria, categoria, faixa de valor sem sinal e pessoa com parte (migration `20261230120000`; categoria e pessoa respeitam a privacidade como a subcategoria) |
 | `create_transfer` / `update_transfer` | as duas pontas juntas; a edição só vale se as duas ainda tiverem o `updated_at` lido (as pontas são sempre gravadas com o mesmo) |
 | `get_month_totals(p_reference_month)` | totais por tipo, categoria, subcategoria, privacidade e dono da conta |
 
@@ -510,6 +510,7 @@ As cargas iniciais por migration (instituições e categorias) rodam antes de ex
 - `001_security` e `002_audit` cobrem as tabelas novas sozinhos (leem o catálogo).
 - `004_constraints_core`: carga inicial, unicidade parcial dos nomes, apelido único por dono.
 - `101_transactions` (roda como `service_role`): cada regra da 14.4 com a chave de erro esperada; atomicidade; edição com conflito; saldo; privacidade e paginação de `list_transactions`; reclassificação restrita ao dono. Como os triggers são adiados e o teste nunca faz commit, ele chama as funções por wrappers que forçam a checagem (`set constraints all immediate`).
+- `134_transaction_list_filters`: categoria, faixa de valor, pessoa, soma do resultado e categoria privada.
 - `102_transfers` e `105_month_totals`. A reclassificação e a privacidade de `list_transactions` (o outro não vê transação só de mesada; vê a mista; filtro por subcategoria privada) ficaram no `101_transactions`.
 
 ## 15. Pendências deste documento

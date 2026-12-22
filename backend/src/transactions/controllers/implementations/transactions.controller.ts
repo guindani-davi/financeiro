@@ -1,4 +1,4 @@
-import type { PaginatedResponse, Transaction } from '@financeiro/shared';
+import type { Transaction, TransactionListResponse } from '@financeiro/shared';
 import {
   Body,
   Controller,
@@ -38,7 +38,7 @@ export class TransactionsController extends ITransactionsController {
   public list(
     @Query() query: ListTransactionsQueryDTO,
     @CurrentUser() context: RequestContext,
-  ): Promise<PaginatedResponse<Transaction>> {
+  ): Promise<TransactionListResponse> {
     return this.transactionsService.list(query, context);
   }
 

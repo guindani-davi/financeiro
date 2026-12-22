@@ -6,7 +6,7 @@ import {
   AdjustmentDirection,
   type CreateTransactionBody,
   type ListTransactionsQuery,
-  type PaginatedResponse,
+  type TransactionListResponse,
   type SplitShare,
   type Transaction,
   TRANSACTIONS_PAGE_LIMIT_MAX,
@@ -86,7 +86,8 @@ export class TransactionsService extends ITransactionsService {
   public async list(
     query: ListTransactionsQuery,
     context: RequestContext,
-  ): Promise<PaginatedResponse<Transaction>> {
+  ): Promise<TransactionListResponse> {
+    this.assertListQuery(query);
     const page = query.page ?? 1;
     const limit = query.limit ?? DEFAULT_PAGE_LIMIT;
     const search = query.search?.trim();
@@ -99,6 +100,10 @@ export class TransactionsService extends ITransactionsService {
         ...(query.owner && { owner: query.owner }),
         ...(query.type && { type: query.type }),
         ...(query.subcategoryId && { subcategoryId: query.subcategoryId }),
+        ...(query.categoryId && { categoryId: query.categoryId }),
+        ...(query.amountMinCents !== undefined && { amountMinCents: query.amountMinCents }),
+        ...(query.amountMaxCents !== undefined && { amountMaxCents: query.amountMaxCents }),
+        ...(query.personId && { personId: query.personId }),
         ...(search && { search: escapeLike(search) }),
       },
       context.userId,
@@ -108,10 +113,30 @@ export class TransactionsService extends ITransactionsService {
     return {
       items: result.records.map((record) => this.privacy.redact(record, context.userId)),
       total: result.total,
+      sumCents: result.sumCents,
       page,
       limit,
       totalPages: Math.ceil(result.total / limit),
     };
+  }
+
+  /** Filtros que dependem um do outro (UC-16): o período é o mês ou as datas, e as faixas em ordem. */
+  private assertListQuery(query: ListTransactionsQuery): void {
+    const errors: string[] = [];
+    if (query.referenceMonth && (query.dateFrom || query.dateTo)) {
+      errors.push('referenceMonth: use o mês ou as datas, não os dois');
+    }
+    if (query.dateFrom && query.dateTo && query.dateFrom > query.dateTo) {
+      errors.push('dateTo: a data final deve ser igual ou depois da inicial');
+    }
+    if (
+      query.amountMinCents !== undefined &&
+      query.amountMaxCents !== undefined &&
+      query.amountMinCents > query.amountMaxCents
+    ) {
+      errors.push('amountMaxCents: o valor máximo deve ser igual ou maior que o mínimo');
+    }
+    if (errors.length > 0) throw new ValidationFailedException(errors);
   }
 
   public async getAttachmentAccess(
